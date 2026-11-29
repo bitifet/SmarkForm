@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111225">
+  <meta name="description" content="Behind the Interface — a presentation about SmarkForm.">
+  <title>Behind the Interface — SmarkForm</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111225;
+      --panel: #1b1d38;
+      --panel-hi: #25284a;
+      --ink: #f7f5ff;
+      --muted: #c0bfd5;
+      --purple: #a78bfa;
+      --pink: #e879f9;
+      --cyan: #67e8f9;
+      --line: #46486a;
+      --shadow: 0 1.5rem 5rem #07071199;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; background: var(--bg); color: var(--ink); }
+    body { overflow: hidden; }
+    a { color: var(--cyan); text-underline-offset: .18em; }
+    a:hover { color: white; }
+    button { font: inherit; }
+    .deck { position: relative; width: 100%; height: 100dvh; overflow: hidden; isolation: isolate; }
+    .deck::before, .deck::after { position: absolute; z-index: -1; content: ""; border-radius: 50%; filter: blur(1px); pointer-events: none; }
+    .deck::before { width: 46vw; height: 46vw; left: -25vw; top: -25vw; background: #7c3aed22; }
+    .deck::after { width: 40vw; height: 40vw; right: -24vw; bottom: -24vw; background: #d946ef16; }
+    .slide {
+      display: none;
+      position: absolute;
+      inset: 0;
+      padding: clamp(2rem, 6vw, 6rem) clamp(1.4rem, 8vw, 9rem) clamp(6rem, 10vh, 8rem);
+      overflow: auto;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(ellipse at 82% 18%, #49358a2a, transparent 38%);
+      outline: none;
+    }
+    .slide.active { display: flex; }
+    .content { width: min(100%, 78rem); max-height: 100%; margin: auto; }
+    .eyebrow { margin: 0 0 1rem; color: var(--cyan); font-size: clamp(.75rem, 1.2vw, 1rem); font-weight: 750; letter-spacing: .18em; text-transform: uppercase; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { max-width: 15ch; margin-bottom: 1.25rem; font-size: clamp(3rem, 8vw, 7rem); line-height: .99; letter-spacing: -.055em; }
+    h2 { max-width: 20ch; margin-bottom: 1.2rem; font-size: clamp(2.35rem, 5.4vw, 5.1rem); line-height: 1.03; letter-spacing: -.045em; }
+    h3 { font-size: clamp(1.2rem, 2vw, 1.8rem); }
+    p, li { color: var(--muted); font-size: clamp(1.05rem, 1.9vw, 1.65rem); line-height: 1.5; }
+    .lead { max-width: 48ch; font-size: clamp(1.35rem, 2.5vw, 2.2rem); }
+    .accent { color: var(--purple); }
+    .accent-pink { color: var(--pink); }
+    .brand { display: inline-flex; align-items: center; gap: .9rem; color: var(--ink); text-decoration: none; }
+    .brand img { width: clamp(3.5rem, 7vw, 6.5rem); height: auto; }
+    .brand span { color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.4rem); }
+    .title-slide .content { display: grid; justify-items: start; }
+    .title-slide .brand { margin-bottom: clamp(2rem, 6vh, 5rem); }
+    .title-slide h1 { max-width: 12ch; }
+    .title-slide .subtitle { color: var(--muted); font-size: clamp(1.3rem, 2.3vw, 2rem); }
+    .title-mark { color: var(--purple); }
+    .pill-row { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.5rem; }
+    .pill { padding: .5rem .8rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: clamp(.8rem, 1vw, 1rem); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 1.6rem); margin-top: 2rem; }
+    .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card { padding: clamp(1.2rem, 2.4vw, 2.1rem); border: 1px solid var(--line); border-radius: 1.1rem; background: linear-gradient(145deg, #242646dd, #17182bdd); box-shadow: var(--shadow); }
+    .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+    .card h3 { color: var(--ink); }
+    .card .big { color: var(--purple); font-size: clamp(2rem, 4vw, 3.4rem); font-weight: 800; line-height: 1; }
+    .login-capture { display: block; width: min(100%, 42rem); height: auto; margin: 2rem auto 0; border: 1px solid #46486a; border-radius: 1rem; box-shadow: var(--shadow); }
+    .diagram { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1.1rem; margin-top: 2rem; }
+    .diagram .box { padding: 1.3rem; border: 1px solid #69608f; border-radius: .9rem; background: #211f3c; text-align: center; }
+    .diagram .arrow { color: var(--pink); font-size: 2rem; }
+    .tree { margin: 1.5rem 0 0; padding: clamp(1rem, 2vw, 1.8rem); border-left: 3px solid var(--purple); border-radius: 0 .8rem .8rem 0; background: #17182ddd; color: #e9e3ff; font: 500 clamp(.9rem, 1.6vw, 1.25rem)/1.75 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; overflow: auto; }
+    .media-frame { width: 100%; max-height: min(50vh, 28rem); object-fit: contain; border: 1px solid var(--line); border-radius: 1rem; background: #fff; box-shadow: var(--shadow); }
+    .media-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(15rem, .9fr); align-items: center; gap: clamp(1.4rem, 4vw, 4rem); }
+    .video-slide { display: none; padding: 0; overflow: hidden; background: #000; }
+    .video-slide.active { display: block; }
+    .video-slide video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+    .future-slide { isolation: isolate; overflow: hidden; background: radial-gradient(ellipse at 50% 72%, #7c3aed38, transparent 42%), #101122; }
+    .future-slide::before { position: absolute; z-index: -1; inset: 0; content: ""; background: repeating-linear-gradient(176deg, transparent 0 9%, #a78bfa10 9.1% 9.25%, transparent 9.4% 18%); transform: skewY(-8deg) scale(1.2); }
+    .future-art { display: block; width: min(85vw, 58rem); height: auto; margin: 1.5rem auto 0; filter: drop-shadow(0 1rem 2.5rem #a78bfa45); }
+    body.video-active .controls, body.video-active .progress { display: none; }
+    .timeline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.6rem; }
+    .timeline.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .year { color: var(--cyan); font-size: clamp(1.3rem, 2.5vw, 2.1rem); font-weight: 800; }
+    .kanban { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 1.4rem 0; }
+    .kanban-column { min-height: 11rem; padding: .8rem; border: 1px solid var(--line); border-radius: .8rem; background: #191a30; }
+    .kanban-column strong { display: block; margin-bottom: .8rem; color: var(--cyan); font-size: .9rem; text-transform: uppercase; letter-spacing: .08em; }
+    .task { margin: .55rem 0; padding: .7rem; border: 1px solid #454766; border-radius: .5rem; color: #e8e5f6; background: #252744; font-size: clamp(.8rem, 1.1vw, 1rem); }
+    .task.selected { outline: 2px solid var(--purple); }
+    .quote { max-width: 24ch; margin: 1.5rem 0; color: var(--ink); font-size: clamp(2rem, 4.7vw, 4.4rem); font-weight: 750; line-height: 1.12; letter-spacing: -.035em; }
+    .cta { display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; margin: .4rem .5rem .4rem 0; padding: .65rem 1rem; border: 1px solid #8072b3; border-radius: .6rem; color: var(--ink); background: #30264e; text-decoration: none; font-size: clamp(.9rem, 1.2vw, 1.05rem); font-weight: 700; cursor: pointer; }
+    .cta:hover, .cta:focus-visible { border-color: var(--cyan); color: white; background: #3b3260; }
+    .cta.primary { border-color: transparent; color: #100d20; background: linear-gradient(100deg, var(--purple), var(--pink)); }
+    .cta:focus-visible, a:focus-visible, button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+    .speaker-note { display: none; position: fixed; z-index: 20; inset: auto 0 4.2rem; max-height: 36vh; overflow: auto; padding: 1.2rem max(1.2rem, calc((100vw - 75rem)/2)); border-top: 1px solid var(--line); background: #111225f2; box-shadow: 0 -1rem 3rem #0008; backdrop-filter: blur(12px); }
+    .speaker-note.open { display: block; }
+    .speaker-note h2 { margin: 0 0 .4rem; font-size: 1rem; letter-spacing: .06em; text-transform: uppercase; }
+    .speaker-note p, .speaker-note li { margin-bottom: .5rem; font-size: clamp(.9rem, 1.2vw, 1.05rem); }
+    .controls { position: fixed; z-index: 30; inset: auto 0 0; display: flex; align-items: center; gap: .7rem; min-height: 4rem; padding: .55rem clamp(.7rem, 2vw, 1.5rem); border-top: 1px solid #ffffff16; background: #101120f2; backdrop-filter: blur(14px); }
+    .controls button { min-width: 2.8rem; min-height: 2.65rem; padding: .4rem .75rem; border: 1px solid var(--line); border-radius: .55rem; color: var(--ink); background: #20213a; cursor: pointer; }
+    .controls button:hover { background: #343658; }
+    .controls .spacer { flex: 1; }
+    .counter { min-width: 5rem; color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; }
+    .progress { position: fixed; z-index: 35; inset: 0 auto auto 0; height: 4px; width: 0; background: linear-gradient(90deg, var(--purple), var(--pink), var(--cyan)); transition: width .25s ease; }
+    .help { color: var(--muted); font-size: .85rem; }
+    .notes-label { min-width: 5rem; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 760px) {
+      .slide { align-items: flex-start; padding-top: 2.5rem; }
+      .content { margin: auto 0; }
+      .grid, .grid.three, .timeline, .timeline.three, .media-layout { grid-template-columns: 1fr; }
+      .diagram { grid-template-columns: 1fr; }
+      .diagram .arrow { transform: rotate(90deg); text-align: center; }
+      .media-frame { max-height: 34vh; }
+      .kanban-column { min-height: 8rem; padding: .5rem; }
+      .task { padding: .45rem; }
+      .help { display: none; }
+      .controls { gap: .35rem; }
+      .controls button { min-width: 2.5rem; padding-inline: .5rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck" id="deck" aria-label="SmarkForm presentation">
+    <div class="progress" id="progress" role="progressbar" aria-label="Presentation progress" aria-valuemin="1" aria-valuemax="20" aria-valuenow="1"></div>
+
+    <section class="slide title-slide active" aria-hidden="false" tabindex="-1" aria-labelledby="title-heading">
+      <div class="content">
+        <a class="brand" href="/" target="_blank" rel="noopener"><img src="/assets/logo/smarkform.svg" alt=""><span>SmarkForm</span></a>
+        <p class="eyebrow">SmarkForm · presentation</p>
+        <h1 id="title-heading">Behind the <span class="title-mark">Interface</span></h1>
+        <p class="subtitle">SmarkForm</p>
+        <div class="pill-row"><span class="pill">DOM-first</span><span class="pill">Declarative</span><span class="pill">Composable</span></div>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>Welcome the audience. Set a technical but accessible tone. This is a story about repeated work, not a feature catalogue or a pitch to stop writing JavaScript.</p></aside>
+      </div>
+    </section>
+
+    <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="login-heading" inert>
+      <div class="content">
+        <p class="eyebrow">A small interaction</p><h2 id="login-heading">Sign in to your account</h2>
+        <img class="login-capture" src="/assets/presentations/login-form.svg" alt="Screen capture of a login form. The username is filled in; the password field is empty and shows ‘Enter your password’; below it is the message ‘Invalid username and/or password!’.">
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>Let the audience recognize the small frustration. Enter submitting a login form is normal; the point is that users form expectations and inconsistent interactions can surprise them. Then broaden from this tiny example to real applications.</p></aside>
+      </div>
+    </section>
+
+    <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="everywhere-heading" inert>
+      <div class="content"><p class="eyebrow">Not a corner case</p><h2 id="everywhere-heading">Forms are <span class="accent">everywhere.</span></h2>
+        <div class="grid three"><article class="card"><h3>People &amp; services</h3><p>Registration · contact · booking</p></article><article class="card"><h3>Work &amp; operations</h3><p>Administration · data entry · inventory</p></article><article class="card"><h3>Everyday apps</h3><p>Shopping · scheduling · configuration</p></article></div>
+        <p class="lead" style="margin-top:1.7rem">Yet each new interface often brings another round of familiar plumbing.</p>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>Forms are how people provide information, configure things, manage data, and interact with applications. We often rebuild much of the same behavior for each new project.</p></aside>
+      </div>
+    </section>
+
+    <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="family-heading" inert>
+      <div class="content"><p class="eyebrow">A personal example</p><h2 id="family-heading">One race. <span class="accent">Four registrations.</span></h2>
+        <div class="grid three"><article class="card"><p class="big">01</p><h3>Me</h3><p>One set of details</p></article><article class="card"><p class="big">02</p><h3>My wife</h3><p>A similar set</p></article><article class="card"><p class="big">03–04</p><h3>The twins</h3><p>Two more participants</p></article></div>
+        <p class="lead" style="margin-top:1.5rem">The structure repeats. Some values repeat. Some details change.</p>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>Tell the family race-registration story in your own words. The important point is the repeated structure, not the personal details. Optional aside: “Even their surnames are identical!”</p></aside>
+      </div>
+    </section>
+
+    <section class="slide video-slide" aria-hidden="true" tabindex="-1" inert>
+      <video id="hero-video" tabindex="0" playsinline preload="metadata" aria-label="SmarkForm hero video. Press Space to play or pause; use the arrow keys to change slides." aria-keyshortcuts="Space"><source src="/assets/hero/SmarkForm_hero_web.mp4" type="video/mp4"></video>
+      <aside class="speaker-note"><h2>Speaker notes</h2><p>Briefly tell the origin story: the initial idea was a proof of concept after asking an agent to configure a video-specialized agent. It was useful enough to grow into a more substantial project. Treat that as the author's own account, not a claim about historical significance. The video starts paused; press Space to play or pause it, and use the arrow keys to leave this slide.</p></aside>
+    </section>
+
+    <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="javascript-heading" inert>
+      <div class="content"><p class="eyebrow">A clarification</p><h2 id="javascript-heading">This isn't about avoiding JavaScript.</h2><p class="quote">It's about avoiding writing the <span class="accent-pink">same JavaScript</span> over and over again.</p>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>SmarkForm does not eliminate JavaScript or application-specific behavior. The goal is to stop repeating generic infrastructure from form to form, while keeping the application developer in control.</p></aside>
+      </div>
+    </section>
+
+    <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="plumbing-heading" inert>
+      <div class="content"><p class="eyebrow">The recurring work</p><h2 id="plumbing-heading">The plumbing behind a form</h2>
+        <div class="grid three"><article class="card"><h3>Values</h3><p>Keep DOM state and data synchronized</p></article><article class="card"><h3>Structure</h3><p>Collect nested fields into objects</p></article><article class="card"><h3>Lists</h3><p>Add, remove, clear, and reorder items</p></article><article class="card"><h3>Transfer</h3><p>Import and export structured data</p></article><article class="card"><h3>Relationships</h3><p>Resolve fields, parents, and actions</p></article><article class="card"><h3>Interactions</h3><p>Connect reusable behavior to controls</p></article></div>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>Each responsibility is solvable. The cost is solving them repeatedly, with project-specific edge cases and maintenance. The interesting part of the application is usually not the plumbing.</p></aside>
+      </div>
+    </section>
+
+    <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="repetition-heading" inert>
+      <div class="content"><p class="eyebrow">Two sides of repetition</p><h2 id="repetition-heading">Developers repeat code.<br>Users repeat <span class="accent">learning.</span></h2>
+        <div class="grid"><article class="card"><h3>Developers</h3><ul><li>Reimplement familiar behavior</li><li>Maintain similar code paths</li><li>Revisit the same edge cases</li></ul></article><article class="card"><h3>Users</h3><ul><li>Adapt to different interfaces</li><li>Relearn familiar tasks</li><li>Encounter inconsistent behavior</li></ul></article></div>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>These are related but not identical problems. Reusable foundations can reduce implementation repetition; consistent patterns can also help users, though one does not automatically guarantee the other.</p></aside>
+      </div>
+    </section>
+
+    <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="history-heading" inert>
+      <div class="content"><p class="eyebrow">A little perspective</p><h2 id="history-heading">Web forms have been here for a while.</h2>
+        <div class="timeline three"><article class="card"><span class="year">1995</span><p>HTML 2.0 includes form elements.</p><a href="https://www.rfc-editor.org/rfc/rfc1866" target="_blank" rel="noopener">RFC 1866 — HTML 2.0</a></article><article class="card"><span class="year">2000</span><p>W3C publishes requirements for XHTML forms.</p><a href="https://www.w3.org/TR/2000/WD-xhtml-forms-req-20000329/" target="_blank" rel="noopener">W3C XHTML Forms Requirements</a></article><article class="card"><span class="year">Today</span><p>Forms remain fundamental to web applications.</p></article></div>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>HTML 2.0, published in 1995, included forms. Avoid saying forms were invented in a specific year: the draft itself cautions that the history is more nuanced. The point is simply that forms remain central after decades of web evolution.</p></aside>
+      </div>
+    </section>
+
+    <section class="slide future-slide" aria-hidden="true" tabindex="-1" aria-labelledby="future-heading" inert>
+      <div class="content"><p class="eyebrow">A little time travel</p><h2 id="future-heading">Back to the Future</h2>
+        <svg class="future-art" viewBox="0 0 900 300" role="img" aria-label="Stylized silver sports car with purple and cyan light trails">
+          <defs><linearGradient id="carBody" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#e9e7f5"/><stop offset=".5" stop-color="#9c9ab0"/><stop offset="1" stop-color="#f8f7ff"/></linearGradient><linearGradient id="trail" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#67e8f9" stop-opacity="0"/><stop offset=".45" stop-color="#67e8f9"/><stop offset="1" stop-color="#e879f9" stop-opacity="0"/></linearGradient></defs>
+          <path d="M30 212h840M60 236h770M10 260h690" stroke="url(#trail)" stroke-width="5" fill="none"/>
+          <path d="M205 205l47-59c15-18 33-27 61-31l142-12c32-3 57 8 79 29l59 58 80 15c14 3 22 12 22 24v14H205z" fill="url(#carBody)" stroke="#fff" stroke-width="4"/>
+          <path d="M326 119l-61 68h151v-76zM438 110v77h136l-53-52c-17-17-35-25-62-25z" fill="#34334b" stroke="#d8d4e8" stroke-width="4"/>
+          <path d="M222 211h479" stroke="#77758b" stroke-width="4"/><path d="M213 191l-42 6 8 16h43M700 190l33 9-5 14h-33" fill="#67e8f9"/>
+          <circle cx="315" cy="236" r="39" fill="#141522" stroke="#dddbea" stroke-width="7"/><circle cx="315" cy="236" r="15" fill="#77758b"/><circle cx="621" cy="236" r="39" fill="#141522" stroke="#dddbea" stroke-width="7"/><circle cx="621" cy="236" r="15" fill="#77758b"/>
+          <path d="M247 151H125M222 174H63M760 145h84M750 165h122" stroke="url(#trail)" stroke-width="7" stroke-linecap="round"/>
+        </svg>
+        <span id="ring-status" class="sr-only" aria-live="polite"></span>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>Optional comic beat: press R to start the Nokia tune, pretend the call is from your wife asking you to register the family, then press R again to stop it. The tune is user-triggered and repeats only while active. Transition: “Fortunately, I have a link to the registration form I wanted to show you…”</p></aside>
+      </div>
+    </section>
+
+    <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="race-heading" inert>
+      <div class="content"><p class="eyebrow">Live example · open in a new tab</p><h2 id="race-heading">Race registration, with a real <span class="accent">repeatable structure.</span></h2>
+        <div class="diagram"><div class="box"><strong>Participant</strong><p>Name · age · meal · emergency contact</p></div><span class="arrow" aria-hidden="true">→</span><div class="box"><strong>Participants[]</strong><p>Repeated item forms → structured array</p></div></div>
+        <p style="margin-top:1.5rem"><a class="cta primary" href="/showcase_examples/showcase#example-race:preview_fs" target="_blank" rel="noopener">Open Race Registration fullscreen ↗</a><a class="cta" href="/showcase_examples/showcase#race-registration-system" target="_blank" rel="noopener">View the full Showcase ↗</a></p>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>Transition from the phone gag. Open the real Race Registration System in another tab. Fill the first participant, duplicate it for siblings, edit only differing values, add another participant if useful, and inspect the resulting structured data. Bibs are auto-numbered; age uses native input constraints. The example does not implement race-distance business rules. Keep the presentation available in its own tab.</p></aside>
+      </div>
+    </section>
+
+    <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="beyond-heading" inert>
+      <div class="content"><p class="eyebrow">Beyond the registration form</p><h2 id="beyond-heading">What if the form <span class="accent">isn't a form?</span></h2>
+        <div class="kanban" aria-label="Illustrative Kanban board"><div class="kanban-column"><strong>To do</strong><div class="task">Prepare release notes</div><div class="task">Review open issues</div></div><div class="kanban-column"><strong>In progress</strong><div class="task selected">Update onboarding guide ↔</div></div><div class="kanban-column"><strong>Done</strong><div class="task">Ship the new feature</div></div></div>
+        <p>Cards, columns, nested details, keyboard shortcuts — still structured state.</p><a class="cta primary" href="/showcase_examples/showcase#example-kanban:preview_fs" target="_blank" rel="noopener">Open the Kanban fullscreen ↗</a>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>Move a task between columns, reorder it, open its details, or show the exported state. Choose a few interactions rather than touring every feature. Describe the board as an example built with SmarkForm, not a bundled application.</p></aside>
+      </div>
+    </section>
+
+    <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="model-heading" inert>
+      <div class="content"><p class="eyebrow">The component model</p><h2 id="model-heading">A hierarchy that <span class="accent">describes itself.</span></h2>
+        <div class="grid"><article class="card"><h3>Describe components</h3><p>A small set of markup attributes identifies fields and their behavior.</p></article><article class="card"><h3>Use their position</h3><p>The component tree provides parentage and context as SmarkForm traverses it.</p></article></div>
+        <p class="quote">Describe the component in markup.<br>Let the hierarchy provide the context.</p>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>This is the key technical explanation. Discovery follows component hierarchy; declarative markup describes components. Together, these give SmarkForm the context to manage components without requiring authors to manually register and wire every child. The Semantic Web was personal inspiration for the author, not a standard SmarkForm implements. Around 2015, those ideas were tried in another project still in production, and lessons from it influenced SmarkForm.</p></aside>
+      </div>
+    </section>
+
+    <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="field-model-heading" inert>
+      <div class="content media-layout"><div><p class="eyebrow">Everything is a field</p><h2 id="field-model-heading">Forms return objects.<br>Lists return <span class="accent">arrays.</span></h2><p>A list has one field type; that item's type determines the shape of each value. Forms and lists can compose recursively.</p><a class="cta" href="/start_here/core_concepts" target="_blank" rel="noopener">Explore the core concepts ↗</a></div>
+        <figure style="margin:0"><img class="media-frame" src="/assets/readme/field_model.svg" alt="Animated diagram of SmarkForm's unified field model: forms return objects, lists return arrays, and value fields return individual values; composite fields can nest." loading="lazy"><figcaption style="margin-top:.7rem;color:var(--muted)">The field model · animated SVG</figcaption></figure>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>Use the diagram to reinforce that forms and lists are fields, not separate unrelated mechanisms. A list returns an array; the item field type decides whether its values are scalars, objects, or another composite structure. Avoid inventing a distinct “nested list” type.</p></aside>
+      </div>
+    </section>
+
+    <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="nested-heading" inert>
+      <div class="content media-layout"><div><p class="eyebrow">From markup to data</p><h2 id="nested-heading">Nested structure. <span class="accent">Ordinary JSON.</span></h2><p>The page's animated example shows a hierarchy of forms and lists becoming a nested data value.</p><a class="cta" href="/" target="_blank" rel="noopener">See the homepage walkthrough ↗</a></div>
+        <figure style="margin:0"><img class="media-frame" src="/assets/readme/nested_data.gif" alt="Animation demonstrating nested SmarkForm form data changing in response to edits." loading="lazy"><figcaption style="margin-top:.7rem;color:var(--muted)">Nested data · animated example</figcaption></figure>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>Pause long enough for the animation to make sense. Point out the relationship between the visible components and their structured values. Link to the homepage for a fuller walkthrough rather than repeating documentation here.</p></aside>
+      </div>
+    </section>
+
+    <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="calculator-heading" inert>
+      <div class="content"><p class="eyebrow">A structured interface, not just a form</p><h2 id="calculator-heading">A calculator is still a <span class="accent">component tree.</span></h2>
+        <div class="grid"><article class="card"><h3>State</h3><p>A display field holds the expression.</p></article><article class="card"><h3>Interactions</h3><p>Buttons and keyboard input update that state.</p></article></div>
+        <p style="margin-top:1.5rem"><a class="cta primary" href="/guides/beyond_forms#example-supercalculator:preview_fs" target="_blank" rel="noopener">Open the calculator fullscreen ↗</a><a class="cta" href="/guides/beyond_forms" target="_blank" rel="noopener">Read the calculator guide ↗</a></p>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>A calculator is not what people usually call a form, yet it still has components, values, relationships, and interactions. Use the linked Beyond Forms guide to demonstrate the keyboard-friendly calculator. Keep the focus on the same two principles: components are described declaratively and hierarchy supplies context.</p></aside>
+      </div>
+    </section>
+
+    <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="pos-heading" inert>
+      <div class="content"><p class="eyebrow">A possible application, not a product claim</p><h2 id="pos-heading">What about a point-of-sale app?</h2>
+        <div class="grid three"><article class="card"><h3>Products</h3><p>Catalog · variations · options</p></article><article class="card"><h3>Cart</h3><p>Lines · quantities · nested details</p></article><article class="card"><h3>Customer</h3><p>Contact information · preferences</p></article></div>
+        <p class="lead" style="margin-top:1.5rem">SmarkForm can help manage structure and interactions. The application still owns the business.</p>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>Frame this as an application that could use SmarkForm, not one supplied by it. The library does not provide payment processing, inventory management, pricing rules, tax calculations, business logic, or backend services.</p></aside>
+      </div>
+    </section>
+
+    <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="scope-heading" inert>
+      <div class="content"><p class="eyebrow">A foundation, not a takeover</p><h2 id="scope-heading">What SmarkForm is — <span class="accent">and isn't.</span></h2>
+        <div class="grid"><article class="card"><h3>It is</h3><ul><li>Markup-driven and DOM-first</li><li>Composable and extensible</li><li>A reusable foundation for form plumbing</li><li>Compatible with your HTML and CSS choices</li></ul></article><article class="card"><h3>It isn't</h3><ul><li>A schema-to-UI renderer</li><li>A replacement for HTML</li><li>A backend or business-rules engine</li><li>A substitute for app-specific logic</li></ul></article></div>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>SmarkForm manages generic component and form infrastructure. The application still decides what data means, what is valid, what submit does, and how it talks to a server. Validation, authorization, pricing, and business rules remain application responsibilities.</p></aside>
+      </div>
+    </section>
+
+    <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="principle-heading" inert>
+      <div class="content"><p class="eyebrow">The design principle</p><h2 id="principle-heading">Keep the freedom of HTML.<br>Lose the <span class="accent">repetitive plumbing.</span></h2>
+        <div class="diagram"><div class="box"><strong>Your application</strong><p>Markup · CSS · semantics · business logic</p></div><span class="arrow" aria-hidden="true">+</span><div class="box"><strong>SmarkForm</strong><p>Reusable component structure and interactions</p></div></div>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>The developer remains in control of markup, structure, styling, and application logic. SmarkForm provides reusable infrastructure so the developer can focus more attention on the actual application.</p></aside>
+      </div>
+    </section>
+
+    <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="closing-heading" inert>
+      <div class="content"><a class="brand" href="/" target="_blank" rel="noopener"><img src="/assets/logo/smarkform.svg" alt=""><span>SmarkForm</span></a>
+        <p class="eyebrow" style="margin-top:2rem">Build the form. Not the plumbing.</p><h2 id="closing-heading">Let's bring web forms <span class="accent">back to the future.</span></h2>
+        <p class="lead">Keep the freedom of HTML. Lose the repetitive form plumbing.</p>
+        <div class="pill-row"><a class="cta primary" href="/" target="_blank" rel="noopener">Documentation</a><a class="cta" href="https://github.com/bitifet/SmarkForm" target="_blank" rel="noopener">GitHub</a><a class="cta" href="https://www.npmjs.com/package/smarkform" target="_blank" rel="noopener">npm</a></div>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>Close with the short summary: forms remain fundamental, but developers need not rebuild the same infrastructure repeatedly. Leave this slide visible long enough for people to read and open the links.</p></aside>
+      </div>
+    </section>
+  </main>
+
+  <nav class="controls" aria-label="Presentation controls">
+    <button type="button" id="previous" aria-label="Previous slide" title="Previous slide (Left arrow / Page Up)">←</button>
+    <button type="button" id="next" aria-label="Next slide" title="Next slide (Right arrow / Space)">→</button>
+    <output class="counter" id="counter" aria-live="polite">1 / 20</output>
+    <span class="spacer"></span>
+    <span class="help">← → · Space · Enter · Home/End · N notes · F fullscreen · Esc</span>
+    <button type="button" class="notes-label" id="notes-toggle" aria-pressed="false" aria-label="Show speaker notes" title="Toggle speaker notes (N)">Notes</button>
+    <button type="button" id="fullscreen-toggle" aria-label="Enter presentation fullscreen" title="Toggle fullscreen (F)">⛶</button>
+  </nav>
+
+  <script>
+    (() => {
+      const slides = [...document.querySelectorAll('.slide')];
+      const counter = document.getElementById('counter');
+      const progress = document.getElementById('progress');
+      const notesButton = document.getElementById('notes-toggle');
+      const deck = document.getElementById('deck');
+      let current = 0;
+      let ringOscillators = [];
+      let ringActive = false;
+      let ringTimeout;
+      let audioContext;
+
+      function setNotes(open) {
+        const notes = slides[current].querySelector('.speaker-note');
+        if (!notes) return;
+        notes.classList.toggle('open', open);
+        notesButton.setAttribute('aria-pressed', String(open));
+        notesButton.setAttribute('aria-label', open ? 'Hide speaker notes' : 'Show speaker notes');
+      }
+
+      function goTo(index) {
+        const nextIndex = Math.max(0, Math.min(slides.length - 1, index));
+        if (nextIndex === current) return;
+        setNotes(false);
+        stopRing();
+        const oldVideo = slides[current].querySelector('video');
+        if (oldVideo) oldVideo.pause();
+        slides[current].classList.remove('active');
+        slides[current].setAttribute('aria-hidden', 'true');
+        slides[current].setAttribute('inert', '');
+        current = nextIndex;
+        slides[current].classList.add('active');
+        slides[current].setAttribute('aria-hidden', 'false');
+        slides[current].removeAttribute('inert');
+        document.body.classList.toggle('video-active', slides[current].classList.contains('video-slide'));
+        counter.value = `${current + 1} / ${slides.length}`;
+        counter.textContent = counter.value;
+        progress.style.width = `${((current + 1) / slides.length) * 100}%`;
+        progress.setAttribute('aria-valuenow', String(current + 1));
+        slides[current].focus({ preventScroll: true });
+      }
+
+      function toggleFullscreen() {
+        if (document.fullscreenElement) document.exitFullscreen?.();
+        else (deck.requestFullscreen || deck.webkitRequestFullscreen)?.call(deck);
+      }
+
+      function stopRing() {
+        ringActive = false;
+        clearTimeout(ringTimeout);
+        ringOscillators.forEach(osc => { try { osc.stop(); } catch (_) {} });
+        ringOscillators = [];
+        document.getElementById('ring-status').textContent = 'Nokia ringtone stopped.';
+      }
+
+      function startRing() {
+        if (current !== 9 || ringActive) return;
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) {
+          document.getElementById('ring-status').textContent = 'Audio is not supported in this browser.';
+          return;
+        }
+        audioContext ||= new AudioCtor();
+        audioContext.resume();
+        ringActive = true;
+        document.getElementById('ring-status').textContent = 'Nokia ringtone playing. Press R again to stop.';
+        scheduleRingtone();
+      }
+
+      function scheduleRingtone() {
+        if (!ringActive || current !== 9) return;
+        // The familiar Nokia tune is the opening phrase of Francisco Tárrega's public-domain Gran Vals.
+        const notes = [
+          [76, .5], [74, .5], [66, 1], [68, 1], [73, .5],
+          [71, .5], [62, 1], [64, 1], [71, .5], [69, .5],
+          [61, 1], [64, 1], [69, 2],
+        ];
+        const beat = .22;
+        let when = audioContext.currentTime + .04;
+        notes.forEach(([midi, beats]) => {
+          const start = when;
+          const duration = beats * beat;
+          const osc = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+          gain.gain.setValueAtTime(0, start);
+          gain.gain.linearRampToValueAtTime(.11, start + .012);
+          gain.gain.setValueAtTime(.11, start + Math.max(.02, duration - .025));
+          gain.gain.linearRampToValueAtTime(0, start + duration);
+          osc.connect(gain).connect(audioContext.destination);
+          osc.start(start);
+          osc.stop(start + duration);
+          ringOscillators.push(osc);
+          osc.addEventListener('ended', () => {
+            ringOscillators = ringOscillators.filter(activeOsc => activeOsc !== osc);
+          }, { once: true });
+          when += duration + .025;
+        });
+        ringTimeout = setTimeout(scheduleRingtone, (when - audioContext.currentTime + .2) * 1000);
+      }
+
+      document.getElementById('previous').addEventListener('click', () => goTo(current - 1));
+      document.getElementById('next').addEventListener('click', () => goTo(current + 1));
+      notesButton.addEventListener('click', () => setNotes(!slides[current].querySelector('.speaker-note')?.classList.contains('open')));
+      document.getElementById('fullscreen-toggle').addEventListener('click', toggleFullscreen);
+      document.addEventListener('fullscreenchange', () => {
+        const button = document.getElementById('fullscreen-toggle');
+        button.setAttribute('aria-label', document.fullscreenElement ? 'Exit presentation fullscreen' : 'Enter presentation fullscreen');
+      });
+
+      document.addEventListener('keydown', event => {
+        const target = event.target;
+        const editing = target.matches('input, textarea, select, [contenteditable="true"]');
+        if (event.key === 'Escape') {
+          if (slides[current].querySelector('.speaker-note.open')) { setNotes(false); event.preventDefault(); }
+          if (document.fullscreenElement) document.exitFullscreen?.();
+          stopRing();
+          return;
+        }
+        if (editing || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (current === 9 && event.key.toLowerCase() === 'r') {
+          event.preventDefault();
+          ringActive ? stopRing() : startRing();
+          return;
+        }
+        if (event.key.toLowerCase() === 'n') { event.preventDefault(); setNotes(!slides[current].querySelector('.speaker-note.open')); return; }
+        if (event.key.toLowerCase() === 'f') { event.preventDefault(); toggleFullscreen(); return; }
+        if (event.key === 'ArrowRight' || event.key === 'PageDown') {
+          event.preventDefault(); goTo(current + 1); return;
+        }
+        if (event.key === 'ArrowLeft' || event.key === 'PageUp') { event.preventDefault(); goTo(current - 1); return; }
+        if (event.key === 'Home') { event.preventDefault(); goTo(0); return; }
+        if (event.key === 'End') { event.preventDefault(); goTo(slides.length - 1); return; }
+        if (event.key === ' ' && slides[current].classList.contains('video-slide')) {
+          event.preventDefault();
+          const video = slides[current].querySelector('video');
+          if (video.paused) video.play().catch(() => {});
+          else video.pause();
+          return;
+        }
+        if (target.closest('video, audio')) return;
+        if (event.key === ' ') {
+          if (event.key === ' ' && target.closest('a, button')) return;
+          event.preventDefault(); goTo(current + 1); return;
+        }
+        if (event.key === 'Enter' && !target.closest('a, button')) { event.preventDefault(); goTo(current + 1); }
+      });
+
+      let touchStart = null;
+      deck.addEventListener('touchstart', event => {
+        if (event.touches.length === 1) touchStart = [event.touches[0].clientX, event.touches[0].clientY];
+      }, { passive: true });
+      deck.addEventListener('touchend', event => {
+        if (!touchStart || !event.changedTouches.length) return;
+        const dx = event.changedTouches[0].clientX - touchStart[0];
+        const dy = event.changedTouches[0].clientY - touchStart[1];
+        if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.3) goTo(current + (dx < 0 ? 1 : -1));
+        touchStart = null;
+      }, { passive: true });
+
+      progress.style.width = `${100 / slides.length}%`;
+      progress.setAttribute('aria-valuemax', String(slides.length));
+    })();
+  </script>
+</body>
+</html>

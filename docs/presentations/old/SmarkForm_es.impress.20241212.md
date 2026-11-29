@@ -2,7 +2,7 @@
 nav_exclude: true
 sitemap: false
 title: SmarkForm
-permalink: /presentations/SmarkForm_es.impress.html
+permalink: /presentations/old/SmarkForm_es.impress.20241212.html
 
 simplicity_sample_css: |
     .row {
@@ -285,8 +285,7 @@ usability_notes:
 
     .big-text { font-size: 2em !important; }
     .medium-text { font-size: 1.3em !important; }
-    .small-text { font-size: .6em !important; display: inline-block; }
-    .small-text .small-text { font-size: .8em !important; }
+    .small-text { font-size: .6em !important; display: inline-block; transform: translateY(-.3em); }
     .shadow { text-shadow: 0px 0px 8px yellow; }
     kbd.key {
         display: inline-block;
@@ -303,7 +302,7 @@ usability_notes:
     }
 </style>
 
-{% include_relative css/jekyll_styles.css.md %}
+{% include presentations/jekyll_styles.css.md %}
 
 
 {% include components/sampletabs_ctrl.md %}
@@ -347,8 +346,8 @@ usability_notes:
 
 <link href="//fonts.googleapis.com/css?family=Open+Sans:regular,semibold,italic,italicsemibold|PT+Sans:400,700,400italic,700italic|PT+Serif:400,700,400italic,700italic" rel="stylesheet" />
 
-<link href="css/impress-demo.css" rel="stylesheet" />
-<link href="css/impress-common.css" rel="stylesheet" />
+<link href="../css/impress-demo.css" rel="stylesheet" />
+<link href="../css/impress-common.css" rel="stylesheet" />
 
 
 
@@ -386,7 +385,7 @@ usability_notes:
 {% assign counter = counter | plus: 2000 %}
     <div id="SmarkForm" data-x="{{ counter }}" class="step">
         <p class="center">
-        <img style="width:90vw" src="{{ "../assets/logo/smarkform.svg" | relative_url }}" alt="SmarkForm" />
+        <img style="width:90vw" src="{{ "/assets/logo/smarkform.svg" | relative_url }}" alt="SmarkForm" />
         </p>
         <p class="center">
             <img src="https://img.shields.io/npm/v/smarkform.svg" alt="" />
@@ -419,8 +418,8 @@ usability_notes:
     <div id="Smark_explain" data-x="{{ counter }}" class="step">
         <h1 class="center medium-text">Smark = Smart + Markup</h1>
         <div class="center">
-            <img class="substep" style="width: 300px;" src="assets/npm_smartform.png" alt="">
-            <img class="substep" style="width: 300px;" src="assets/npm_smart-form.png" alt="">
+            <img class="substep" style="width: 300px;" src="../assets/npm_smartform.png" alt="">
+            <img class="substep" style="width: 300px;" src="../assets/npm_smart-form.png" alt="">
         </div>
     </div>
 
@@ -439,13 +438,13 @@ usability_notes:
         <h1 class="center medium-text" style="color: blue;">¿Por qué SmarkForm es distinta?</h1>
         <ul style="float: left">
             <li class="substep">👌 Sencillez</li>
-            <li class="substep">🚁 Independencia</li>
             <li class="substep">⚡ Potencia</li>
+            <li class="substep">🫶 Usabilidad</li>
         </ul>
         <ul style="float: right">
-            <li class="substep">🏗️ Extendibilidad</li>
-            <li class="substep">🫶 Usabilidad</li>
             <li class="substep">♿ Accesibilidad</li>
+            <li class="substep">🏗️ Extendibilidad</li>
+            <li class="substep">🚁 Independencia</li>
         </ul>
     </div>
 
@@ -465,14 +464,15 @@ usability_notes:
     <div id="zero_wiring" data-x="{{ counter }}" class="step">
         <h1 class="medium-text">👉 Zero-Wiring</h1>
         <ul>
-            <li class="substep">🔧 Acciones <span class="small-text substep">(<span class="substep">Genéricas</span> / <span class="substep">Específicas por tipo de campo</span>)</span></li>
-            <li class="substep l2 small-text" style="color:blue">🧑‍🏫  <i class="substep">import, export, clear...</i> / <i class="substep">addItem, removeItem...</i></li>
-            <li class="substep">🔧 Disparadores <span class="small-text substep">(<span class="substep">Trigger</span> →  <span class="substep">Acción</span>)</span></li>
-            <li class="substep l2 small-text" style="color:blue">🧑‍🏫 &lt;button data-smark='{"action":"removeItem"}'&gt;</li>
-            <li class="substep l2 small-text">🪛 Contexto <span class="small-text substep">(<span class="substep">Natural</span> / <span class="substep">Explícito</span>)</span></li>
-            <li class="substep l2 small-text">🪛 Objetivo o "target" <span class="small-text substep"> (<span class="substep">Implicito</span> / <span class="substep">Ruta</span> o <span class="substep">"*"</span>)</span></li>
-            <li class="substep l2 small-text">🪛 Direccionabilidad </li>
-            <li class="substep l2 small-text" style="color:blue">🧑‍🏫 <span class="substep">"ruta/relativa"</span><span class="substep">, "../superior"</span><span class="substep">, "/ruta/absoluta"</span><span class="substep">...</span></li>
+            <li class="substep">🔧 Acciones <span class="small-text">(por tipo de campo)</span></li>
+            <li class="substep l2 small-text">🪛 <i>import, export, clear</i>...</li>
+            <li class="substep">🔧 Disparadores <span class="small-text">(Triggers)</span></li>
+            <li class="substep l2 small-text">🪛 Trigger →  Acción</li>
+            <li class="substep">🔧 Contexto <span class="small-text">(Natural / Explícito)</span></li>
+            <li class="substep l2 small-text">🪛 (Direccionabilidad) </li>
+            <li class="substep l2 small-text">🪛 "ruta/relativa", "../superior", "/ruta/absoluta"... </li>
+            <li class="substep">🔧 Objetivo o "target"</li>
+            <li class="substep l2 small-text">🪛 (Implicito / Ruta o "*")</li>
         </ul>
     </div>
 
@@ -482,15 +482,6 @@ usability_notes:
         {{ rendered_simplicity_example }}
     </div>
 
-{% assign counter = counter | plus: 2000 %}
-    <div id="Independencia" data-x="{{ counter }}" class="step">
-        <h1 class="center medium-text">🚁 Independencia</h1>
-        <ul>
-            <li class="substep">👉 Vanilla JS.</li>
-            <li class="substep">👉 ES module / UMD</li>
-            <li class="substep">👉 CDN / NPM / GitHub</li>
-        </ul>
-    </div>
 
 {% assign counter = counter | plus: 2000 %}
     <div id="DIY_1" data-x="{{ counter }}" class="step">
@@ -512,7 +503,7 @@ usability_notes:
     <div id="codepen" data-x="{{ counter }}" class="step">
         <div class="center">
             <a href="https://codepen.io/pen?template=pvzbYYJ" target="_blank" style="background: none">
-            <img style="width: 800px;" src="assets/CodePen_QR_workshop_20241212.png" alt="https://codepen.io/pen?template=pvzbYYJ">
+            <img style="width: 800px;" src="../assets/CodePen_QR_workshop_20241212.png" alt="https://codepen.io/pen?template=pvzbYYJ">
             </a>
         </div>
     </div>
@@ -535,19 +526,6 @@ usability_notes:
     <div id="Potencia_ejemplo" data-x="{{ counter }}" class="step">
         <h1 class="center">⚡ Potencia 👀</h1>
         {{ rendered_power_example }}
-    </div>
-
-{% assign counter = counter | plus: 2000 %}
-    <div id="Extendibilidad" data-x="{{ counter }}" class="step">
-        <h1 class="center medium-text">🏗️ Extendibilidad</h1>
-        <ul>
-            <li class="substep">👉 Crea tus propios tipos:</li>
-            <li class="l2 substep">➡️  <code class="small-text">class myType extends Smarkform.types.input { ... }</code></li>
-            <li class="l2 substep">➡️  <code class="small-text">SmarkForm.createType(name, myType);</code></li>
-            <li class="substep gray">💡 SmarkForm mixins:</li>
-            <li class="l2 substep gray">➡️  <code class="small-text">SmarkFrom.createMixin(name, htmlsource);</code></li>
-            <li class="l2 substep gray">🩹 (Mixins de plantillas PUG o similar...)</li>
-        </ul>
     </div>
 
 {% assign counter = counter | plus: 2000 %}
@@ -583,6 +561,20 @@ usability_notes:
     </div>
 
 {% assign counter = counter | plus: 2000 %}
+    <div id="DIY_3" data-x="{{ counter }}" class="step">
+        <h1 class="big-text center">🛠️ DIY</h1>
+        <h1 class="center substep">3. Mejora la Usabilidad</h1>
+        <p class="small-text">&nbsp;</p>
+        <ul>
+            <li class="substep small-text">👉 Ajusta las teclas rápidas.</li>
+            <li class="substep small-text">👉 Permite la ordenación (si procede).</li>
+            <li class="substep small-text">👉 Comprueba la navegación con el teclado.</li>
+            <li class="substep small-text">👉 Revisa los estilos (CSS).</li>
+            <li class="substep small-text">👉 Verifica el funcionamiento en distiontos dispositivos.</li>
+        </ul>
+    </div>
+
+{% assign counter = counter | plus: 2000 %}
     <div id="Accesibilidad" data-x="{{ counter }}" class="step">
         <h1 class="center medium-text">♿ Accesibilidad</h1>
         <ul>
@@ -594,16 +586,25 @@ usability_notes:
     </div>
 
 {% assign counter = counter | plus: 2000 %}
-    <div id="DIY_3" data-x="{{ counter }}" class="step">
-        <h1 class="big-text center">🛠️ DIY</h1>
-        <h1 class="center substep">3. Mejora la Usabilidad</h1>
-        <p class="small-text">&nbsp;</p>
+    <div id="Extendibilidad" data-x="{{ counter }}" class="step">
+        <h1 class="center medium-text">🏗️ Extendibilidad</h1>
         <ul>
-            <li class="substep small-text">👉 Ajusta las teclas rápidas.</li>
-            <li class="substep small-text">👉 Permite la ordenación (si procede).</li>
-            <li class="substep small-text">👉 Comprueba la navegación con el teclado.</li>
-            <li class="substep small-text">👉 Revisa los estilos (CSS).</li>
-            <li class="substep small-text">👉 Verifica el funcionamiento en distiontos dispositivos.</li>
+            <li class="substep">👉 Crea tus propios tipos:</li>
+            <li class="l2 substep">➡️  <code class="small-text">class myType extends Smarkform.types.input { ... }</code></li>
+            <li class="l2 substep">➡️  <code class="small-text">SmarkForm.createType(name, myType);</code></li>
+            <li class="substep gray">💡 SmarkForm mixins:</li>
+            <li class="l2 substep gray">➡️  <code class="small-text">SmarkFrom.createMixin(name, htmlsource);</code></li>
+            <li class="l2 substep gray">🩹 (Mixins de plantillas PUG o similar...)</li>
+        </ul>
+    </div>
+
+{% assign counter = counter | plus: 2000 %}
+    <div id="Independencia" data-x="{{ counter }}" class="step">
+        <h1 class="center medium-text">🚁 Independencia</h1>
+        <ul>
+            <li class="substep">👉 Vanilla JS.</li>
+            <li class="substep">👉 ES module / UMD</li>
+            <li class="substep">👉 CDN / NPM / GitHub</li>
         </ul>
     </div>
 
@@ -668,8 +669,8 @@ usability_notes:
         <div style="text-align: center; background: white; border-radius: 20px; padding: 20px;">
             <h1 class="big-text">Grácias</h1>
             <div>
-            <img class="align-left" width="380px" src="assets/QR_TechSpirit_crafters.jpg" alt="TechSpirit.org and Mallorca Software Crafters" />
-            <!-- <img class="align-right" width="380px" src="assets/_______________.jpeg" alt="FRS Systems" /> -->
+            <img class="align-left" width="380px" src="../assets/QR_TechSpirit_crafters.jpg" alt="TechSpirit.org and Mallorca Software Crafters" />
+            <img class="align-right" width="380px" src="../assets/frssystems_logo.jpeg" alt="FRS Systems" />
             </div>
         </div>
     </div>
@@ -739,7 +740,7 @@ if ("ontouchstart" in document.documentElement) {
 </script>
 
 
-<script src="js/impress.js"></script>
+<script src="../js/impress.js"></script>
 <script>
     addEventListener("DOMContentLoaded", (event) => {
         impress().init();
@@ -785,5 +786,3 @@ if ("ontouchstart" in document.documentElement) {
     is used in event handlers.
     
 -->
-
-

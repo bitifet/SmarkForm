@@ -69,8 +69,11 @@ collector uses `title` for the heading (or the nearest preceding Markdown
 heading as a fallback), orders copies by number, selects Preview, and links back
 to the original sampletab.
 
-Example links can target a tab with `#example-<formId>:<tab>`. A link ending at
-`#example-<formId>` opens the tab selected by default.
+Example links can target a tab with `#example-<formId>:<tab>`. Append `_fs` to
+open that tab directly in fullscreen (for example,
+`#example-contact:preview_fs`); `#example-<formId>_fs` opens the default tab
+fullscreen. A link ending at `#example-<formId>` opens the tab selected by
+default.
 
 Every example automaically includes a JavaScript line to enhance a form with
 predefined `formId` So that *jsSource* can be omitted for simple examples.

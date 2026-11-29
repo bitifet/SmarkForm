@@ -46,6 +46,11 @@ scrolls directly to the tab row. Clicking a tab updates the fragment without
 scrolling or adding a browser-history stop; **Back** returns to the previous
 page rather than stepping through every tab.
 
+Add `_fs` to the end of a tab fragment to open the example maximized, such as
+`#example-simple_number:preview_fs`. The bare `#example-simple_number_fs` form
+opens the example's default tab maximized. The URL keeps `_fs` while switching
+tabs in the overlay; Restore, Escape, or a non-fullscreen deep link removes it.
+
 ### Preview and the JSON playground
 
 Use **👁️ Preview** to edit fields and interact with the form. The **📋 Show

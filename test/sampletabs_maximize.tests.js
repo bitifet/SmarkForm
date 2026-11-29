@@ -89,6 +89,7 @@ test('sampletabs maximize toggles the viewport overlay and restores with Escape'
     await button.click();
 
     await expect(container).toHaveClass(/smarkform-maximized/);
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe('#example-max:preview_fs');
     await expect(container).toHaveAttribute('role', 'dialog');
     await expect(container).toHaveAttribute('aria-modal', 'true');
     await expect(button).toHaveAttribute('aria-pressed', 'true');
@@ -100,6 +101,7 @@ test('sampletabs maximize toggles the viewport overlay and restores with Escape'
 
     await page.keyboard.press('Escape');
     await expect(container).not.toHaveClass(/smarkform-maximized/);
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe('#example-max:preview');
     await expect(button).toHaveAttribute('aria-pressed', 'false');
     await expect(button).toHaveAttribute('title', 'Maximize');
     await expect(page.locator('body')).not.toHaveClass(/smarkform-has-maximized-sampletab/);
@@ -116,6 +118,45 @@ test('sampletabs maximize toggles the viewport overlay and restores with Escape'
     await expect(container).not.toHaveClass(/smarkform-maximized/);
     await expect(button).toBeFocused();
     await expect(button).toHaveText('🗖');
+});
+
+test('sampletab hash links select tabs with or without the _fs fullscreen suffix', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.setContent(sampletabsFixture().html);
+
+    const container = page.locator('#example-max');
+    const maximizeButton = container.locator('.smarkform-maximize-btn');
+    const tab = name => container.locator(`.tab-label[data-tab="${name}"]`);
+
+    await page.evaluate(() => { location.hash = '#example-max:html_fs'; });
+    await expect(container).toHaveClass(/smarkform-maximized/);
+    await expect(tab('html')).toHaveClass(/tab-label-active/);
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe('#example-max:html_fs');
+
+    await tab('notes').click();
+    await expect(tab('notes')).toHaveClass(/tab-label-active/);
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe('#example-max:notes_fs');
+    await maximizeButton.click();
+    await expect(container).not.toHaveClass(/smarkform-maximized/);
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe('#example-max:notes');
+
+    await page.evaluate(() => { location.hash = '#example-max@preview'; });
+    await expect(tab('preview')).toHaveClass(/tab-label-active/);
+    await expect(container).not.toHaveClass(/smarkform-maximized/);
+
+    await page.evaluate(() => { location.hash = '#example-max:preview_fs'; });
+    await expect(container).toHaveClass(/smarkform-maximized/);
+    await expect(tab('preview')).toHaveClass(/tab-label-active/);
+
+    await page.evaluate(() => { location.hash = '#example-max:html'; });
+    await expect(container).not.toHaveClass(/smarkform-maximized/);
+    await expect(tab('html')).toHaveClass(/tab-label-active/);
+
+    await page.evaluate(() => { location.hash = '#example-max_fs'; });
+    await expect(container).toHaveClass(/smarkform-maximized/);
+    await expect(tab('preview')).toHaveClass(/tab-label-active/);
+    await page.evaluate(() => { location.hash = '#example-max'; });
+    await expect(container).not.toHaveClass(/smarkform-maximized/);
 });
 
 test('sampletabs maximized editor moves to the right and rotates its action rail in landscape', async ({ page }) => {

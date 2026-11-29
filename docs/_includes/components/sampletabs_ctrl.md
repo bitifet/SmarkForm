@@ -153,6 +153,24 @@ function smarkformSyncFrameMaximized(container, maximized) {
     body.classList.toggle('smarkform-maximized', maximized);
     body.classList.toggle('smarkform-has-editor', iframe.dataset.hasEditor === '1');
 }
+function smarkformSyncMaximizedHash(container, maximized) {
+    if (!container || !container.id) return;
+    var marker = window.location.hash.slice(1).replace(/_fs$/, '');
+    var belongsToContainer = marker === container.id
+        || marker.indexOf(container.id + ':') === 0
+        || marker.indexOf(container.id + '@') === 0;
+    if (!belongsToContainer) {
+        var activeTab = container.querySelector('.tab-label-active');
+        marker = container.id + (activeTab ? ':' + activeTab.dataset.tab : '');
+    } else if (marker === container.id) {
+        var defaultTab = container.querySelector('.tab-label-active');
+        if (defaultTab) marker += ':' + defaultTab.dataset.tab;
+    }
+    var nextHash = '#' + marker + (maximized ? '_fs' : '');
+    if (window.location.hash !== nextHash) {
+        window.history.replaceState(window.history.state, '', nextHash);
+    }
+}
 function smarkformSetBackgroundInert(container) {
     SMARKFORM_MAXIMIZED_INERT_STATE = [];
     var branch = container;
@@ -173,11 +191,11 @@ function smarkformRestoreBackgroundInert() {
     });
     SMARKFORM_MAXIMIZED_INERT_STATE = [];
 }
-function smarkformSetMaximized(container, maximized, restoreFocus) {
+function smarkformSetMaximized(container, maximized, restoreFocus, syncHash) {
     if (!container) return;
     if (maximized) {
         if (SMARKFORM_MAXIMIZED_CONTAINER && SMARKFORM_MAXIMIZED_CONTAINER !== container) {
-            smarkformSetMaximized(SMARKFORM_MAXIMIZED_CONTAINER, false, false);
+            smarkformSetMaximized(SMARKFORM_MAXIMIZED_CONTAINER, false, false, false);
         }
         if (container.classList.contains('smarkform-maximized')) return;
         var before = container.getBoundingClientRect();
@@ -195,6 +213,7 @@ function smarkformSetMaximized(container, maximized, restoreFocus) {
         smarkformSyncMaximizedLogo(container);
         smarkformObserveMaximizedLogo(container, true);
         smarkformAnimateMaximizedGeometry(container, before, container.getBoundingClientRect());
+        if (syncHash !== false) smarkformSyncMaximizedHash(container, true);
         var maximizeButton = container.querySelector('.smarkform-maximize-btn');
         if (maximizeButton) maximizeButton.focus();
         return;
@@ -211,6 +230,7 @@ function smarkformSetMaximized(container, maximized, restoreFocus) {
     smarkformSyncMaximizeButton(container, false);
     smarkformSyncFrameMaximized(container, false);
     smarkformObserveMaximizedLogo(container, false);
+    if (syncHash !== false) smarkformSyncMaximizedHash(container, false);
     if (SMARKFORM_MAXIMIZED_CONTAINER === container) SMARKFORM_MAXIMIZED_CONTAINER = null;
     var iframe = container.querySelector('.smarkform-preview-frame');
     if (
@@ -732,7 +752,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     event.preventDefault();
                     /* Tabs are view state, not separate history stops. Keep the
                        deep link shareable without making Back revisit each tab. */
-                    var href = tab.getAttribute('href');
+                    var href = tab.getAttribute('href')
+                        + (container.classList.contains('smarkform-maximized') ? '_fs' : '');
                     if (window.location.hash !== href) {
                         window.history.replaceState(window.history.state, '', href);
                     }
@@ -740,33 +761,41 @@ document.addEventListener('DOMContentLoaded', function() {
                 selectTab(tab, index);
             });
         });
-        /* Hash-addressable tabs: #example-id:preview. The new colon-style
-           fragments have real anchor targets in sampletabs_tpl.md; @ remains
-           a legacy alias that needs the scroll fallback below. */
+        /* Hash-addressable tabs: #example-id:preview. Add _fs to enter the
+           maximized overlay, for example #example-id:preview_fs. */
         var applyHashTab = function(scrollToTab) {
-            var marker = window.location.hash.slice(1);
+            var rawMarker = window.location.hash.slice(1);
+            var openFullscreen = rawMarker.slice(-3) === '_fs';
+            var marker = openFullscreen ? rawMarker.slice(0, -3) : rawMarker;
             var tabName = marker === container.id ? container.dataset.defaultTab : null;
             var isLegacyTabFragment = false;
+            var markerMatchesContainer = marker === container.id;
             if (tabName === null) {
                 for (var separator of [':', '@']) {
                     var prefix = container.id + separator;
                     if (marker.indexOf(prefix) === 0) {
                         tabName = marker.slice(prefix.length);
                         isLegacyTabFragment = separator === '@';
+                        markerMatchesContainer = true;
                         break;
                     }
                 }
             }
-            if (!tabName) return;
             var tab = Array.prototype.find.call(tabs, function(candidate) {
                 return candidate.dataset.tab === tabName;
             });
+            var validTarget = markerMatchesContainer && (marker === container.id || !!tab);
+            if (openFullscreen && validTarget) {
+                container.scrollIntoView({block: 'start'});
+            }
+            smarkformSetMaximized(container, !!(openFullscreen && validTarget), false, false);
+            if (!validTarget) return;
             if (tab && !tab.classList.contains('tab-label-active')) {
                 selectTab(tab, Array.prototype.indexOf.call(tabs, tab));
             }
-            /* Legacy @ fragments have no native anchor target. Scroll only
-               during initial load; in-page tab changes should never move the
-               reader. New colon fragments use their actual tab anchors. */
+            /* Legacy @ fragments and the _fs alias have no native anchor target.
+               Scroll on initial load for @; fullscreen deep links also scroll
+               before opening so Escape restores the reader at the example. */
             if (scrollToTab && isLegacyTabFragment && tab) {
                 window.requestAnimationFrame(function() {
                     window.requestAnimationFrame(function() {
