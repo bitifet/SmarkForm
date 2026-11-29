@@ -12,7 +12,7 @@ if (!controllerScript || !controllerStyles) {
     throw new Error('Could not extract the sampletabs controller script and styles');
 }
 
-function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content</p></div>') {
+function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content</p></div>', options = {}) {
     const logoSvg = (width, height) => `data:image/svg+xml,${encodeURIComponent(
         `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"></svg>`
     )}`;
@@ -40,7 +40,7 @@ function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content<
     };
 
     return {logoUrls, html: `<!doctype html>
-<html><head><style>${controllerStyles}</style></head><body>
+<html><head><style>${controllerStyles}${options.pageCss || ''}</style></head><body>
   <main>
     <div id="background-content">Page content behind the preview</div>
     <div id="example-max" class="tab-container" data-default-tab="preview">
@@ -75,6 +75,7 @@ function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content<
       <script type="application/json" class="smarkform-src-data">${JSON.stringify(data)}</script>
     </div>
   </main>
+  ${options.initialHash ? `<script>history.replaceState(history.state, '', ${JSON.stringify(options.initialHash)});</script>` : ''}
   <script>${controllerScript}</script>
 </body></html>`};
 }
@@ -157,6 +158,20 @@ test('sampletab hash links select tabs with or without the _fs fullscreen suffix
     await expect(tab('preview')).toHaveClass(/tab-label-active/);
     await page.evaluate(() => { location.hash = '#example-max'; });
     await expect(container).not.toHaveClass(/smarkform-maximized/);
+});
+
+test('direct fullscreen hash restores scroll to the example when leaving fullscreen', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.setContent(sampletabsFixture(undefined, {
+        initialHash: '#example-max:preview_fs',
+        pageCss: 'html{scroll-behavior:smooth}#background-content{height:1500px}',
+    }).html);
+
+    const container = page.locator('#example-max');
+    await expect(container).toHaveClass(/smarkform-maximized/);
+    await container.locator('.smarkform-maximize-btn').click();
+    await expect(container).not.toHaveClass(/smarkform-maximized/);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(900);
 });
 
 test('sampletabs maximized editor moves to the right and rotates its action rail in landscape', async ({ page }) => {
