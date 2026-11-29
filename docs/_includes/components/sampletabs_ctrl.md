@@ -786,7 +786,10 @@ document.addEventListener('DOMContentLoaded', function() {
             });
             var validTarget = markerMatchesContainer && (marker === container.id || !!tab);
             if (openFullscreen && validTarget) {
-                container.scrollIntoView({block: 'start'});
+                /* The site may enable smooth scrolling. Finish the initial
+                   hash scroll synchronously before maximize saves window.scrollY,
+                   so Restore/Escape return to the example rather than the top. */
+                container.scrollIntoView({block: 'start', behavior: 'instant'});
             }
             smarkformSetMaximized(container, !!(openFullscreen && validTarget), false, false);
             if (!validTarget) return;
