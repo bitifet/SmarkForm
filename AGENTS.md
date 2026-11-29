@@ -564,10 +564,13 @@ scripts/liveserve_all.sh
   customize its Open Graph/X preview; an image selects `summary_large_image`.
   The landing page uses `docs/assets/hero/social-card.png` (1280×640), also
   suitable for the repository's GitHub social-preview upload.
-- Standalone presentation: `docs/presentations/index.html` is a plain HTML slide
-  deck at `/presentations/`, with keyboard/touch navigation and presenter notes.
-  Older Impress.js decks live in `docs/presentations/old/`; their legacy assets
-  remain in the shared sibling folders and past-event links point to the archive.
+- Standalone presentation: `docs/presentations/index.html` is an 18-slide plain
+  HTML deck at `/presentations/`, with keyboard/touch navigation and presenter
+  notes. Its supplied images, ringtone, and generated QR codes live in
+  `docs/assets/presentations/`; Space plays the hero video, Backspace rewinds it,
+  and R toggles the Back to the Future ringtone. Older Impress.js decks live in
+  `docs/presentations/old/`; their assets remain in shared sibling folders and
+  past-event links point to the archive.
 - `jekyll-sitemap` is enabled in `docs/_config.yml` and installed through
   `docs/Gemfile`; it generates the root `sitemap.xml`. `docs/robots.txt` allows
   crawling and points to that sitemap. Keep `sitemap: false` on non-discovery
