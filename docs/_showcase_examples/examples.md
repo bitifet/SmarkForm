@@ -1015,9 +1015,11 @@ export default async ({ expect, root, readField, writeField, page }) => {
 ## Product Catalog Back Office
 
 This compact catalog editor keeps product records in a sortable SmarkForm list.
-Product photos, names, and prices stay visible on responsive tiles; descriptions
-and stock levels open in a native edit dialog. It is a catalog editor and product
-picker UI only—not a POS backend, inventory service, or order/payment system.
+Its viewport-sized product frame stays fixed as the catalog changes: product
+tiles reflow and scale down to fit, rather than making the grid taller. Product
+photos, names, and prices stay visible; descriptions and stock levels open in a
+native edit dialog. It is a product picker UI, not a POS backend, inventory
+service, or order/payment system.
 
 {% raw %}<!-- examples_catalog_html {{{ -->{% endraw %}
 {% capture examples_catalog_html -%}
@@ -1117,17 +1119,18 @@ picker UI only—not a POS backend, inventory service, or order/payment system.
 {{""}}#myForm$$ .catalog-badge { flex: 0 0 auto; padding: .4rem .7rem; border: 1px solid #c9d9cf; border-radius: 2rem; color: var(--catalog-accent); font-size: .8rem; font-weight: 650; }
 {{""}}#myForm$$ .catalog-products {
 {{""}}  display: grid;
-{{""}}  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-{{""}}  grid-auto-rows: max-content;
-{{""}}  align-content: start;
-{{""}}  gap: 1rem;
-{{""}}  max-height: 72vh;
+{{""}}  grid-template-columns: repeat(var(--catalog-columns, 1), minmax(0, 1fr));
+{{""}}  grid-template-rows: auto repeat(var(--catalog-rows, 1), minmax(0, 1fr));
+{{""}}  gap: .75rem;
+{{""}}  height: clamp(22rem, 68vh, 48rem);
+{{""}}  max-height: none;
 {{""}}  min-width: 0;
-{{""}}  overflow: auto;
+{{""}}  overflow: hidden;
 {{""}}  padding: .15rem .25rem .75rem .1rem;
 {{""}}}
 {{""}}#myForm$$ .catalog-toolbar {
 {{""}}  grid-column: 1 / -1;
+{{""}}  grid-row: 1;
 {{""}}  display: flex;
 {{""}}  align-items: center;
 {{""}}  justify-content: space-between;
@@ -1155,19 +1158,23 @@ picker UI only—not a POS backend, inventory service, or order/payment system.
 {{""}}#myForm$$ .product-card {
 {{""}}  position: relative;
 {{""}}  display: grid;
+{{""}}  grid-template-rows: auto minmax(2rem, 1fr) auto auto auto;
 {{""}}  align-content: start;
-{{""}}  gap: .7rem;
+{{""}}  gap: calc(.7rem * var(--catalog-scale, 1));
+{{""}}  height: 100%;
 {{""}}  min-width: 0;
-{{""}}  padding: .8rem;
+{{""}}  min-height: 0;
+{{""}}  overflow: visible;
+{{""}}  padding: calc(.8rem * var(--catalog-scale, 1));
 {{""}}  border: 1px solid var(--catalog-line);
 {{""}}  border-radius: .85rem;
 {{""}}  background: #fff;
 {{""}}  box-shadow: 0 4px 14px rgba(34, 58, 45, .07);
 {{""}}}
-{{""}}#myForm$$ .product-card-topline { display: flex; justify-content: space-between; align-items: center; min-height: 2.2rem; }
-{{""}}#myForm$$ .product-position { color: var(--catalog-muted); font-size: .78rem; font-weight: 700; }
+{{""}}#myForm$$ .product-card-topline { display: flex; justify-content: space-between; align-items: center; min-height: calc(2.2rem * var(--catalog-scale, 1)); }
+{{""}}#myForm$$ .product-position { color: var(--catalog-muted); font-size: calc(.78rem * var(--catalog-scale, 1)); font-weight: 700; }
 {{""}}#myForm$$ .product-actions { position: relative; z-index: 2; }
-{{""}}#myForm$$ .product-menu-trigger { width: 2.4rem; padding: .2rem; font-size: 1.1rem; cursor: grab; }
+{{""}}#myForm$$ .product-menu-trigger { width: calc(2.4rem * var(--catalog-scale, 1)); min-height: calc(2.4rem * var(--catalog-scale, 1)); padding: .2rem; font-size: calc(1.1rem * var(--catalog-scale, 1)); cursor: grab; }
 {{""}}#myForm$$ .product-menu-trigger:active { cursor: grabbing; }
 {{""}}#myForm$$ .product-menu {
 {{""}}  position: absolute;
@@ -1188,8 +1195,8 @@ picker UI only—not a POS backend, inventory service, or order/payment system.
 {{""}}#myForm$$ .product-photo {
 {{""}}  display: block;
 {{""}}  width: 100%;
-{{""}}  height: auto;
-{{""}}  aspect-ratio: 8 / 5;
+{{""}}  height: 100%;
+{{""}}  min-height: 2rem;
 {{""}}  border: 1px solid #e4e9e3;
 {{""}}  border-radius: .6rem;
 {{""}}  background: #f0f3ed;
@@ -1197,24 +1204,29 @@ picker UI only—not a POS backend, inventory service, or order/payment system.
 {{""}}  cursor: pointer;
 {{""}}}
 {{""}}#myForm$$ .product-card label,
-{{""}}#myForm$$ .product-dialog label { display: grid; gap: .25rem; color: var(--catalog-muted); font-size: .83rem; font-weight: 650; }
+{{""}}#myForm$$ .product-dialog label { display: grid; gap: .25rem; color: var(--catalog-muted); font-size: calc(.83rem * var(--catalog-scale, 1)); font-weight: 650; }
 {{""}}#myForm$$ .product-card input,
 {{""}}#myForm$$ .product-dialog input,
 {{""}}#myForm$$ .product-dialog textarea {
 {{""}}  width: 100%;
 {{""}}  min-width: 0;
-{{""}}  padding: .55rem .6rem;
+{{""}}  padding: calc(.55rem * var(--catalog-scale, 1)) calc(.6rem * var(--catalog-scale, 1));
 {{""}}  border: 1px solid #cbd7cf;
 {{""}}  border-radius: .45rem;
 {{""}}  background: #fff;
 {{""}}  color: var(--catalog-ink);
-{{""}}  font: inherit;
+{{""}}  font: calc(1rem * var(--catalog-scale, 1))/1.25 system-ui, sans-serif;
 {{""}}}
-{{""}}#myForm$$ .product-name { font-size: 1.05rem !important; font-weight: 700; }
-{{""}}#myForm$$ .price-input { display: flex; align-items: center; gap: .4rem; color: var(--catalog-accent); font-size: 1.1rem; font-weight: 750; }
-{{""}}#myForm$$ .price-input input { font-size: 1rem; }
+{{""}}#myForm$$ .product-name { font-size: calc(1.05rem * var(--catalog-scale, 1)) !important; font-weight: 700; }
+{{""}}#myForm$$ .price-input { display: flex; align-items: center; gap: calc(.4rem * var(--catalog-scale, 1)); color: var(--catalog-accent); font-size: calc(1.1rem * var(--catalog-scale, 1)); font-weight: 750; }
+{{""}}#myForm$$ .price-input input { font-size: calc(1rem * var(--catalog-scale, 1)); }
+{{""}}#myForm$$ .product-card button { min-height: calc(2.75rem * var(--catalog-scale, 1)); padding: calc(.42rem * var(--catalog-scale, 1)) calc(.7rem * var(--catalog-scale, 1)); font-size: calc(.95rem * var(--catalog-scale, 1)); }
 {{""}}#myForm$$ .product-add-to-order { width: 100%; border-color: #9ab9a4; background: #eaf3ec; color: #28523f; }
 {{""}}#myForm$$ .product-add-to-order:hover { background: #dcecdf; }
+{{""}}#myForm$$ .product-dialog label { font-size: .9rem; }
+{{""}}#myForm$$ .product-dialog input,
+{{""}}#myForm$$ .product-dialog textarea { padding: .55rem .6rem; font-size: 1rem; }
+{{""}}#myForm$$ .product-dialog button { min-height: 2.4rem; padding: .42rem .7rem; font-size: 1rem; }
 {{""}}#myForm$$ .catalog-empty { grid-column: 1 / -1; padding: 2rem 1rem; border: 1px dashed #b9c9bf; border-radius: .75rem; color: var(--catalog-muted); text-align: center; }
 {{""}}#myForm$$ .catalog-footnote { margin: 0; color: var(--catalog-muted); font-size: .82rem; }
 {{""}}#myForm$$ .product-dialog {
@@ -1237,7 +1249,7 @@ picker UI only—not a POS backend, inventory service, or order/payment system.
 {{""}}  #myForm$$ { padding: .5rem; }
 {{""}}  #myForm$$ .catalog-heading { align-items: flex-start; padding: .9rem; }
 {{""}}  #myForm$$ .catalog-badge { display: none; }
-{{""}}  #myForm$$ .catalog-products { max-height: 68vh; }
+{{""}}  #myForm$$ .catalog-products { height: clamp(20rem, 68vh, 48rem); }
 {{""}}}
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
@@ -1263,6 +1275,48 @@ picker UI only—not a POS backend, inventory service, or order/payment system.
             .forEach(actions => actions.classList.remove('menu-open'));
         syncMenus();
     };
+
+    const productsList = root.querySelector('.catalog-products');
+    const updateGridLayout = () => {
+        const cards = productsList.querySelectorAll('.product-card');
+        const actualCount = cards.length;
+        const count = Math.max(actualCount, 1);
+        const style = getComputedStyle(productsList);
+        const gapX = parseFloat(style.columnGap) || 12;
+        const gapY = parseFloat(style.rowGap) || 12;
+        const width = productsList.clientWidth
+            - (parseFloat(style.paddingLeft) || 0)
+            - (parseFloat(style.paddingRight) || 0);
+        const toolbar = productsList.querySelector('.catalog-toolbar');
+        const availableHeight = productsList.clientHeight
+            - (parseFloat(style.paddingTop) || 0)
+            - (parseFloat(style.paddingBottom) || 0)
+            - (toolbar ? toolbar.getBoundingClientRect().height : 0);
+        let best = {cost: Infinity, columns: 1, rows: count, cellWidth: width, cellHeight: availableHeight / count};
+
+        for (let columns = 1; columns <= count; columns++) {
+            const rows = Math.ceil(count / columns);
+            const cellWidth = (width - gapX * (columns - 1)) / columns;
+            const cellHeight = (availableHeight - gapY * rows) / rows;
+            if (cellWidth <= 0 || cellHeight <= 0) continue;
+            const cellAspect = cellWidth / cellHeight;
+            const emptyRatio = (rows * columns - count) / (rows * columns);
+            const cost = Math.abs(Math.log(cellAspect)) + emptyRatio * .65;
+            if (cost < best.cost) best = {cost, columns, rows, cellWidth, cellHeight};
+        }
+
+        const scale = actualCount === 0 ? 1
+            : Math.max(.45, Math.min(1, best.cellWidth / 250, best.cellHeight / 330));
+        productsList.style.setProperty('--catalog-columns', String(best.columns));
+        productsList.style.setProperty('--catalog-rows', String(best.rows));
+        productsList.style.setProperty('--catalog-scale', String(scale));
+    };
+    const gridMutations = new MutationObserver(updateGridLayout);
+    gridMutations.observe(productsList, {childList: true});
+    const gridResizeObserver = 'ResizeObserver' in window ? new ResizeObserver(updateGridLayout) : null;
+    gridResizeObserver?.observe(productsList);
+    window.addEventListener('resize', updateGridLayout);
+    requestAnimationFrame(updateGridLayout);
 
     root.addEventListener('click', event => {
         const addToOrder = event.target.closest?.('.product-add-to-order');
@@ -1380,7 +1434,9 @@ export default async ({ expect, root, readField, writeField, page }) => {
     ]);
 
     const cards = root.locator('.product-card');
+    const productsFrame = root.locator('.catalog-products');
     await expect(cards).toHaveCount(2);
+    const originalFrameHeight = await productsFrame.evaluate(node => node.getBoundingClientRect().height);
     await expect(cards.first().locator('.product-name')).toHaveValue('Linen Market Tote');
     await expect(cards.first().getByRole('button', {name:'Product actions'})).toHaveAttribute('data-smark-role', 'drag-handle');
     await cards.first().getByRole('button', {name:'Add this product to the current order'}).click();
@@ -1399,6 +1455,8 @@ export default async ({ expect, root, readField, writeField, page }) => {
     await openMenu(cards.first());
     await menuFor(cards.first()).getByRole('button', {name:/Add After/}).click();
     await expect(cards).toHaveCount(3);
+    expect(await productsFrame.evaluate(node => node.getBoundingClientRect().height))
+        .toBeCloseTo(originalFrameHeight, 0);
     const added = cards.nth(1);
     await added.locator('input[name="name"]').fill('Canvas Garden Apron');
     await added.locator('input[name="price"]').fill('34.5');
@@ -1459,14 +1517,34 @@ export default async ({ expect, root, readField, writeField, page }) => {
         },
     ]);
 
+    const scaleBeforeDenseCatalog = parseFloat(await productsFrame.evaluate(node =>
+        getComputedStyle(node).getPropertyValue('--catalog-scale')
+    ));
+    await writeField('/catalog/products', Array.from({length:12}, (_, index) => ({
+        name: `Product ${index + 1}`,
+        price: index + 10,
+        description: `Description for product ${index + 1}`,
+        stock: index + 1,
+    })));
+    await expect(cards).toHaveCount(12);
+    await expect.poll(() => productsFrame.evaluate(node => parseFloat(
+        getComputedStyle(node).getPropertyValue('--catalog-scale')
+    ))).toBeLessThan(scaleBeforeDenseCatalog);
+    expect(await productsFrame.evaluate(node => node.getBoundingClientRect().height))
+        .toBeCloseTo(originalFrameHeight, 0);
+
     const columnCount = async width => {
         await page.setViewportSize({width, height:844});
-        return root.locator('.catalog-products').evaluate(node =>
-            getComputedStyle(node).gridTemplateColumns.trim().split(/\s+/).length
-        );
+        await page.evaluate(() => new Promise(resolve =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve))
+        ));
+        return productsFrame.evaluate(node => parseInt(
+            getComputedStyle(node).getPropertyValue('--catalog-columns'), 10
+        ));
     };
-    expect(await columnCount(360)).toBe(1);
-    expect(await columnCount(1100)).toBeGreaterThan(1);
+    const narrowColumns = await columnCount(360);
+    const wideColumns = await columnCount(1100);
+    expect(narrowColumns).toBeLessThan(wideColumns);
 };
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
