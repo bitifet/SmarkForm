@@ -568,8 +568,9 @@ scripts/liveserve_all.sh
 - Standalone presentation: `docs/presentations/index.html` is an 18-slide plain
   HTML deck at `/presentations/`, with keyboard/touch navigation and presenter
   notes. Its supplied images, ringtone, and generated QR codes live in
-  `docs/assets/presentations/`; Space plays the hero video, Backspace rewinds it,
-  and R toggles the Back to the Future ringtone. Older Impress.js decks live in
+  `docs/assets/presentations/`; Space toggles the bottom controls, Enter plays
+  or pauses the hero video, Backspace rewinds it, and R toggles the Back to the
+  Future ringtone. Older Impress.js decks live in
   `docs/presentations/old/`; their assets remain in shared sibling folders and
   past-event links point to the archive.
 - `jekyll-sitemap` is enabled in `docs/_config.yml` and installed through

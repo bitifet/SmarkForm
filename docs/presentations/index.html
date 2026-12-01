@@ -82,14 +82,21 @@
     .video-slide video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
     .visual-slide { padding: 0; overflow: hidden; background: #05060b; }
     .visual-slide .visual-image { display: block; width: 100%; height: 100%; object-fit: contain; }
-    .logo-slide .visual-image { width: min(48vw, 54vh, 32rem); height: auto; margin: auto; }
-    body.visual-only .controls, body.visual-only .progress { display: none; }
+    .logo-slide .visual-image { width: min(95vw, 90vh, 50rem); height: auto; margin: auto; }
+    .login-slide { padding: clamp(2rem, 7vw, 7rem); }
+    .login-slide .visual-image { width: min(86vw, 180vh, 112rem); height: auto; max-height: 72vh; border: 1px solid #ffffff50; border-radius: 1rem; box-shadow: 0 2rem 6rem #0008; object-fit: contain; }
+    body.controls-hidden .controls { display: none; }
     .dry-slide .content { display: grid; width: 100%; height: 100%; place-items: center; }
     .dry-word { margin: 0; color: white; font-size: clamp(8rem, 28vw, 22rem); font-weight: 900; line-height: .8; letter-spacing: -.09em; text-shadow: 0 .08em .25em #0009; }
     .dry-echo { position: absolute; color: #dbe4ff; font-size: clamp(1rem, 3vw, 2.4rem); font-weight: 700; opacity: .15; pointer-events: none; }
     .dry-echo.html { top: 23%; left: 18%; transform: rotate(-13deg); }
     .dry-echo.css { right: 19%; top: 29%; transform: rotate(11deg); }
     .dry-echo.js { bottom: 22%; left: 28%; transform: rotate(8deg); }
+    .dry-echo.a11y { top: 18%; right: 29%; transform: rotate(-8deg); }
+    .dry-echo.ux { top: 36%; left: 11%; transform: rotate(12deg); }
+    .dry-echo.ui { right: 13%; bottom: 30%; transform: rotate(-9deg); }
+    .dry-echo.dx { right: 37%; bottom: 17%; transform: rotate(7deg); }
+    .dry-echo.dom { left: 47%; top: 16%; transform: rotate(9deg); }
     .repetition-slide { background: linear-gradient(180deg, #11122524 0%, #11122522 38%, #111225a8 100%), url('/assets/presentations/ancient-form.png') center / cover no-repeat; }
     .repetition-slide .content { display: flex; height: 100%; flex-direction: column; justify-content: space-between; }
     .repetition-slide h2 { max-width: 24ch; margin: 0 auto; padding: .35em .55em; color: white; text-align: center; text-shadow: 0 .08em .35em #000, 0 .02em .75em #000; }
@@ -112,7 +119,7 @@
     .center-link-slide .content { display: flex; width: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; text-align: center; }
     .center-link-slide .public-link { max-width: min(92vw, 72rem); color: white; font: 600 clamp(1rem, 2vw, 1.7rem)/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
     .center-link-slide .resource-qr { width: clamp(9rem, 19vh, 13rem); }
-    .closing-slide { padding: 1.5rem clamp(1rem, 4vw, 4rem) 4.4rem; background: linear-gradient(#11122599, #11122599), url('/assets/presentations/Back_to_the_Future_arrival.png') center / cover no-repeat; }
+    .closing-slide { padding: 1.5rem clamp(1rem, 4vw, 4rem) 4.4rem; background: linear-gradient(#11122580, #11122580), url('/assets/presentations/Back_to_the_Future_arrival.png') center / cover no-repeat; }
     .closing-slide .content { display: flex; height: 100%; max-height: none; flex-direction: column; justify-content: center; }
     .closing-logo { display: block; width: clamp(12rem, 24vw, 22rem); height: auto; margin: 0 auto .4rem; }
     .closing-slide .eyebrow, .closing-slide h2, .closing-slide .lead { text-align: center; text-shadow: 0 .08em .4em #000; }
@@ -156,6 +163,7 @@
     @media (max-width: 760px) {
       .slide { align-items: flex-start; padding-top: 2.5rem; }
       .visual-slide { padding: 0; }
+      .visual-slide.login-slide { padding: 2rem; }
       .content { margin: auto 0; }
       .grid, .grid.three, .timeline, .timeline.three, .media-layout { grid-template-columns: 1fr; }
       .diagram { grid-template-columns: 1fr; }
@@ -185,9 +193,9 @@
       <aside class="speaker-note"><h2>Speaker notes</h2><p>Welcome the audience. Set a technical but accessible tone. The presentation tells the story behind SmarkForm; it is not a feature catalogue or a pitch to stop writing JavaScript.</p><h3>Removed texts</h3><p>“SmarkForm · presentation”; “Behind the Interface”; “SmarkForm”; “DOM-first”; “Declarative”; “Composable”.</p></aside>
     </section>
 
-    <section class="slide visual-slide" aria-hidden="true" tabindex="-1" aria-label="Login form screenshot" inert>
+    <section class="slide visual-slide login-slide" aria-hidden="true" tabindex="-1" aria-label="Login form screenshot" inert>
       <img class="visual-image" src="/assets/presentations/login-form.png" alt="Login form screenshot with an empty password field showing the placeholder ‘Type your password’ and an invalid-credentials message.">
-      <aside class="speaker-note"><h2>Speaker notes</h2><p>Let the audience recognize the small frustration. Enter submitting a login form is normal; the point is that users form expectations and inconsistent interactions can surprise them. Then broaden from this small example to real applications.</p><h3>Removed texts</h3><p>“A small interaction”; “Sign in to your account”.</p><hr><h3>Removed slide 3 speaker notes</h3><p>Forms are how people provide information, configure things, manage data, and interact with applications. We often rebuild much of the same behavior for each new project.</p><h3>Removed texts</h3><p>“Not a corner case”; “Forms are everywhere.”; “People &amp; services — Registration · contact · booking”; “Work &amp; operations — Administration · data entry · inventory”; “Everyday apps — Shopping · scheduling · configuration”; “Yet each new interface often brings another round of familiar plumbing.”</p></aside>
+      <aside class="speaker-note"><h2>Speaker notes</h2><p>Let the audience recognize the small frustration. Enter submitting a login form is normal; the point is that users form expectations and inconsistent interactions can surprise them. Then broaden from this small example to real applications.</p><h3>Removed texts</h3><p>“A small interaction”; “Sign in to your account”; “Welcome back”.</p><hr><h3>Removed slide 3 speaker notes</h3><p>Forms are how people provide information, configure things, manage data, and interact with applications. We often rebuild much of the same behavior for each new project.</p><h3>Removed texts</h3><p>“Not a corner case”; “Forms are everywhere.”; “People &amp; services — Registration · contact · booking”; “Work &amp; operations — Administration · data entry · inventory”; “Everyday apps — Shopping · scheduling · configuration”; “Yet each new interface often brings another round of familiar plumbing.”</p></aside>
     </section>
 
     <section class="slide visual-slide" aria-hidden="true" tabindex="-1" aria-label="Race registration photo" inert>
@@ -196,8 +204,8 @@
     </section>
 
     <section class="slide video-slide visual-slide" aria-hidden="true" tabindex="-1" aria-label="SmarkForm hero video" inert>
-      <video id="hero-video" tabindex="0" playsinline preload="metadata" aria-label="SmarkForm hero video. Press Space to play or pause, Backspace to restart, and use arrow keys to navigate slides." aria-keyshortcuts="Space Backspace"><source src="/assets/hero/SmarkForm_hero_web.mp4" type="video/mp4"></video>
-      <aside class="speaker-note"><h2>Speaker notes</h2><p>Briefly tell the origin story: the initial idea was a proof of concept after asking an agent to configure a video-specialized agent. It was useful enough to grow into a more substantial project. Treat that as the author's own account, not a claim about historical significance. The video starts paused; Space plays or pauses, Backspace restarts, and clicking the video reveals its controls.</p></aside>
+      <video id="hero-video" tabindex="0" playsinline preload="metadata" aria-label="SmarkForm hero video. Press Enter to play or pause, Backspace to restart, and use arrow keys to navigate slides." aria-keyshortcuts="Enter Backspace"><source src="/assets/hero/SmarkForm_hero_web.mp4" type="video/mp4"></video>
+      <aside class="speaker-note"><h2>Speaker notes</h2><p>Briefly tell the origin story: the initial idea was a proof of concept after asking an agent to configure a video-specialized agent. It was useful enough to grow into a more substantial project. Treat that as the author's own account, not a claim about historical significance. The video starts paused; Enter plays or pauses it, Backspace restarts it, Space toggles the bottom navigation bar, and clicking the video reveals its controls.</p></aside>
     </section>
 
     <section class="slide visual-slide" aria-hidden="true" tabindex="-1" aria-label="SmarkForm hero video frame" inert>
@@ -207,22 +215,23 @@
 
     <section class="slide dry-slide" aria-hidden="true" tabindex="-1" aria-labelledby="dry-heading" inert>
       <span class="dry-echo html" aria-hidden="true">HTML</span><span class="dry-echo css" aria-hidden="true">CSS</span><span class="dry-echo js" aria-hidden="true">JS</span>
+      <span class="dry-echo a11y" aria-hidden="true">a11y</span><span class="dry-echo ux" aria-hidden="true">UX</span><span class="dry-echo ui" aria-hidden="true">UI</span><span class="dry-echo dx" aria-hidden="true">DX</span><span class="dry-echo dom" aria-hidden="true">DOM</span>
       <div class="content"><h2 class="dry-word" id="dry-heading">DRY</h2>
         <aside class="speaker-note"><h2>Speaker notes</h2><p>Each recurring responsibility is solvable. The cost is solving them repeatedly, with project-specific edge cases and maintenance. The interesting part of the application is usually not the plumbing.</p><h3>Removed texts</h3><p>“The recurring work”; “The plumbing behind a form”; “Values — Keep DOM state and data synchronized”; “Structure — Collect nested fields into objects”; “Lists — Add, remove, clear, and reorder items”; “Transfer — Import and export structured data”; “Relationships — Resolve fields, parents, and actions”; “Interactions — Connect reusable behavior to controls”.</p></aside>
       </div>
     </section>
 
     <section class="slide repetition-slide" aria-hidden="true" tabindex="-1" aria-labelledby="repetition-heading" inert>
-      <div class="content"><h2 id="repetition-heading">Developers repeat code.<br>Users repeat <span class="accent">learning.</span></h2>
+      <div class="content"><h2 id="repetition-heading">Developers repeat <span class="accent">code.</span><br>Users repeat <span class="accent">learning.</span></h2>
         <div class="grid"><article class="card"><h3>Developers</h3><ul><li>Reimplement familiar behavior</li><li>Maintain similar code paths</li><li>Revisit the same edge cases</li></ul></article><article class="card"><h3>Users</h3><ul><li>Adapt to different interfaces</li><li>Relearn familiar tasks</li><li>Encounter inconsistent behavior</li></ul></article></div>
-        <aside class="speaker-note"><h2>Speaker notes</h2><p>These are related but not identical problems. Reusable foundations can reduce implementation repetition; consistent patterns can also help users, though one does not automatically guarantee the other.</p><h3>Removed texts</h3><p>“Two sides of repetition”.</p><hr><h3>Removed slide 9 speaker notes</h3><p>HTML 2.0, published in 1995, included forms. Avoid saying forms were invented in a specific year: the history is nuanced. Forms remain central after decades of web evolution.</p><h3>Removed texts</h3><p>“A little perspective”; “Web forms have been here for a while.”; “1995 — HTML 2.0 includes form elements”; “2000 — W3C publishes requirements for XHTML forms”; “Today — Forms remain fundamental to web applications”; “RFC 1866 — HTML 2.0”; “W3C XHTML Forms Requirements”.</p></aside>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>These are related but not identical problems. Reusable foundations can reduce implementation repetition; consistent patterns can also help users, though one does not automatically guarantee the other.</p><h3>Removed texts</h3><p>“Two sides of repetition”.</p><hr><h3>Removed slide 9 speaker notes</h3><p>HTML 2.0, published in 1995, included forms. Avoid saying forms were invented in a specific year: the history is nuanced. Forms remain central after decades of web evolution.</p><h3>Removed texts</h3><p>“A little perspective”; “Web forms have been here for a while.”; “1995 — HTML 2.0 includes form elements”; “2000 — W3C publishes requirements for XHTML forms”; “Today — Forms remain fundamental to web applications”; “RFC 1866 — HTML 2.0 (https://www.rfc-editor.org/rfc/rfc1866)”; “W3C XHTML Forms Requirements (https://www.w3.org/TR/2000/WD-xhtml-forms-req-20000329/)”.</p></aside>
       </div>
     </section>
 
     <section class="slide visual-slide ringtone-slide" aria-hidden="true" tabindex="-1" aria-label="Back to the Future" inert>
       <img class="visual-image" src="/assets/presentations/Back_to_the_Future.png" alt="The DeLorean from Back to the Future leaving a trail of fire and lightning.">
       <span id="ring-status" class="sr-only" aria-live="polite"></span>
-      <aside class="speaker-note"><h2>Speaker notes</h2><p>Optional comic beat: press R to play the Nokia ringtone, pretend the phone rings and the call is from your wife asking you to register the family, apologize, and say this will only take a minute. Press R again to stop it. The audio asset loops only while active; playback starts from a user gesture and uses the media element's maximum volume. Transition: “Fortunately, I have a link to the registration form I wanted to show you…”</p><h3>Removed texts</h3><p>“A little time travel”; “Back to the Future”.</p></aside>
+      <aside class="speaker-note"><h2>Speaker notes</h2><p>Optional comic beat: press R to play the Nokia ringtone, pretend the phone rings and the call is from your wife asking you to register the family, apologize, and say this will only take a minute. Press R again to stop it. The audio asset loops only while active; playback starts from a user gesture, uses the media element's maximum volume, and has no visible playback control. Transition: “Fortunately, I have a link to the registration form I wanted to show you…”</p><h3>Removed texts</h3><p>“A little time travel”; “Back to the Future”.</p></aside>
     </section>
 
     <section class="slide center-link-slide" aria-hidden="true" tabindex="-1" aria-labelledby="race-link-heading" inert>
@@ -244,7 +253,7 @@
     <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="model-heading" inert>
       <div class="content"><p class="eyebrow">The component model</p><h2 id="model-heading">A hierarchy that <span class="accent">describes itself.</span></h2>
         <div class="grid"><article class="card"><h3>Describe components</h3><p>A few markup attributes describe a component and its behavior (for example, a default value or a list limit).</p></article><article class="card"><h3>Use their position</h3><p>Triggers can address components in their local context or target other components with absolute or relative paths.</p></article></div>
-        <p class="quote">Describe the component in markup.<br>Let the hierarchy provide the context.</p>
+        <p class="quote">Describe the <span class="accent">component</span> in <span class="accent">markup.</span><br>Let the <span class="accent">hierarchy</span> provide the <span class="accent">context.</span></p>
         <aside class="speaker-note"><h2>Speaker notes</h2><p>This is the key technical explanation. Discovery follows component hierarchy; declarative markup describes components. Together, these give SmarkForm the context to manage components without requiring authors to manually register and wire every child. The Semantic Web was personal inspiration for the author, not a standard SmarkForm implements. Around 2015, those ideas were tried in another project still in production, and lessons from it influenced SmarkForm.</p><h3>Removed texts</h3><p>“A small set of markup attributes identifies fields and their behavior.”; “The component tree provides parentage and context as SmarkForm traverses it.”</p></aside>
       </div>
     </section>
@@ -252,8 +261,8 @@
     <section class="slide resource-slide" aria-hidden="true" tabindex="-1" aria-labelledby="field-model-heading" inert>
       <div class="content"><p class="eyebrow">Everything is a field</p><h2 id="field-model-heading">Forms return <span class="accent">objects.</span> Lists return <span class="accent">arrays.</span></h2>
         <div class="resource-media"><img src="/assets/readme/field_model.svg" alt="Animated diagram of SmarkForm's unified field model: forms return objects, lists return arrays, and value fields return individual values; composite fields can nest." loading="lazy"></div>
-        <div class="resource-row"><div class="resource-copy"><p>A list has one field type; that item's type determines the shape of each value. Forms and lists compose recursively.</p></div><a class="resource-link" href="/start_here/core_concepts" target="_blank" rel="noopener"><span class="resource-url">https://smarkform.bitifet.net/<wbr>start_here/<wbr>core_concepts</span><img class="resource-qr" src="/assets/presentations/qr-core-concepts.png" alt="QR code linking to Core Concepts."></a></div>
-        <aside class="speaker-note"><h2>Speaker notes</h2><p>Use the diagram to reinforce that forms and lists are fields, not separate unrelated mechanisms. A list returns an array; the item field type decides whether its values are scalars, objects, or another composite structure. Avoid inventing a distinct “nested list” type.</p><h3>Removed texts</h3><p>“The field model · animated SVG”.</p></aside>
+        <div class="resource-row"><div class="resource-copy"><p>A list is specified as a single field (remember that forms are fields too) that is used for each item in the list. Forms and lists compose recursively.</p></div><a class="resource-link" href="/start_here/core_concepts" target="_blank" rel="noopener"><span class="resource-url">https://smarkform.bitifet.net/<wbr>start_here/<wbr>core_concepts</span><img class="resource-qr" src="/assets/presentations/qr-core-concepts.png" alt="QR code linking to Core Concepts."></a></div>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>Use the diagram to reinforce that forms and lists are fields, not separate unrelated mechanisms. A list returns an array; the item field type decides whether its values are scalars, objects, or another composite structure. Avoid inventing a distinct “nested list” type.</p><h3>Removed texts</h3><p>“Explore the core concepts”; “The field model · animated SVG”.</p></aside>
       </div>
     </section>
 
@@ -261,7 +270,7 @@
       <div class="content"><p class="eyebrow">From markup to data</p><h2 id="nested-heading">Nested structure. <span class="accent">Ordinary JSON.</span></h2>
         <div class="resource-media"><img src="/assets/readme/nested_data.gif" alt="Animation demonstrating nested SmarkForm form data changing in response to edits." loading="lazy"></div>
         <div class="resource-row"><div class="resource-copy"><p>A hierarchy of forms and lists becomes a nested data value.</p></div><a class="resource-link" href="/#how-smarkform-works" target="_blank" rel="noopener"><span class="resource-url">https://smarkform.bitifet.net/<wbr>#how-smarkform-works</span><img class="resource-qr" src="/assets/presentations/qr-nested-data.png" alt="QR code linking to the homepage's SmarkForm walkthrough."></a></div>
-        <aside class="speaker-note"><h2>Speaker notes</h2><p>Pause long enough for the animation to make sense. Point out the relationship between the visible components and their structured values. Link to the homepage for a fuller walkthrough rather than repeating documentation here.</p><h3>Removed texts</h3><p>“The page's animated example shows a hierarchy of forms and lists becoming a nested data value.”; “Nested data · animated example”.</p></aside>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>Pause long enough for the animation to make sense. Point out the relationship between the visible components and their structured values. Link to the homepage for a fuller walkthrough rather than repeating documentation here.</p><h3>Removed texts</h3><p>“The page's animated example shows a hierarchy of forms and lists becoming a nested data value.”; “See the homepage walkthrough”; “Nested data · animated example”.</p></aside>
       </div>
     </section>
 
@@ -275,9 +284,9 @@
 
     <section class="slide center-link-slide" aria-hidden="true" tabindex="-1" aria-labelledby="pos-heading" inert>
       <div class="content"><p class="eyebrow">Same concept, further horizon</p><h2 id="pos-heading">Example: A Point-Of-Sale app</h2>
-        <a class="public-link" href="/showcase_examples/examples#example-examples_project_kanban:preview_fs" target="_blank" rel="noopener">https://smarkform.bitifet.net/showcase_examples/examples#example-examples_project_kanban:preview_fs</a>
-        <img class="resource-qr" src="/assets/presentations/qr-kanban.png" alt="QR code linking to a related app-like Kanban example.">
-        <aside class="speaker-note"><h2>Speaker notes</h2><p>Use this as a possible application, not a claim that SmarkForm includes a POS demo. The linked Kanban is a related app-like example of structured state and interactions, not a point-of-sale system. A real POS could have a cart with variable-length lines, quantities, product options, and customer information. SmarkForm does not provide payment processing, inventory management, pricing rules, tax calculations, business logic, or backend services.</p><h3>Removed texts</h3><p>“A possible application, not a product claim”; “What about a point-of-sale app?”; “Products — Catalog · variations · options”; “Cart — Lines · quantities · nested details”; “Customer — Contact information · preferences”; “SmarkForm can help manage structure and interactions. The application still owns the business.”</p><hr><h3>Removed slide 18 speaker notes</h3><p>SmarkForm manages generic component and form infrastructure. The application still decides what data means, what is valid, what submit does, and how it talks to a server. Validation, authorization, pricing, and business rules remain application responsibilities.</p><h3>Removed texts</h3><p>“A foundation, not a takeover”; “What SmarkForm is — and isn't.”; “It is — Markup-driven and DOM-first; Composable and extensible; A reusable foundation for form plumbing; Compatible with your HTML and CSS choices”; “It isn't — A schema-to-UI renderer; A replacement for HTML; A backend or business-rules engine; A substitute for app-specific logic”.</p></aside>
+        <a class="public-link" href="/showcase_examples/examples#example-examples_product_catalog:preview_fs" target="_blank" rel="noopener">https://smarkform.bitifet.net/showcase_examples/examples#example-examples_product_catalog:preview_fs</a>
+        <img class="resource-qr" src="/assets/presentations/qr-product-catalog.png" alt="QR code linking to the Product Catalog Back Office example.">
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>Use this as a possible application, not a claim that SmarkForm includes a full POS. The linked Product Catalog example demonstrates the back-office product-picker portion: editable product image, name, and price; an Add to order button; and a native details dialog for description and stock. The demo order summary is local UI state only. It does not provide checkout, order persistence, inventory management, payment processing, pricing rules, tax calculations, or backend services. A fuller POS could add a cart with variable-length lines, quantities, product options, and customer information.</p><h3>Removed texts</h3><p>“A possible application, not a product claim”; “What about a point-of-sale app?”; “Products — Catalog · variations · options”; “Cart — Lines · quantities · nested details”; “Customer — Contact information · preferences”; “SmarkForm can help manage structure and interactions. The application still owns the business.”; the Kanban sample URL and its QR code.</p><hr><h3>Removed slide 18 speaker notes</h3><p>SmarkForm manages generic form infrastructure. The application still decides what data means, what is valid, what submit does, and how it talks to a server. Validation, authorization, pricing, and business rules remain application responsibilities.</p><h3>Removed texts</h3><p>“A foundation, not a takeover”; “What SmarkForm is — and isn't.”; “It is — Markup-driven and DOM-first; Composable and extensible; A reusable foundation for form plumbing; Compatible with your HTML and CSS choices”; “It isn't — A schema-to-UI renderer; A replacement for HTML; A backend or business-rules engine; A substitute for app-specific logic”.</p></aside>
       </div>
     </section>
 
@@ -292,29 +301,30 @@
       <div class="content"><img class="closing-logo" src="/assets/logo/smarkform_dark.svg" alt="SmarkForm">
         <p class="eyebrow">Build the form. Not the plumbing.</p><h2 id="closing-heading">Let's bring web forms <span class="accent">back to the future.</span></h2>
         <p class="lead">Keep the freedom of HTML. Lose the repetitive form plumbing.</p>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>Close with the short summary: forms remain fundamental, but developers need not rebuild the same infrastructure repeatedly. Leave this slide visible long enough for people to read and open the links on the next slide.</p><h3>Removed texts</h3><p>“SmarkForm” text beside the logo; Documentation, GitHub, and npm buttons (moved to the next slide).</p></aside>
+      </div>
+    </section>
+
+    <section class="slide closing-slide thankyou-slide" aria-hidden="true" tabindex="-1" aria-labelledby="thankyou-heading" inert>
+      <div class="content"><img class="closing-logo" src="/assets/logo/smarkform_dark.svg" alt="SmarkForm">
+        <h2 id="thankyou-heading">Thank you!</h2>
         <div class="closing-links">
           <a class="closing-link" href="/" target="_blank" rel="noopener"><strong>Documentation</strong><img class="resource-qr" src="/assets/presentations/qr-docs.png" alt="QR code linking to SmarkForm documentation."><small>https://smarkform.bitifet.net/</small></a>
           <a class="closing-link" href="https://github.com/bitifet/SmarkForm" target="_blank" rel="noopener"><strong>GitHub</strong><img class="resource-qr" src="/assets/presentations/qr-github.png" alt="QR code linking to the SmarkForm GitHub repository."><small>https://github.com/bitifet/SmarkForm</small></a>
           <a class="closing-link" href="https://www.npmjs.com/package/smarkform" target="_blank" rel="noopener"><strong>npm</strong><img class="resource-qr" src="/assets/presentations/qr-npm.png" alt="QR code linking to the SmarkForm npm package."><small>https://www.npmjs.com/package/smarkform</small></a>
         </div>
-        <aside class="speaker-note"><h2>Speaker notes</h2><p>Close with the short summary: forms remain fundamental, but developers need not rebuild the same infrastructure repeatedly. Leave this slide visible long enough for people to read and open the links.</p><h3>Removed texts</h3><p>“SmarkForm” text beside the logo.</p></aside>
-      </div>
-    </section>
-
-    <section class="slide thankyou-slide" aria-hidden="true" tabindex="-1" aria-labelledby="thankyou-heading" inert>
-      <div class="content"><img class="closing-logo" src="/assets/logo/smarkform_dark.svg" alt="SmarkForm">
-        <h2 id="thankyou-heading">Thank you!</h2><h3>Any questions?</h3>
-        <aside class="speaker-note"><h2>Speaker notes</h2><p>Invite questions and give the audience time to scan the links on the previous slide.</p></aside>
+        <h3>Any questions?</h3>
+        <aside class="speaker-note"><h2>Speaker notes</h2><p>Invite questions and give the audience time to scan or open the Documentation, GitHub, and npm links.</p></aside>
       </div>
     </section>
   </main>
 
-  <nav class="controls" aria-label="Presentation controls">
+  <nav class="controls" id="presentation-controls" aria-label="Presentation controls" aria-hidden="false">
     <button type="button" id="previous" aria-label="Previous slide" title="Previous slide (Left arrow / Page Up)">←</button>
-    <button type="button" id="next" aria-label="Next slide" title="Next slide (Right arrow / Space)">→</button>
+    <button type="button" id="next" aria-label="Next slide" title="Next slide (Right arrow / Page Down)">→</button>
     <output class="counter" id="counter" aria-live="polite">1 / 18</output>
     <span class="spacer"></span>
-    <span class="help">← → · Space · Enter · Home/End · N notes · F fullscreen · Esc</span>
+    <span class="help">←/→ navigate · Space hide/show controls · Enter play/pause video · Backspace rewind · R ringtone · N notes · F fullscreen · Esc</span>
     <button type="button" class="notes-label" id="notes-toggle" aria-pressed="false" aria-label="Show speaker notes" title="Toggle speaker notes (N)">Notes</button>
     <button type="button" id="fullscreen-toggle" aria-label="Enter presentation fullscreen" title="Toggle fullscreen (F)">⛶</button>
   </nav>
@@ -325,6 +335,7 @@
       const counter = document.getElementById('counter');
       const progress = document.getElementById('progress');
       const notesButton = document.getElementById('notes-toggle');
+      const presentationControls = document.getElementById('presentation-controls');
       const deck = document.getElementById('deck');
       const heroVideo = document.getElementById('hero-video');
       const ringtone = new Audio('/assets/presentations/ringtone.m4a');
@@ -356,7 +367,6 @@
         slides[current].classList.add('active');
         slides[current].setAttribute('aria-hidden', 'false');
         slides[current].removeAttribute('inert');
-        document.body.classList.toggle('visual-only', slides[current].classList.contains('visual-slide'));
         counter.value = `${current + 1} / ${slides.length}`;
         counter.textContent = counter.value;
         progress.style.width = `${((current + 1) / slides.length) * 100}%`;
@@ -367,6 +377,14 @@
       function toggleFullscreen() {
         if (document.fullscreenElement) document.exitFullscreen?.();
         else (deck.requestFullscreen || deck.webkitRequestFullscreen)?.call(deck);
+      }
+
+      function toggleControls() {
+        const hidden = document.body.classList.toggle('controls-hidden');
+        presentationControls.setAttribute('aria-hidden', String(hidden));
+        if (hidden && presentationControls.contains(document.activeElement)) {
+          slides[current].focus({ preventScroll: true });
+        }
       }
 
       function resetHeroVideo() {
@@ -416,14 +434,25 @@
           stopRing();
           return;
         }
+        if (event.key === ' ') {
+          event.preventDefault();
+          if (!event.repeat) toggleControls();
+          return;
+        }
         if (editing || event.altKey || event.ctrlKey || event.metaKey) return;
-        if (slides[current].classList.contains('ringtone-slide') && event.key.toLowerCase() === 'r') {
+        if (slides[current].classList.contains('ringtone-slide') && event.key.toLowerCase() === 'r' && !event.repeat) {
           event.preventDefault();
           ringActive ? stopRing() : startRing();
           return;
         }
         if (event.key.toLowerCase() === 'n') { event.preventDefault(); setNotes(!slides[current].querySelector('.speaker-note.open')); return; }
         if (event.key.toLowerCase() === 'f') { event.preventDefault(); toggleFullscreen(); return; }
+        if (event.key === 'Enter' && slides[current].classList.contains('video-slide')) {
+          event.preventDefault();
+          if (heroVideo.paused) heroVideo.play().catch(() => {});
+          else heroVideo.pause();
+          return;
+        }
         if (event.key === 'Backspace' && slides[current].classList.contains('video-slide')) {
           event.preventDefault();
           resetHeroVideo();
@@ -435,17 +464,7 @@
         if (event.key === 'ArrowLeft' || event.key === 'PageUp') { event.preventDefault(); goTo(current - 1); return; }
         if (event.key === 'Home') { event.preventDefault(); goTo(0); return; }
         if (event.key === 'End') { event.preventDefault(); goTo(slides.length - 1); return; }
-        if (event.key === ' ' && slides[current].classList.contains('video-slide')) {
-          event.preventDefault();
-          if (heroVideo.paused) heroVideo.play().catch(() => {});
-          else heroVideo.pause();
-          return;
-        }
         if (target.closest('video, audio')) return;
-        if (event.key === ' ') {
-          if (event.key === ' ' && target.closest('a, button')) return;
-          event.preventDefault(); goTo(current + 1); return;
-        }
         if (event.key === 'Enter' && !target.closest('a, button')) { event.preventDefault(); goTo(current + 1); }
       });
 
@@ -463,7 +482,6 @@
 
       progress.style.width = `${100 / slides.length}%`;
       progress.setAttribute('aria-valuemax', String(slides.length));
-      document.body.classList.toggle('visual-only', slides[current].classList.contains('visual-slide'));
     })();
   </script>
 </body>
