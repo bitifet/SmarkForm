@@ -371,6 +371,7 @@ npm run test:quick  # one randomly-chosen browser (fast, non-deterministic)
 - `docs/_guides/mixin_types.md` keeps the `mixin_nested_composition` preview at full width and uses `minHeight=75` so the form and JSON editor have room.
 - The shared JSON editor has a 16em minimum height and a 24em maximum in normal layout. Maximized landscape previews place it in a right-side pane and expand it to the iframe height; portrait keeps it stacked below the demo but caps it at 40% of the viewport (using `dvh` where supported) so the example retains room. The action rail rotates counterclockwise only in landscape. Update `docs/_includes/components/sampletabs_ctrl.md` and this note together if sizing changes.
 - `test/sampletabs_maximize.tests.js` covers the maximize overlay, focus/escape restoration, `_fs` and regular tab deep links, responsive logo/tabbar alignment, landscape/portrait editor layouts (including the portrait height cap), normal-preview authored textarea sizing and JSON editor bounds, and reduced-motion animation behavior.
+- `test/presentation_timer.tests.js` covers the presentation's global Space navigation toggle, progress endpoints, duration input, confirmation dialogs, countdown reset, and restoring the progress-bar color.
 - `docs/_accessibility/keyboard_navigation.md` preloads `nav-tabflow`; `nav-details` models the supported collapsed-section flow, and `nav-composite` covers Ctrl+Enter navigation across sibling forms/lists, scalar-list singleton boundaries, hidden/disabled destinations, `jump-boundary` overrides (which consume navigation at their edges), and last-focus restoration after movement and item removal. A bare native summary is not a SmarkForm navigation field. In Playwright, wait at least 20 ms after an explicit `.focus()` before synthesizing Enter so the IME-advance guard does not classify it as an immediate native advance.
 - Runnable examples that declare hotkeys should include the Ctrl-hint CSS unless they are intentionally teaching hotkey configuration before reveal (the Hotkeys page's `hk-define` example). Use the centered badge placement (`top:0.75em`) shown in `hk-reveal`; `nav-tabflow` has a co-located test for both the `data-hotkey` attribute and its generated badge.
 - The Showcase is at `docs/_showcase_examples/showcase.md` with `just_form`, `kanban`, `race`, and `hotel-schedule` examples. The Kanban column lists use `role:"jump-boundary"` so Ctrl+Enter traverses sibling columns; each task menu also inserts a new task after the current one with `Ctrl++`, while the header Add action appends. Race Registration uses a pinned IMask declarative number mask and demonstrates textarea Ctrl+Enter field navigation; accessibility-related feature names use the `Accessibility:` prefix. The hotel schedule is organized into date periods and service hours. The calculators are in `docs/_guides/beyond_forms.md`, which applies the component/state model to a non-form interface. See the Step 16/17 transfer maps for previous Showcase dispositions and Step 19 cleanup.
@@ -570,7 +571,9 @@ scripts/liveserve_all.sh
   notes. Its supplied images, ringtone, and generated QR codes live in
   `docs/assets/presentations/`; Space toggles the bottom controls, Enter plays
   or pauses the hero video, Backspace rewinds it, and R toggles the Back to the
-  Future ringtone. Older Impress.js decks live in
+  Future ringtone. T opens the expected-duration timer and confirmation dialogs;
+  its countdown colors the progress-bar endpoint for schedule status. Older
+  Impress.js decks live in
   `docs/presentations/old/`; their assets remain in shared sibling folders and
   past-event links point to the archive.
 - `jekyll-sitemap` is enabled in `docs/_config.yml` and installed through

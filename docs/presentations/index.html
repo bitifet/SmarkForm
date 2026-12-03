@@ -7,6 +7,11 @@
   <meta name="description" content="A visual presentation about SmarkForm.">
   <title>SmarkForm presentation</title>
   <style>
+    @property --progress-end-color {
+      syntax: "<color>";
+      inherits: true;
+      initial-value: #67e8f9;
+    }
     :root {
       color-scheme: dark;
       --bg: #111225;
@@ -18,6 +23,7 @@
       --pink: #e879f9;
       --cyan: #67e8f9;
       --line: #46486a;
+      --progress-end-color: #67e8f9;
       --shadow: 0 1.5rem 5rem #07071199;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-synthesis: none;
@@ -134,6 +140,28 @@
     .thankyou-slide .content { display: grid; justify-items: center; align-content: center; text-align: center; }
     .thankyou-slide h2 { font-size: clamp(3rem, 8vw, 7rem); }
     .thankyou-slide h3 { color: var(--cyan); font-size: clamp(2rem, 5vw, 4rem); }
+    .timer-dialog, .timer-confirm {
+      width: min(30rem, calc(100vw - 2rem));
+      margin: auto;
+      padding: 1.4rem;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      color: var(--ink);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+    .timer-dialog::backdrop, .timer-confirm::backdrop { background: #070711b8; backdrop-filter: blur(4px); }
+    .timer-dialog h2, .timer-confirm h2 { max-width: none; margin: 0; font-size: 1.5rem; letter-spacing: -.02em; }
+    .timer-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.3rem; }
+    .timer-dialog label { display: grid; gap: .45rem; color: var(--muted); font-size: 1rem; }
+    .timer-dialog input { width: 100%; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: .55rem; color: var(--ink); background: #111225; font: inherit; font-variant-numeric: tabular-nums; }
+    .timer-display { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1.2rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: .8rem; background: #111225; }
+    .timer-display output { color: var(--cyan); font: 750 clamp(1.7rem, 5vw, 2.5rem)/1 ui-monospace, SFMono-Regular, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .timer-toggle { display: block; min-width: 4.5rem; min-height: 3.2rem; margin-left: auto; border: 1px solid #6f6b95; border-radius: .7rem; color: var(--ink); background: #292a48; font-size: 1.6rem; cursor: pointer; }
+    .timer-confirm p { margin: 0 0 1.2rem; font-size: 1.1rem; }
+    .timer-confirm-actions { display: flex; justify-content: flex-end; gap: .7rem; }
+    .timer-confirm button, .timer-close { min-height: 2.7rem; padding: .55rem .85rem; border: 1px solid var(--line); border-radius: .55rem; color: var(--ink); background: #292a48; font: inherit; cursor: pointer; }
+    .timer-confirm button:focus-visible, .timer-close:focus-visible, .timer-toggle:focus-visible, .timer-dialog input:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
     .timeline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.6rem; }
     .timeline.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .year { color: var(--cyan); font-size: clamp(1.3rem, 2.5vw, 2.1rem); font-weight: 800; }
@@ -156,7 +184,7 @@
     .controls button:hover { background: #343658; }
     .controls .spacer { flex: 1; }
     .counter { min-width: 5rem; color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; }
-    .progress { position: fixed; z-index: 35; inset: 0 auto auto 0; height: 4px; width: 0; background: linear-gradient(90deg, var(--purple), var(--pink), var(--cyan)); transition: width .25s ease; }
+    .progress { position: fixed; z-index: 35; inset: 0 auto auto 0; height: 4px; width: 0; background: linear-gradient(90deg, var(--purple), var(--pink), var(--progress-end-color)); transition: width .25s ease, --progress-end-color .75s linear; }
     .help { color: var(--muted); font-size: .85rem; }
     .notes-label { min-width: 5rem; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
@@ -186,7 +214,7 @@
 </head>
 <body>
   <main class="deck" id="deck" aria-label="SmarkForm presentation">
-    <div class="progress" id="progress" role="progressbar" aria-label="Presentation progress" aria-valuemin="1" aria-valuemax="18" aria-valuenow="1"></div>
+    <div class="progress" id="progress" role="progressbar" aria-label="Presentation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
 
     <section class="slide visual-slide logo-slide active" aria-hidden="false" tabindex="-1" aria-label="SmarkForm">
       <img class="visual-image" src="/assets/logo/smarkform_dark_compact.svg" alt="SmarkForm">
@@ -318,6 +346,21 @@
         <aside class="speaker-note"><h2>Speaker notes</h2><p>Invite questions and give the audience time to scan or open the Documentation, GitHub, and npm links.</p></aside>
       </div>
     </section>
+
+    <dialog class="timer-dialog" id="timer-dialog" aria-labelledby="timer-heading">
+      <div class="timer-dialog-header"><h2 id="timer-heading">Presentation timer</h2><button class="timer-close" id="timer-close" type="button" aria-label="Close timer">×</button></div>
+      <label for="expected-duration">Expected duration</label>
+      <input id="expected-duration" type="text" inputmode="numeric" placeholder="hh:mm" autocomplete="off" aria-describedby="duration-hint">
+      <span class="sr-only" id="duration-hint">Enter hours and minutes, for example 00:25.</span>
+      <div class="timer-display"><span>Time remaining</span><output id="countdown-display" role="timer">--:--:--</output></div>
+      <button class="timer-toggle" id="timer-toggle" type="button" aria-label="Start presentation timer" aria-pressed="false">▶️</button>
+    </dialog>
+
+    <dialog class="timer-confirm" id="timer-confirm" aria-labelledby="timer-confirm-heading">
+      <h2 class="sr-only" id="timer-confirm-heading">Confirm timer change</h2>
+      <p id="timer-confirm-message"></p>
+      <div class="timer-confirm-actions"><button id="timer-confirm-yes" type="button">Confirm</button><button id="timer-confirm-no" type="button">Cancel</button></div>
+    </dialog>
   </main>
 
   <nav class="controls" id="presentation-controls" aria-label="Presentation controls" aria-hidden="false">
@@ -325,7 +368,7 @@
     <button type="button" id="next" aria-label="Next slide" title="Next slide (Right arrow / Page Down)">→</button>
     <output class="counter" id="counter" aria-live="polite">1 / 18</output>
     <span class="spacer"></span>
-    <span class="help">←/→ navigate · Space hide/show controls · Enter play/pause video · Backspace rewind · R ringtone · N notes · F fullscreen · Esc</span>
+    <span class="help">←/→ navigate · Space hide/show controls · Enter video · Backspace rewind · T timer · R ringtone · N notes · F fullscreen · Esc</span>
     <button type="button" class="notes-label" id="notes-toggle" aria-pressed="false" aria-label="Show speaker notes" title="Toggle speaker notes (N)">Notes</button>
     <button type="button" id="fullscreen-toggle" aria-label="Enter presentation fullscreen" title="Toggle fullscreen (F)">⛶</button>
   </nav>
@@ -340,11 +383,26 @@
       const deck = document.getElementById('deck');
       const heroVideo = document.getElementById('hero-video');
       const ringtone = new Audio('/assets/presentations/ringtone.m4a');
+      const timerDialog = document.getElementById('timer-dialog');
+      const durationInput = document.getElementById('expected-duration');
+      const countdownDisplay = document.getElementById('countdown-display');
+      const timerToggle = document.getElementById('timer-toggle');
+      const timerConfirm = document.getElementById('timer-confirm');
+      const timerConfirmMessage = document.getElementById('timer-confirm-message');
+      const timerConfirmYes = document.getElementById('timer-confirm-yes');
+      const timerConfirmNo = document.getElementById('timer-confirm-no');
       ringtone.preload = 'auto';
       ringtone.loop = true;
       ringtone.volume = 1;
       let current = 0;
       let ringActive = false;
+      let expectedDurationMs = 0;
+      let committedDurationText = '';
+      let presentationStartedAt = null;
+      let timerInterval = null;
+      let timerRunning = false;
+      let pendingTimerConfirmation = null;
+      const defaultProgressEndColor = '#67e8f9';
 
       function setNotes(open) {
         const notes = slides[current].querySelector('.speaker-note');
@@ -370,8 +428,10 @@
         slides[current].removeAttribute('inert');
         counter.value = `${current + 1} / ${slides.length}`;
         counter.textContent = counter.value;
-        progress.style.width = `${((current + 1) / slides.length) * 100}%`;
-        progress.setAttribute('aria-valuenow', String(current + 1));
+        const progressPercent = slides.length > 1 ? current / (slides.length - 1) * 100 : 100;
+        progress.style.width = `${progressPercent}%`;
+        progress.setAttribute('aria-valuenow', String(progressPercent));
+        updateTimerDisplay();
         slides[current].focus({ preventScroll: true });
       }
 
@@ -386,6 +446,16 @@
         if (hidden && presentationControls.contains(document.activeElement)) {
           slides[current].focus({ preventScroll: true });
         }
+      }
+
+      function toggleTimerDialog() {
+        if (timerConfirm.open) return;
+        if (timerDialog.open) {
+          timerDialog.close();
+          return;
+        }
+        timerDialog.showModal();
+        durationInput.focus();
       }
 
       function resetHeroVideo() {
@@ -414,6 +484,173 @@
         });
       }
 
+      function parseExpectedDuration(value) {
+        const match = /^([0-9]{2}):([0-5][0-9])$/.exec(value.trim());
+        if (!match) return null;
+        const milliseconds = (Number(match[1]) * 60 + Number(match[2])) * 60 * 1000;
+        return milliseconds > 0 ? milliseconds : null;
+      }
+
+      function formatExpectedDuration(milliseconds) {
+        const totalMinutes = Math.floor(milliseconds / 60000);
+        const hours = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
+        const minutes = String(totalMinutes % 60).padStart(2, '0');
+        return `${hours}:${minutes}`;
+      }
+
+      function formatCountdown(milliseconds) {
+        const negative = milliseconds < 0;
+        const totalSeconds = Math.floor(Math.abs(milliseconds) / 1000);
+        const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+        const minutes = String(Math.floor(totalSeconds % 3600 / 60)).padStart(2, '0');
+        const seconds = String(totalSeconds % 60).padStart(2, '0');
+        return `${negative ? '−' : ''}${hours}:${minutes}:${seconds}`;
+      }
+
+      function interpolateColor(from, to, amount) {
+        const start = [1, 3, 5].map(index => parseInt(from.slice(index, index + 2), 16));
+        const end = [1, 3, 5].map(index => parseInt(to.slice(index, index + 2), 16));
+        const channels = start.map((value, index) => Math.round(value + (end[index] - value) * amount));
+        return `rgb(${channels.join(', ')})`;
+      }
+
+      function updateProgressEndColor(now = performance.now()) {
+        if (!timerRunning || presentationStartedAt === null || !expectedDurationMs) {
+          document.documentElement.style.setProperty('--progress-end-color', defaultProgressEndColor);
+          return;
+        }
+        const durationPerSlide = expectedDurationMs / slides.length;
+        const expectedEnd = presentationStartedAt + durationPerSlide * (current + 1);
+        const expectedMiddle = expectedEnd - durationPerSlide / 2;
+        const difference = now - expectedMiddle;
+        const yellow = '#facc15';
+        const green = '#22c55e';
+        const red = '#ef4444';
+        let color;
+        if (difference < -durationPerSlide) color = yellow;
+        else if (difference > durationPerSlide) color = red;
+        else if (difference <= 0) color = interpolateColor(yellow, green, (difference + durationPerSlide) / durationPerSlide);
+        else color = interpolateColor(green, red, difference / durationPerSlide);
+        document.documentElement.style.setProperty('--progress-end-color', color);
+      }
+
+      function updateTimerDisplay() {
+        if (!timerRunning || presentationStartedAt === null || !expectedDurationMs) {
+          countdownDisplay.textContent = expectedDurationMs ? formatCountdown(expectedDurationMs) : '--:--:--';
+          updateProgressEndColor();
+          return;
+        }
+        countdownDisplay.textContent = formatCountdown(expectedDurationMs - (performance.now() - presentationStartedAt));
+        updateProgressEndColor();
+      }
+
+      function openTimerConfirmation(message, onConfirm, onCancel) {
+        if (timerConfirm.open) return;
+        pendingTimerConfirmation = {onConfirm, onCancel};
+        timerConfirmMessage.textContent = message;
+        timerConfirm.returnValue = '';
+        timerConfirm.showModal();
+        timerConfirmYes.focus();
+      }
+
+      function resolveTimerConfirmation(confirmed) {
+        const pending = pendingTimerConfirmation;
+        pendingTimerConfirmation = null;
+        if (!pending) return;
+        if (confirmed) pending.onConfirm();
+        else if (pending.onCancel) pending.onCancel();
+      }
+
+      function stopTimer() {
+        if (timerInterval !== null) clearInterval(timerInterval);
+        timerInterval = null;
+        timerRunning = false;
+        presentationStartedAt = null;
+        timerToggle.textContent = '▶️';
+        timerToggle.setAttribute('aria-label', 'Start presentation timer');
+        timerToggle.setAttribute('aria-pressed', 'false');
+        updateTimerDisplay();
+      }
+
+      function startTimer() {
+        const duration = parseExpectedDuration(durationInput.value);
+        if (duration === null) {
+          durationInput.setCustomValidity('Enter the duration as hh:mm, for example 00:25.');
+          durationInput.reportValidity();
+          return;
+        }
+        durationInput.setCustomValidity('');
+        expectedDurationMs = duration;
+        committedDurationText = formatExpectedDuration(duration);
+        durationInput.value = committedDurationText;
+        presentationStartedAt = performance.now();
+        timerRunning = true;
+        timerToggle.textContent = '⏹️';
+        timerToggle.setAttribute('aria-label', 'Stop presentation timer');
+        timerToggle.setAttribute('aria-pressed', 'true');
+        updateTimerDisplay();
+        timerInterval = setInterval(updateTimerDisplay, 250);
+      }
+
+      function handleDurationChange() {
+        const typedValue = durationInput.value.trim();
+        if (!typedValue && !timerRunning) {
+          durationInput.setCustomValidity('');
+          expectedDurationMs = 0;
+          committedDurationText = '';
+          updateTimerDisplay();
+          return;
+        }
+        const nextDuration = parseExpectedDuration(typedValue);
+        if (nextDuration === null) {
+          durationInput.setCustomValidity('Enter the duration as hh:mm, for example 00:25.');
+          durationInput.reportValidity();
+          durationInput.value = committedDurationText;
+          durationInput.setCustomValidity('');
+          return;
+        }
+        durationInput.setCustomValidity('');
+        const nextText = formatExpectedDuration(nextDuration);
+        if (timerRunning && nextDuration !== expectedDurationMs) {
+          const previousText = committedDurationText;
+          openTimerConfirmation(
+            `Change the expected duration from ${previousText} to ${nextText}?`,
+            () => {
+              expectedDurationMs = nextDuration;
+              committedDurationText = nextText;
+              durationInput.value = nextText;
+              updateTimerDisplay();
+            },
+            () => { durationInput.value = previousText; }
+          );
+          return;
+        }
+        expectedDurationMs = nextDuration;
+        committedDurationText = nextText;
+        durationInput.value = nextText;
+        updateTimerDisplay();
+      }
+
+      durationInput.addEventListener('input', () => durationInput.setCustomValidity(''));
+      durationInput.addEventListener('change', handleDurationChange);
+      timerToggle.addEventListener('click', () => {
+        if (!timerRunning) {
+          startTimer();
+          return;
+        }
+        openTimerConfirmation('Stop the countdown and reset the presentation timer?', stopTimer);
+      });
+      timerConfirmYes.addEventListener('click', () => {
+        resolveTimerConfirmation(true);
+        timerConfirm.close('confirm');
+      });
+      timerConfirmNo.addEventListener('click', () => {
+        resolveTimerConfirmation(false);
+        timerConfirm.close('cancel');
+      });
+      timerConfirm.addEventListener('cancel', () => resolveTimerConfirmation(false));
+      document.getElementById('timer-close').addEventListener('click', () => timerDialog.close());
+
       document.getElementById('previous').addEventListener('click', () => goTo(current - 1));
       document.getElementById('next').addEventListener('click', () => goTo(current + 1));
       notesButton.addEventListener('click', () => setNotes(!slides[current].querySelector('.speaker-note')?.classList.contains('open')));
@@ -438,6 +675,12 @@
         if (event.key === ' ') {
           event.preventDefault();
           if (!event.repeat) toggleControls();
+          return;
+        }
+        if (timerConfirm.open) return;
+        if (event.key.toLowerCase() === 't' && !editing && !event.altKey && !event.ctrlKey && !event.metaKey && !event.repeat) {
+          event.preventDefault();
+          toggleTimerDialog();
           return;
         }
         if (editing || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -481,8 +724,8 @@
         touchStart = null;
       }, { passive: true });
 
-      progress.style.width = `${100 / slides.length}%`;
-      progress.setAttribute('aria-valuemax', String(slides.length));
+      progress.style.width = '0%';
+      updateTimerDisplay();
     })();
   </script>
 </body>
