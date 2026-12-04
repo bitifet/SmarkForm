@@ -1122,18 +1122,21 @@ inventory service, or order/payment system.
 {{""}}#myForm$$ .catalog-badge { flex: 0 0 auto; padding: .4rem .7rem; border: 1px solid #c9d9cf; border-radius: 2rem; color: var(--catalog-accent); font-size: .8rem; font-weight: 650; }
 {{""}}#myForm$$ .catalog-products {
 {{""}}  display: grid;
-{{""}}  grid-template-columns: repeat(var(--catalog-columns, 1), minmax(0, 1fr));
-{{""}}  grid-template-rows: auto repeat(var(--catalog-rows, 1), minmax(0, 1fr));
+{{""}}  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+{{""}}  grid-auto-rows: minmax(0, 1fr);
 {{""}}  gap: .75rem;
 {{""}}  height: clamp(22rem, 68vh, 48rem);
 {{""}}  max-height: none;
+{{""}}  position: relative;
 {{""}}  min-width: 0;
 {{""}}  overflow: hidden;
-{{""}}  padding: .15rem .25rem .75rem .1rem;
+{{""}}  padding: 3.5rem .25rem .75rem .1rem;
 {{""}}}
 {{""}}#myForm$$ .catalog-toolbar {
-{{""}}  grid-column: 1 / -1;
-{{""}}  grid-row: 1;
+{{""}}  position: absolute;
+{{""}}  top: .15rem;
+{{""}}  right: .25rem;
+{{""}}  left: .1rem;
 {{""}}  display: flex;
 {{""}}  align-items: center;
 {{""}}  justify-content: space-between;
@@ -1249,48 +1252,6 @@ inventory service, or order/payment system.
 /* Let SmarkForm own list movement; local code only coordinates the item dialogs. */
 {
     const root = myForm.targetNode;
-    const productsList = root.querySelector('.catalog-products');
-    const updateGridLayout = () => {
-        const cards = productsList.querySelectorAll('.product-card');
-        const actualCount = cards.length;
-        const count = Math.max(actualCount, 1);
-        const style = getComputedStyle(productsList);
-        const gapX = parseFloat(style.columnGap) || 12;
-        const gapY = parseFloat(style.rowGap) || 12;
-        const width = productsList.clientWidth
-            - (parseFloat(style.paddingLeft) || 0)
-            - (parseFloat(style.paddingRight) || 0);
-        const toolbar = productsList.querySelector('.catalog-toolbar');
-        const availableHeight = productsList.clientHeight
-            - (parseFloat(style.paddingTop) || 0)
-            - (parseFloat(style.paddingBottom) || 0)
-            - (toolbar ? toolbar.getBoundingClientRect().height : 0);
-        let best = {cost: Infinity, columns: 1, rows: count, cellWidth: width, cellHeight: availableHeight / count};
-
-        for (let columns = 1; columns <= count; columns++) {
-            const rows = Math.ceil(count / columns);
-            const cellWidth = (width - gapX * (columns - 1)) / columns;
-            const cellHeight = (availableHeight - gapY * rows) / rows;
-            if (cellWidth <= 0 || cellHeight <= 0) continue;
-            const cellAspect = cellWidth / cellHeight;
-            const emptyRatio = (rows * columns - count) / (rows * columns);
-            const cost = Math.abs(Math.log(cellAspect)) + emptyRatio * .65;
-            if (cost < best.cost) best = {cost, columns, rows, cellWidth, cellHeight};
-        }
-
-        const scale = actualCount === 0 ? 1
-            : Math.max(.45, Math.min(1, best.cellWidth / 250, best.cellHeight / 330));
-        productsList.style.setProperty('--catalog-columns', String(best.columns));
-        productsList.style.setProperty('--catalog-rows', String(best.rows));
-        productsList.style.setProperty('--catalog-scale', String(scale));
-    };
-    const gridMutations = new MutationObserver(updateGridLayout);
-    gridMutations.observe(productsList, {childList: true});
-    const gridResizeObserver = 'ResizeObserver' in window ? new ResizeObserver(updateGridLayout) : null;
-    gridResizeObserver?.observe(productsList);
-    window.addEventListener('resize', updateGridLayout);
-    requestAnimationFrame(updateGridLayout);
-
     root.addEventListener('click', event => {
         const edit = event.target.closest?.('[data-open-product-dialog]');
         if (edit && root.contains(edit)) {
@@ -1471,9 +1432,7 @@ export default async ({ expect, root, readField, writeField, page }) => {
         {name:'Linen Market Tote Mini', price:30.5, description:'A compact linen tote.', stock:12},
     ]);
 
-    const scaleBeforeDenseCatalog = parseFloat(await productsFrame.evaluate(node =>
-        getComputedStyle(node).getPropertyValue('--catalog-scale')
-    ));
+    const sparseTile = await cards.first().boundingBox();
     await writeField('/catalog/products', Array.from({length:12}, (_, index) => ({
         name: `Product ${index + 1}`,
         price: index + 10,
@@ -1481,9 +1440,8 @@ export default async ({ expect, root, readField, writeField, page }) => {
         stock: index + 1,
     })));
     await expect(cards).toHaveCount(12);
-    await expect.poll(() => productsFrame.evaluate(node => parseFloat(
-        getComputedStyle(node).getPropertyValue('--catalog-scale')
-    ))).toBeLessThan(scaleBeforeDenseCatalog);
+    const denseTile = await cards.first().boundingBox();
+    expect(denseTile.height).toBeLessThan(sparseTile.height);
     expect(await productsFrame.evaluate(node => node.getBoundingClientRect().height))
         .toBeCloseTo(originalFrameHeight, 0);
 
@@ -1492,9 +1450,9 @@ export default async ({ expect, root, readField, writeField, page }) => {
         await page.evaluate(() => new Promise(resolve =>
             requestAnimationFrame(() => requestAnimationFrame(resolve))
         ));
-        return productsFrame.evaluate(node => parseInt(
-            getComputedStyle(node).getPropertyValue('--catalog-columns'), 10
-        ));
+        return productsFrame.evaluate(node =>
+            getComputedStyle(node).gridTemplateColumns.split(' ').length
+        );
     };
     const narrowColumns = await columnCount(360);
     const wideColumns = await columnCount(1100);
