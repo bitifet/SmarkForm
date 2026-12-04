@@ -405,7 +405,7 @@ export class audio extends file {
                     void me._acceptFiles(Array.from(e.dataTransfer.files));
                 };
             });
-            node.addEventListener("dragover", e => e.preventDefault());
+            node.addEventListener("dragover", e => me._allowFileDrop(e));
         };
         if (optPaste(me) !== false) {
             node.addEventListener("paste", e => {
@@ -467,7 +467,7 @@ export class audio extends file {
                     void consumeFiles(Array.from(e.dataTransfer.files));
                 };
             });
-            me.targetNode.addEventListener("dragover", e => e.preventDefault());
+            me.targetNode.addEventListener("dragover", e => me._allowFileDrop(e));
         };
         if (optPaste(me) !== false) {
             me.targetNode.addEventListener("paste", e => {

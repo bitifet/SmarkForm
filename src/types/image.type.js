@@ -90,7 +90,6 @@ const optEnforce = me => (
     : "warn"
 );
 
-
 // Default empty-state placeholder: a generated neutral gray-and-white chessboard
 // as an inline SVG data URL. Deterministic and offline — no network, no external
 // asset (§3.2).//}}}
@@ -536,7 +535,7 @@ export class image extends file {
                     void me._acceptFiles(Array.from(e.dataTransfer.files));
                 };
             });
-            img.addEventListener("dragover", e => e.preventDefault());
+            img.addEventListener("dragover", e => me._allowFileDrop(e));
         };
         if (optPaste(me) !== false) {
             img.addEventListener("paste", e => {
@@ -602,7 +601,7 @@ export class image extends file {
                     void consumeFiles(Array.from(e.dataTransfer.files));
                 };
             });
-            me.targetNode.addEventListener("dragover", e => e.preventDefault());
+            me.targetNode.addEventListener("dragover", e => me._allowFileDrop(e));
         };
         if (optPaste(me) !== false) {
             me.targetNode.addEventListener("paste", e => {

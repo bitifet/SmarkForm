@@ -4,6 +4,7 @@ layout: chapter
 description: "Explore complete, realistic SmarkForm applications in editable, playable examples."
 permalink: "/showcase_examples/examples"
 nav_order: 3
+preload_dragdroptouch: true
 redirect_from:
   - "/resources/examples"
 ---
@@ -1017,13 +1018,26 @@ export default async ({ expect, root, readField, writeField, page }) => {
 This compact catalog editor keeps product records in a sortable SmarkForm list.
 Its viewport-sized product frame stays fixed as the catalog changes: product
 tiles reflow and scale down to fit, rather than making the grid taller. Product
-photos, names, and prices stay visible; descriptions and stock levels open in a
-native edit dialog. It is a product picker UI, not a POS backend, inventory
-service, or order/payment system.
+photos fill their tiles; a pencil opens the product count, name, price,
+description, stock, and removal controls in a native edit dialog. Drag any tile
+to reorder the catalog. This is a product picker UI, not a POS backend,
+inventory service, or order/payment system.
 
 {% raw %}<!-- examples_catalog_html {{{ -->{% endraw %}
 {% capture examples_catalog_html -%}
 <div id="myForm$$">
+  <script type="module">
+    if (navigator.maxTouchPoints > 0) {
+      import("https://cdn.jsdelivr.net/npm/@dragdroptouch/drag-drop-touch@2.0.3/dist/drag-drop-touch.esm.min.js")
+        .then(({enableDragDropTouch}) => enableDragDropTouch(document, document, {
+          isPressHoldMode: true,
+          pressHoldDelayMS: 400,
+          pressHoldMargin: 25,
+          pressHoldThresholdPixels: 5,
+        }))
+        .catch(error => console.warn('Touch drag helper could not load:', error));
+    }
+  </script>
   <div class="catalog-app" data-smark='{"type":"form","name":"catalog"}'>
     <header class="catalog-heading">
       <div>
@@ -1036,38 +1050,26 @@ service, or order/payment system.
 
     <div class="catalog-products" data-smark='{"type":"list","name":"products","of":"form","sortable":true,"min_items":0,"max_items":100}'>
       <div class="catalog-toolbar" data-smark='{"role":"header"}'>
-        <span><strong data-smark-action="count"></strong> products</span>
-        <output class="catalog-order-summary" aria-live="polite">Order: 0 items · $0.00</output>
         <button type="button" data-smark='{"action":"addItem"}'>＋ Add product</button>
       </div>
       <article class="product-card" data-smark='{"type":"form","role":"item"}'>
-        <div class="product-card-topline">
-          <span class="product-position" data-smark-action="position"></span>
-          <div class="product-actions">
-            <button type="button" class="product-menu-trigger" data-smark-role="drag-handle" aria-expanded="false" aria-label="Product actions" title="Product actions">☰</button>
-            <div class="product-menu" role="group" aria-label="Product actions">
-              <button type="button" data-smark='{"action":"addItem"}'>＋ Add After</button>
-              <button type="button" data-smark='{"action":"previous","depth":0}' title="Move product up">↑ Move Up</button>
-              <button type="button" data-smark='{"action":"next","depth":0}' title="Move product down">↓ Move Down</button>
-              <button type="button" data-open-product-dialog>Edit details</button>
-              <button type="button" data-smark='{"action":"removeItem"}' title="Remove product">× Remove</button>
-            </div>
-          </div>
-        </div>
-        <img class="product-photo" data-smark name="image" width="640" height="400" alt="Product photo; select to replace">
-        <label class="product-name-label">Product name
-          <input class="product-name" data-smark name="name" type="text" placeholder="Untitled product">
-        </label>
-        <label class="product-price-label">Price
-          <span class="price-input"><span aria-hidden="true">$</span><input data-smark name="price" type="number" min="0" step="0.01" placeholder="0.00" aria-label="Price in dollars"></span>
-        </label>
-        <button type="button" class="product-add-to-order" aria-label="Add this product to the current order">＋ Add to order</button>
+        <img class="product-photo" data-smark name="image" width="640" height="400" alt="Product image. Drag this tile to rearrange it; select the pencil to edit details.">
+        <button type="button" class="product-edit-trigger" data-open-product-dialog aria-label="Edit product details" title="Edit product details">✏️</button>
 
         <dialog class="product-dialog" aria-label="Edit product details">
           <form method="dialog" class="dialog-header">
             <h3>Edit product details</h3>
             <button type="submit" class="dialog-close" aria-label="Close product details">×</button>
           </form>
+          <div class="product-count-label" aria-label="Total products in catalog"><span>Count</span>
+            <output class="catalog-product-count" data-smark='{"action":"count","context":".."}'></output>
+          </div>
+          <label>Product name
+            <input class="product-name" data-smark name="name" type="text" placeholder="Untitled product">
+          </label>
+          <label>Price
+            <span class="price-input"><span aria-hidden="true">$</span><input data-smark name="price" type="number" min="0" step="0.01" placeholder="0.00" aria-label="Price in dollars"></span>
+          </label>
           <label>Description
             <textarea data-smark name="description" rows="4" placeholder="Materials, dimensions, and care notes"></textarea>
           </label>
@@ -1075,13 +1077,14 @@ service, or order/payment system.
             <input data-smark name="stock" type="number" min="0" step="1" placeholder="0">
           </label>
           <div class="dialog-actions">
+            <button type="button" class="product-remove" data-smark='{"action":"removeItem"}' aria-label="Remove product">Remove</button>
             <button type="button" data-close-product-dialog>Done</button>
           </div>
         </dialog>
       </article>
       <div class="catalog-empty" data-smark-role="empty_list">No products yet. Add a product to start your catalog.</div>
     </div>
-    <p class="catalog-footnote">Drag the ☰ handle to reorder. Select a photo to replace it, or use the product menu to edit, move, add, or remove a tile.</p>
+    <p class="catalog-footnote">Drag any product tile to rearrange the grid. Select its image to replace the photo or tap ✏️ for details and removal.</p>
   </div>
 </div>
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
@@ -1139,7 +1142,6 @@ service, or order/payment system.
 {{""}}  color: var(--catalog-muted);
 {{""}}}
 {{""}}#myForm$$ .catalog-toolbar strong { color: var(--catalog-ink); }
-{{""}}#myForm$$ .catalog-order-summary { margin-inline: auto; color: var(--catalog-accent); font-size: .88rem; font-weight: 700; }
 {{""}}#myForm$$ button {
 {{""}}  min-height: 2.4rem;
 {{""}}  padding: .42rem .7rem;
@@ -1157,76 +1159,66 @@ service, or order/payment system.
 {{""}}#myForm$$ textarea:focus-visible { outline: 3px solid #75a88a; outline-offset: 2px; }
 {{""}}#myForm$$ .product-card {
 {{""}}  position: relative;
-{{""}}  display: grid;
-{{""}}  grid-template-rows: auto minmax(2rem, 1fr) auto auto auto;
-{{""}}  align-content: start;
-{{""}}  gap: calc(.7rem * var(--catalog-scale, 1));
+{{""}}  display: block;
 {{""}}  height: 100%;
 {{""}}  min-width: 0;
 {{""}}  min-height: 0;
-{{""}}  overflow: visible;
-{{""}}  padding: calc(.8rem * var(--catalog-scale, 1));
+{{""}}  padding: 0;
+{{""}}  overflow: hidden;
 {{""}}  border: 1px solid var(--catalog-line);
 {{""}}  border-radius: .85rem;
 {{""}}  background: #fff;
-{{""}}  box-shadow: 0 4px 14px rgba(34, 58, 45, .07);
+{{""}}  cursor: grab;
 {{""}}}
-{{""}}#myForm$$ .product-card-topline { display: flex; justify-content: space-between; align-items: center; min-height: calc(2.2rem * var(--catalog-scale, 1)); }
-{{""}}#myForm$$ .product-position { color: var(--catalog-muted); font-size: calc(.78rem * var(--catalog-scale, 1)); font-weight: 700; }
-{{""}}#myForm$$ .product-actions { position: relative; z-index: 2; }
-{{""}}#myForm$$ .product-menu-trigger { width: calc(2.4rem * var(--catalog-scale, 1)); min-height: calc(2.4rem * var(--catalog-scale, 1)); padding: .2rem; font-size: calc(1.1rem * var(--catalog-scale, 1)); cursor: grab; }
-{{""}}#myForm$$ .product-menu-trigger:active { cursor: grabbing; }
-{{""}}#myForm$$ .product-menu {
-{{""}}  position: absolute;
-{{""}}  z-index: 4;
-{{""}}  top: calc(100% + .3rem);
-{{""}}  right: 0;
-{{""}}  display: none;
-{{""}}  width: max-content;
-{{""}}  min-width: 11rem;
-{{""}}  padding: .35rem;
-{{""}}  border: 1px solid var(--catalog-line);
-{{""}}  border-radius: .65rem;
-{{""}}  background: #fff;
-{{""}}  box-shadow: 0 8px 24px rgba(25, 45, 34, .18);
-{{""}}}
-{{""}}#myForm$$ .product-actions.menu-open .product-menu { display: grid; gap: .2rem; }
-{{""}}#myForm$$ .product-menu button { width: 100%; text-align: left; border-color: transparent; }
 {{""}}#myForm$$ .product-photo {
 {{""}}  display: block;
 {{""}}  width: 100%;
 {{""}}  height: 100%;
-{{""}}  min-height: 2rem;
-{{""}}  border: 1px solid #e4e9e3;
-{{""}}  border-radius: .6rem;
+{{""}}  min-height: 0;
+{{""}}  border: 0;
+{{""}}  border-radius: inherit;
 {{""}}  background: #f0f3ed;
 {{""}}  object-fit: cover;
+{{""}}  cursor: grab;
+{{""}}}
+{{""}}#myForm$$ .product-card:active { cursor: grabbing; }
+{{""}}#myForm$$ .product-edit-trigger {
+{{""}}  position: absolute;
+{{""}}  right: .7rem;
+{{""}}  bottom: .7rem;
+{{""}}  z-index: 5;
+{{""}}  display: grid;
+{{""}}  width: 3.2rem;
+{{""}}  height: 3.2rem;
+{{""}}  min-height: 3.2rem;
+{{""}}  place-items: center;
+{{""}}  padding: 0;
+{{""}}  border: 1px solid #ffffffbd;
+{{""}}  border-radius: 50%;
+{{""}}  color: #23392f;
+{{""}}  background: #fffffff0;
+{{""}}  box-shadow: 0 .25rem .8rem #0005;
+{{""}}  font-size: 1.4rem;
 {{""}}  cursor: pointer;
 {{""}}}
-{{""}}#myForm$$ .product-card label,
-{{""}}#myForm$$ .product-dialog label { display: grid; gap: .25rem; color: var(--catalog-muted); font-size: calc(.83rem * var(--catalog-scale, 1)); font-weight: 650; }
-{{""}}#myForm$$ .product-card input,
+{{""}}#myForm$$ .product-dialog label { display: grid; gap: .25rem; color: var(--catalog-muted); font-size: .9rem; font-weight: 650; }
+{{""}}#myForm$$ .product-count-label { display: flex !important; align-items: center; justify-content: space-between; padding: .6rem .7rem; border-radius: .5rem; background: #edf5ef; }
+{{""}}#myForm$$ .catalog-product-count { color: var(--catalog-accent); font-size: 1.1rem; font-weight: 800; }
 {{""}}#myForm$$ .product-dialog input,
 {{""}}#myForm$$ .product-dialog textarea {
 {{""}}  width: 100%;
 {{""}}  min-width: 0;
-{{""}}  padding: calc(.55rem * var(--catalog-scale, 1)) calc(.6rem * var(--catalog-scale, 1));
+{{""}}  padding: .55rem .6rem;
 {{""}}  border: 1px solid #cbd7cf;
 {{""}}  border-radius: .45rem;
 {{""}}  background: #fff;
 {{""}}  color: var(--catalog-ink);
-{{""}}  font: calc(1rem * var(--catalog-scale, 1))/1.25 system-ui, sans-serif;
+{{""}}  font: 1rem/1.35 system-ui, sans-serif;
 {{""}}}
-{{""}}#myForm$$ .product-name { font-size: calc(1.05rem * var(--catalog-scale, 1)) !important; font-weight: 700; }
-{{""}}#myForm$$ .price-input { display: flex; align-items: center; gap: calc(.4rem * var(--catalog-scale, 1)); color: var(--catalog-accent); font-size: calc(1.1rem * var(--catalog-scale, 1)); font-weight: 750; }
-{{""}}#myForm$$ .price-input input { font-size: calc(1rem * var(--catalog-scale, 1)); }
-{{""}}#myForm$$ .product-card button { min-height: calc(2.75rem * var(--catalog-scale, 1)); padding: calc(.42rem * var(--catalog-scale, 1)) calc(.7rem * var(--catalog-scale, 1)); font-size: calc(.95rem * var(--catalog-scale, 1)); }
-{{""}}#myForm$$ .product-add-to-order { width: 100%; border-color: #9ab9a4; background: #eaf3ec; color: #28523f; }
-{{""}}#myForm$$ .product-add-to-order:hover { background: #dcecdf; }
-{{""}}#myForm$$ .product-dialog label { font-size: .9rem; }
-{{""}}#myForm$$ .product-dialog input,
-{{""}}#myForm$$ .product-dialog textarea { padding: .55rem .6rem; font-size: 1rem; }
-{{""}}#myForm$$ .product-dialog button { min-height: 2.4rem; padding: .42rem .7rem; font-size: 1rem; }
+{{""}}#myForm$$ .price-input { display: flex; align-items: center; gap: .4rem; color: var(--catalog-accent); font-size: 1.1rem; font-weight: 750; }
+{{""}}#myForm$$ .dialog-actions { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+{{""}}#myForm$$ .product-remove { border-color: #e4b7b7; color: #9f2d2d; background: #fff0ef; }
+{{""}}#myForm$$ .product-remove:hover { border-color: #c85c55; background: #ffe2df; }
 {{""}}#myForm$$ .catalog-empty { grid-column: 1 / -1; padding: 2rem 1rem; border: 1px dashed #b9c9bf; border-radius: .75rem; color: var(--catalog-muted); text-align: center; }
 {{""}}#myForm$$ .catalog-footnote { margin: 0; color: var(--catalog-muted); font-size: .82rem; }
 {{""}}#myForm$$ .product-dialog {
@@ -1244,7 +1236,6 @@ service, or order/payment system.
 {{""}}#myForm$$ .dialog-header h3 { margin: 0; font-size: 1.25rem; }
 {{""}}#myForm$$ .dialog-close { min-width: 2.5rem; font-size: 1.35rem; }
 {{""}}#myForm$$ .product-dialog textarea { resize: vertical; }
-{{""}}#myForm$$ .dialog-actions { display: flex; justify-content: flex-end; }
 {{""}}@media (max-width: 34rem) {
 {{""}}  #myForm$$ { padding: .5rem; }
 {{""}}  #myForm$$ .catalog-heading { align-items: flex-start; padding: .9rem; }
@@ -1255,27 +1246,9 @@ service, or order/payment system.
 
 {% raw %}<!-- examples_catalog_js {{{ -->{% endraw %}
 {% capture examples_catalog_js -%}
-/* Keep the product controls as native disclosures and let SmarkForm own list actions. */
+/* Let SmarkForm own list movement; local code only coordinates the item dialogs. */
 {
     const root = myForm.targetNode;
-    const orderSummary = root.querySelector('.catalog-order-summary');
-    const orderItems = [];
-    const syncMenus = () => {
-        for (const actions of root.querySelectorAll('.product-actions')) {
-            const expanded = actions.classList.contains('menu-open');
-            actions.querySelector('.product-menu-trigger')
-                ?.setAttribute('aria-expanded', String(expanded));
-            for (const action of actions.querySelectorAll('.product-menu button')) {
-                action.tabIndex = expanded ? 0 : -1;
-            };
-        };
-    };
-    const closeMenus = () => {
-        root.querySelectorAll('.product-actions.menu-open')
-            .forEach(actions => actions.classList.remove('menu-open'));
-        syncMenus();
-    };
-
     const productsList = root.querySelector('.catalog-products');
     const updateGridLayout = () => {
         const cards = productsList.querySelectorAll('.product-card');
@@ -1319,34 +1292,11 @@ service, or order/payment system.
     requestAnimationFrame(updateGridLayout);
 
     root.addEventListener('click', event => {
-        const addToOrder = event.target.closest?.('.product-add-to-order');
-        if (addToOrder && root.contains(addToOrder)) {
-            const card = addToOrder.closest('.product-card');
-            const name = card.querySelector('.product-name').value.trim() || 'Untitled product';
-            const price = Number(card.querySelector('input[name="price"]').value) || 0;
-            orderItems.push({name, price});
-            const total = orderItems.reduce((sum, item) => sum + item.price, 0);
-            orderSummary.textContent = `Order: ${orderItems.length} ${orderItems.length === 1 ? 'item' : 'items'} · $` + total.toFixed(2);
-            return;
-        };
-
-        const trigger = event.target.closest?.('.product-menu-trigger');
-        if (trigger && root.contains(trigger)) {
-            event.preventDefault();
-            const actions = trigger.parentElement;
-            const opening = ! actions.classList.contains('menu-open');
-            closeMenus();
-            if (opening) actions.classList.add('menu-open');
-            syncMenus();
-            return;
-        };
-
         const edit = event.target.closest?.('[data-open-product-dialog]');
         if (edit && root.contains(edit)) {
             const card = edit.closest('.product-card');
             const dialog = card.querySelector('.product-dialog');
-            closeMenus();
-            dialog._returnFocus = card.querySelector('.product-menu-trigger');
+            dialog._returnFocus = edit;
             if (! dialog.open) dialog.showModal();
             return;
         };
@@ -1354,43 +1304,32 @@ service, or order/payment system.
         const close = event.target.closest?.('[data-close-product-dialog]');
         if (close) close.closest('dialog').close();
         if (event.target.matches?.('.product-dialog')) event.target.close();
-        if (! event.target.closest?.('.product-actions.menu-open')) closeMenus();
     });
 
-    root.addEventListener('keydown', event => {
-        if (event.key !== 'Escape') return;
-        const trigger = root.querySelector('.product-actions.menu-open .product-menu-trigger');
-        if (! trigger) return;
-        event.preventDefault();
-        event.stopPropagation();
-        closeMenus();
-        trigger.focus();
-    });
-    for (const eventName of ['focusin', 'focusout']) root.addEventListener(eventName, syncMenus);
-    document.addEventListener('pointerdown', event => {
-        if (! root.contains(event.target)) closeMenus();
-    });
-    root.addEventListener('close', event => {
-        if (event.target.matches?.('.product-dialog')) {
-            const returnFocus = event.target._returnFocus;
-            if (returnFocus?.isConnected) returnFocus.focus();
-        };
+    root.addEventListener('click', event => {
+        const remove = event.target.closest?.('.product-remove');
+        const dialog = remove && remove.closest('.product-dialog');
+        if (dialog?.open) dialog.close();
     }, true);
+    root.addEventListener('close', event => {
+        if (! event.target.matches?.('.product-dialog')) return;
+        const returnFocus = event.target._returnFocus;
+        if (returnFocus?.isConnected) returnFocus.focus();
+    });
 };
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- examples_catalog_notes {{{ -->{% endraw %}
 {% capture examples_catalog_notes -%}
-**Try it:** Add a product, tap **Add to order** on a tile, reorder tiles with the
-handle menu, and open **Edit details** to update its description and stock.
-Select a photo to replace it with an image from your device; the photo field also
-accepts a drop or paste. The dialog's **Done**, close button, backdrop, and
-<kbd>Escape</kbd> all close it and return focus to that product's menu handle.
+**Try it:** Add a product and drag any tile to reorder it. Tap the pencil to
+update the product count, name, price, description, or stock, or use the red
+**Remove** button. Select a photo to replace it with an image from your device,
+drop an image directly onto the photo, or paste one. The dialog's **Done**, close
+button, backdrop, and <kbd>Escape</kbd> all close it and return focus to that
+product's pencil button.
 
-This is a front-end catalog editor and product-picker layout that exports
-structured product data. **Add to order** updates a small in-page count and
-subtotal to illustrate the tile interaction; it does not persist orders or
-implement checkout, inventory, or payments.
+This front-end catalog editor exports structured product data; it does not
+implement checkout, inventory services, or payments.
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- examples_catalog_demoValue {{{ -->{% endraw %}
@@ -1437,84 +1376,99 @@ export default async ({ expect, root, readField, writeField, page }) => {
     const productsFrame = root.locator('.catalog-products');
     await expect(cards).toHaveCount(2);
     const originalFrameHeight = await productsFrame.evaluate(node => node.getBoundingClientRect().height);
-    await expect(cards.first().locator('.product-name')).toHaveValue('Linen Market Tote');
-    await expect(cards.first().getByRole('button', {name:'Product actions'})).toHaveAttribute('data-smark-role', 'drag-handle');
-    await cards.first().getByRole('button', {name:'Add this product to the current order'}).click();
-    await expect(root.locator('.catalog-order-summary')).toHaveText('Order: 1 item · $28.00');
-
-    const menuFor = card => card.locator('.product-menu');
-    const openMenu = async card => {
-        await card.getByRole('button', {name:'Product actions'}).click();
-        await expect(menuFor(card)).toBeVisible();
-    };
-    await openMenu(cards.first());
-    await expect(cards.first().getByRole('button', {name:'Product actions'})).toHaveAttribute('aria-expanded', 'true');
+    const first = cards.first();
+    const firstPencil = first.getByRole('button', {name:'Edit product details'});
+    await expect(first).toHaveJSProperty('draggable', true);
+    await expect(firstPencil).not.toHaveAttribute('data-smark-role', 'drag-handle');
+    await expect(first.locator('.product-photo')).toBeVisible();
+    await firstPencil.click();
+    const dialog = first.getByRole('dialog', {name:'Edit product details'});
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('.catalog-product-count')).toHaveText('2');
+    await expect(dialog.locator('input[name="name"]')).toHaveValue('Linen Market Tote');
+    await expect(dialog.locator('input[name="price"]')).toHaveValue('28');
+    await dialog.locator('input[name="name"]').fill('Linen Market Tote Mini');
+    await dialog.locator('input[name="price"]').fill('30.5');
+    await dialog.locator('textarea[name="description"]').fill('A compact linen tote.');
+    await dialog.locator('input[name="stock"]').fill('12');
     await page.keyboard.press('Escape');
-    await expect(menuFor(cards.first())).not.toBeVisible();
+    await expect(dialog).not.toBeVisible();
+    await expect(firstPencil).toBeFocused();
 
-    await openMenu(cards.first());
-    await menuFor(cards.first()).getByRole('button', {name:/Add After/}).click();
+    await firstPencil.click();
+    await dialog.getByRole('button', {name:'Close product details'}).click();
+    await expect(dialog).not.toBeVisible();
+    await firstPencil.click();
+    await dialog.getByRole('button', {name:'Done'}).click();
+    await expect(dialog).not.toBeVisible();
+    await expect(firstPencil).toBeFocused();
+
+    const dropEffect = await page.evaluate(async () => {
+        const image = document.querySelector('.product-card .product-photo');
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 8;
+        const context = canvas.getContext('2d');
+        context.fillStyle = '#d24b43';
+        context.fillRect(0, 0, 8, 8);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        const file = new File([blob], 'drop-replacement.png', {type:'image/png'});
+        const transfer = {types:['Files'], files:[file], dropEffect:'none'};
+        let advertisedDropEffect;
+        image.addEventListener('dragover', event => {
+            advertisedDropEffect = event.dataTransfer.dropEffect;
+        });
+        const dragover = new Event('dragover', {bubbles:true, cancelable:true});
+        Object.defineProperty(dragover, 'dataTransfer', {value:transfer});
+        const accepted = image.dispatchEvent(dragover);
+        const drop = new Event('drop', {bubbles:true, cancelable:true});
+        Object.defineProperty(drop, 'dataTransfer', {value:transfer});
+        image.dispatchEvent(drop);
+        return {dropEffect:advertisedDropEffect, accepted, prevented:dragover.defaultPrevented, types:Array.from(transfer.types)};
+    });
+    expect(dropEffect).toMatchObject({dropEffect:'copy', prevented:true});
+    await expect.poll(() => readField('/catalog/products/0/image'))
+        .toContain('name=drop-replacement.png');
+
+    await root.locator('.catalog-toolbar').getByRole('button', {name:/Add product/}).click();
     await expect(cards).toHaveCount(3);
     expect(await productsFrame.evaluate(node => node.getBoundingClientRect().height))
         .toBeCloseTo(originalFrameHeight, 0);
-    const added = cards.nth(1);
-    await added.locator('input[name="name"]').fill('Canvas Garden Apron');
-    await added.locator('input[name="price"]').fill('34.5');
-    await openMenu(added);
-    await menuFor(added).getByRole('button', {name:'Edit details'}).click();
-    const dialog = added.getByRole('dialog', {name:'Edit product details'});
-    await expect(dialog).toBeVisible();
-    await dialog.locator('textarea[name="description"]').fill('A sturdy cotton apron with two deep pockets.');
-    await dialog.locator('input[name="stock"]').fill('7');
-    await page.keyboard.press('Escape');
-    await expect(dialog).not.toBeVisible();
-    await expect(added.getByRole('button', {name:'Product actions'})).toBeFocused();
-    expect(await readField('/catalog/products/1/description')).toBe('A sturdy cotton apron with two deep pockets.');
-    expect(await readField('/catalog/products/1/stock')).toBe(7);
-
-    await openMenu(added);
-    await menuFor(added).getByRole('button', {name:'Edit details'}).click();
-    await added.getByRole('dialog', {name:'Edit product details'})
-        .getByRole('button', {name:'Close product details'}).click();
-    await expect(added.getByRole('dialog', {name:'Edit product details'})).not.toBeVisible();
-    await openMenu(added);
-    await menuFor(added).getByRole('button', {name:'Edit details'}).click();
-    await added.getByRole('dialog', {name:'Edit product details'})
-        .getByRole('button', {name:'Done'}).click();
-    await expect(added.getByRole('dialog', {name:'Edit product details'})).not.toBeVisible();
-    await expect(added.getByRole('button', {name:'Product actions'})).toBeFocused();
-
-    await root.locator('.catalog-toolbar').getByRole('button', {name:/Add product/}).click();
-    await expect(cards).toHaveCount(4);
-    await openMenu(cards.last());
-    await menuFor(cards.last()).getByRole('button', {name:/Remove/}).click();
-    await expect(cards).toHaveCount(3);
-
-    await openMenu(added);
-    await menuFor(added).getByRole('button', {name:/Move Down/}).click();
-    await expect.poll(() => readField('/catalog/products/2/name')).toBe('Canvas Garden Apron');
-    await expect(cards.nth(2).locator('input[name="name"]')).toHaveValue('Canvas Garden Apron');
-    await openMenu(cards.nth(2));
-    await menuFor(cards.nth(2)).getByRole('button', {name:/Move Up/}).click();
-    await expect.poll(() => readField('/catalog/products/1/name')).toBe('Canvas Garden Apron');
-
-    await openMenu(cards.first());
-    await menuFor(cards.first()).getByRole('button', {name:/Remove/}).click();
+    const added = cards.last();
+    await added.getByRole('button', {name:'Edit product details'}).click();
+    const addedDialog = added.getByRole('dialog', {name:'Edit product details'});
+    await expect(addedDialog.locator('.catalog-product-count')).toHaveText('3');
+    await addedDialog.locator('input[name="name"]').fill('Canvas Garden Apron');
+    await addedDialog.locator('input[name="price"]').fill('34.5');
+    await addedDialog.locator('textarea[name="description"]').fill('A sturdy cotton apron with two deep pockets.');
+    await addedDialog.locator('input[name="stock"]').fill('7');
+    await addedDialog.getByRole('button', {name:'Remove product'}).click();
     await expect(cards).toHaveCount(2);
+    await expect(addedDialog).not.toBeVisible();
+
+    await cards.first().evaluate(source => {
+        const target = source.parentElement.querySelectorAll('.product-card')[1];
+        const targetRect = target.getBoundingClientRect();
+        const dataTransfer = {setDragImage() {}};
+        const fire = (type, node, clientY = 0) => {
+            const event = new Event(type, {bubbles:true, cancelable:true});
+            Object.defineProperty(event, 'dataTransfer', {value:dataTransfer});
+            Object.defineProperty(event, 'clientY', {value:clientY});
+            Object.defineProperty(event, 'offsetX', {value:0});
+            node.dispatchEvent(event);
+        };
+        const image = source.querySelector('.product-photo');
+        fire('mousedown', image);
+        fire('dragstart', image);
+        fire('dragover', target, targetRect.bottom - 1);
+        fire('drop', target, targetRect.bottom - 1);
+        fire('dragend', image);
+    });
+    await expect.poll(() => readField('/catalog/products/0/name')).toBe('Stoneware Cup');
+    await expect.poll(() => readField('/catalog/products/1/name')).toBe('Linen Market Tote Mini');
     const exported = await readField('/catalog/products');
     expect(exported.map(({name, price, description, stock}) => ({name, price, description, stock}))).toEqual([
-        {
-            name:'Canvas Garden Apron',
-            price:34.5,
-            description:'A sturdy cotton apron with two deep pockets.',
-            stock:7,
-        },
-        {
-            name:'Stoneware Cup',
-            price:22.5,
-            description:'A hand-finished cup.',
-            stock:9,
-        },
+        {name:'Stoneware Cup', price:22.5, description:'A hand-finished cup.', stock:9},
+        {name:'Linen Market Tote Mini', price:30.5, description:'A compact linen tote.', stock:12},
     ]);
 
     const scaleBeforeDenseCatalog = parseFloat(await productsFrame.evaluate(node =>

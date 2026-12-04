@@ -142,14 +142,15 @@ the fallback drag surface when no explicit handle is present inside it. The
 sorter permits the marked control itself to start a drag but still blocks
 interactive descendants inside a marked wrapper.
 
-Only the Showcase Kanban imports the pinned `@dragdroptouch/drag-drop-touch` ES
-module inside its isolated iframe, enabling it only on touch-capable devices. A
-page-specific `modulepreload` in `docs/_includes/head_custom.html` warms the
-browser cache without executing the polyfill in the Showcase page. Other
-sortable/moving examples link to the polyfill and this Kanban instead of loading
-it. Press-hold mode lets ordinary touch swipes scroll. Do not load the polyfill
+The Showcase Kanban and the Product Catalog example import the pinned
+`@dragdroptouch/drag-drop-touch` ES module inside their isolated preview iframes,
+enabling it only on touch-capable devices. A page-specific `modulepreload` in
+`docs/_includes/head_custom.html` warms the shared browser cache without
+executing the polyfill in the parent documentation page. Other sortable/moving
+examples link to the polyfill and a working example instead of loading it.
+Press-hold mode lets ordinary touch swipes scroll. Do not load the polyfill
 globally or add it to SmarkForm's runtime bundle without a separate design
-decision. Its co-located test simulates a touch drag on mobile projects.
+decision. The co-located touch tests simulate dragging on mobile projects.
 
 ### File Field Type
 
@@ -168,14 +169,15 @@ a self-describing data-URL string by default, or as a structured object with
 - Real field: the authored input is rewritten to `type="text"` and a hidden native picker is attached; clicking or pressing `Shift+Space` on that field opens the OS picker (Shift+Space yields to the `<details>` folding convention). In a file singleton, the inner field opens the picker; clicking elsewhere on the wrapper does not. Plain `Space` types normally.
 - Singleton: drop/paste are detected over the whole container; drops originating inside the inner field are left to the inner field.
 - Lists: `{"type":"list","name":"photos","of":"file"}` → `addItem` opens a multi-file picker unless `multiple:false`; OS file drops auto-**append** items anywhere in the list (list-level `file_drop:false` disables). Inside a file-capable list the item singleton's container drop is suppressed so a drop on an existing item appends instead of replacing that item's file; paste stays item-scoped. `max_items` overflow is confirmed via `window.confirm`.
+- **Native file dragover**: `_allowFileDrop()` on the base `file` type calls `preventDefault()` and sets `dataTransfer.dropEffect="copy"` for file drags. `image`, `audio`, and `video` inherit this helper and use it in both real-field and singleton drop targets. This makes browser file drops work over draggable sortable ancestors without changing file-like-list append behavior.
 - **Download (action):** `{"action":"download","context":"/cv"}` (or `/cv` relative to a container) triggers a **real browser download** of the stored bytes (Blob + object URL + `<a download>`); works on real fields and singletons (the container delegates to its inner field). Empty field → no-op returning `null`. Name precedence: `filename` trigger option > edited visible name > stored name. Most reliable from a trigger click (user gesture).
 - The visible name field is fully editable; a non-empty edited name wins on export over the stored one.
 - `format`/`encoding` naming: field-level `{"encoding":"json"}` is the **legacy alias** of `{"format":"json"}` on `input` types (`isJsonFormatted` helper in `src/types/input.type.js` accepts either).
 
 **Configuration file locations**:
-- Tests: `test/co_located_tests.tests.js` (docs examples incl. `docs/_component_reference/file.md`), list integration covered by the co-located examples in `docs/_component_reference/file.md`
+- Tests: `test/media_file_drop.tests.js` (copy-drop signaling across file/image/audio/video), `test/co_located_tests.tests.js` (docs examples incl. `docs/_component_reference/file.md`), list integration covered by the co-located examples in `docs/_component_reference/file.md`
 - Implementation:
-  - `src/types/file.type.js` — field behavior (`readFileToObject`, `acquire`, `toObjects`)
+  - `src/types/file.type.js` — field behavior (`readFileToObject`, `acquire`, `toObjects`) and shared `_allowFileDrop()` handling inherited by media fields
   - `src/lib/file_value.js` — value normalization, encoding, URL import/export, download
   - `src/lib/file_caption.js` — singleton caption/rename behavior
   - `src/lib/media_helpers.js` — list/batch helpers
@@ -226,6 +228,10 @@ an editable file name via a `rename` action on a `figcaption` (legacy authored
   multi-picks and decode-filters the batch; OS drops **append** items (a drop
   on an existing item appends — the item container's drop is suppressed inside
   image-capable lists via `static isFileLike`); paste stays item-scoped.
+- **Drop target behavior**: inherited `_allowFileDrop()` explicitly permits OS
+  file drops over draggable sortable ancestors. A `form`-template list with an
+  image child replaces that field; a file-like list such as `of:"image"` keeps
+  the append-on-drop behavior above.
 - **Download (action)**: inherited from `file`; name precedence `filename`
   trigger option > edited caption > stored name.
 - **Layout (CLS)**: the field only manages `src`/`title` — it never touches
@@ -375,7 +381,7 @@ npm run test:quick  # one randomly-chosen browser (fast, non-deterministic)
 - `docs/_accessibility/keyboard_navigation.md` preloads `nav-tabflow`; `nav-details` models the supported collapsed-section flow, and `nav-composite` covers Ctrl+Enter navigation across sibling forms/lists, scalar-list singleton boundaries, hidden/disabled destinations, `jump-boundary` overrides (which consume navigation at their edges), and last-focus restoration after movement and item removal. A bare native summary is not a SmarkForm navigation field. In Playwright, wait at least 20 ms after an explicit `.focus()` before synthesizing Enter so the IME-advance guard does not classify it as an immediate native advance.
 - Runnable examples that declare hotkeys should include the Ctrl-hint CSS unless they are intentionally teaching hotkey configuration before reveal (the Hotkeys page's `hk-define` example). Use the centered badge placement (`top:0.75em`) shown in `hk-reveal`; `nav-tabflow` has a co-located test for both the `data-hotkey` attribute and its generated badge.
 - The Showcase is at `docs/_showcase_examples/showcase.md` with `just_form`, `kanban`, `race`, and `hotel-schedule` examples. The Kanban column lists use `role:"jump-boundary"` so Ctrl+Enter traverses sibling columns; each task menu also inserts a new task after the current one with `Ctrl++`, while the header Add action appends. Race Registration uses a pinned IMask declarative number mask and demonstrates textarea Ctrl+Enter field navigation; accessibility-related feature names use the `Accessibility:` prefix. The hotel schedule is organized into date periods and service hours. The calculators are in `docs/_guides/beyond_forms.md`, which applies the component/state model to a non-form interface. See the Step 16/17 transfer maps for previous Showcase dispositions and Step 19 cleanup.
-- `docs/_showcase_examples/examples.md` includes `examples_product_catalog`: a sortable product catalog in a fixed viewport-sized grid that recalculates rows, columns, and tile scale as products or viewport dimensions change. It includes editable image/name/price fields, a native details dialog, and a local-only order-count demonstration—not a full POS/backend implementation.
+- `docs/_showcase_examples/examples.md` includes `examples_product_catalog`: a sortable product catalog in a fixed viewport-sized grid that recalculates rows, columns, and tile scale as products or viewport dimensions change. Product images fill tiles; a pencil dialog contains the catalog count, editable name/price/description/stock, and a red Remove action. The whole tile is the drag surface; touch previews use press-hold drag. It is a product picker, not a full POS/backend implementation.
 - `docs/_start_here/quick_start.md` has the `quick_start_first_success` sampletab with `demoValue`; its regular custom test is disabled, but the collector generates the standard demoValue round-trip smoke test.
 - `docs/_start_here/core_concepts.md` has the `components_paths` nested-model sampletab with `demoValue`; its custom test is disabled, but the collector generates the standard demoValue round-trip smoke test. Keep trigger paths in captured code relative when editor-wrapped.
 - `docs/_component_reference/trigger.md` has the `trigger_context_target` sampletab with relative context/target paths and `demoValue`; its custom test is disabled, but the collector generates the standard round-trip smoke test.

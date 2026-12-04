@@ -65,6 +65,15 @@ export class file extends input {
         if (! fileItem) return;
         await me._setFile(await readFileToObject(fileItem));
     };//}}}
+    _allowFileDrop(e) {//{{{
+        e.preventDefault();
+        // Explicitly advertise a copy drop to the browser. Some native file
+        // drags (notably onto draggable ancestors) otherwise show a rejected-
+        // drop cursor and never dispatch `drop`, even though the field handles it.
+        if (Array.from(e.dataTransfer?.types || []).includes("Files")) {
+            e.dataTransfer.dropEffect = "copy";
+        };
+    };//}}}
     async render() {//{{{
         const me = this;
         await super.render(); // (Sets isSingleton and targetFieldNode)
@@ -109,7 +118,7 @@ export class file extends input {
                         void consumeFiles(Array.from(e.dataTransfer.files));
                     };
                 });
-                me.targetNode.addEventListener("dragover", e => e.preventDefault());
+                me.targetNode.addEventListener("dragover", e => me._allowFileDrop(e));
             };
             if (me.options.smark_file_paste !== false) {
                 me.targetNode.addEventListener("paste", e => {
@@ -173,7 +182,7 @@ export class file extends input {
                     void me._acceptFiles(Array.from(e.dataTransfer.files));
                 };
             });
-            me.targetNode.addEventListener("dragover", e => e.preventDefault());
+            me.targetNode.addEventListener("dragover", e => me._allowFileDrop(e));
         };
         if (me.options.smark_file_paste !== false) {
             me.targetNode.addEventListener("paste", e => {
