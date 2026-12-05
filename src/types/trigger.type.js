@@ -1,6 +1,83 @@
 // types/trigger.type.js
 // =====================
 import {SmarkComponent} from "../lib/component.js";
+import {parseCustomActionName, resolveCustomAction} from "../lib/custom_actions.js";
+
+function customActionOptions(triggerComponent, action, qualifier, customName, contextPath, targetPath, otherOptions, parents) {
+    const explicitContext = !!contextPath;
+    const opts = {
+        action,
+        origin: triggerComponent,
+        ...otherOptions,
+    };
+    const eligible = candidate => {
+        if (!candidate) return null;
+        if (qualifier !== '*' && candidate.options.type !== qualifier) return null;
+        const registration = resolveCustomAction(candidate, qualifier, customName);
+        return registration ? {context: candidate, registration} : null;
+    };
+    const targetFor = context => (
+        targetPath ? context?.find(targetPath)
+        : explicitContext ? null
+        : parents
+            .slice(1)
+            .find(component => component.parent?.targetNode.isSameNode(context?.targetNode))
+            || null
+    );
+
+    if (explicitContext) {
+        const requested = triggerComponent.parent.find(contextPath);
+        if (Array.isArray(requested)) {
+            const matches = requested
+                .map(eligible)
+                .filter(Boolean)
+                .map(({context, registration}) => ({
+                    ...opts,
+                    context,
+                    target: targetPath ? context.find(targetPath) : null,
+                    _customActionRegistration: registration,
+                }));
+            opts._customTriggerContexts = matches;
+            opts.context = matches[0]?.context;
+            opts.target = matches[0]?.target ?? null;
+            return opts;
+        }
+        const match = eligible(requested);
+        if (!match) {
+            return {
+                ...opts,
+                context: requested,
+                target: targetPath ? requested?.find(targetPath) : null,
+                _customActionUnresolved: true,
+            };
+        }
+        return {
+            ...opts,
+            context: match.context,
+            target: targetFor(match.context),
+            _customActionRegistration: match.registration,
+        };
+    }
+
+    for (const candidate of parents.slice(1)) {
+        const match = eligible(candidate);
+        if (!match) continue;
+        return {
+            ...opts,
+            context: match.context,
+            target: targetFor(match.context),
+            _customActionRegistration: match.registration,
+        };
+    }
+    return {...opts, context: null, target: null, _customActionUnresolved: true};
+};
+
+async function dispatchCustomAction(task) {
+    const {_customActionRegistration: registration, ...options} = task;
+    const scope = options.context?._customActionScopes?.get(registration);
+    if (!scope) return;
+    return await registration.handler.call(scope, options.data, options);
+};
 
 export const action = function action_decorator(targetMtd, {kind, name, addInitializer}) {
     if (kind == "method") addInitializer(function registerAction() {
@@ -79,6 +156,32 @@ export class trigger extends SmarkComponent {
         } = me.options;
         if (! action) return; // Not a trigger component.
 
+        // A colon is reserved for custom-action dispatch. Built-in action
+        // lookup below remains byte-for-byte unchanged for unqualified names.
+        if (action.includes(':')) {
+            const parsed = parseCustomActionName(action);
+            if (!parsed) return customActionOptions(
+                me,
+                action,
+                '',
+                '',
+                contextPath,
+                targetPath,
+                otherOptions,
+                parents,
+            );
+            return customActionOptions(
+                me,
+                action,
+                parsed.type,
+                parsed.action,
+                contextPath,
+                targetPath,
+                otherOptions,
+                parents,
+            );
+        }
+
         const context = (
             contextPath ? me.parent.find(contextPath)
             : parents.find(p=>(typeof p.actions[action] == "function"))
@@ -132,6 +235,20 @@ export async function onTriggerClick(ev) {
     const triggerComponent = me.getComponent(ev.target);
     const options = triggerComponent.getTriggerArgs();
     if (! options) return; // Not a trigger.
+    if (options._customTriggerContexts) {
+        for (const task of options._customTriggerContexts) {
+            await dispatchCustomAction(task);
+        }
+        return;
+    }
+    if (options._customActionUnresolved) throw me.renderError(
+        "UNKNOWN_ACTION",
+        `Unknown custom action ${options.action}`
+            + (options.context ? ` for ${options.context.options.type}` : "")
+    );
+    if (options._customActionRegistration) {
+        return await dispatchCustomAction(options);
+    }
     // Multi-context: dispatch the action once per matched context (each with
     // its own resolved target), skipping those that don't implement it.
     const {_triggerContexts} = options;
@@ -155,4 +272,3 @@ export async function onTriggerClick(ev) {
     );
     return await mtd(data, options);
 };
-

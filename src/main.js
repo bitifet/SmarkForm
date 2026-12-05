@@ -1,7 +1,8 @@
 // SmarkForm.js
 // ============
 
-import {createType} from "./lib/component.js";
+import {createType, hasComponentType} from "./lib/component.js";
+import {registerCustomAction} from "./lib/custom_actions.js";
 import {stampSourceIds} from "./lib/source_ids.js";
 import {preloadMixins} from "./lib/mixin.js";
 import {hotKeys_handler} from "./lib/hotkeys.js";
@@ -87,15 +88,6 @@ class SmarkForm extends form {
         );
         const me = this;
         me.setNodeOptions(me.targetNode, options);
-        // TODO: use private Symbol (see PROMPTS.md "Private actions")
-        // Merge globally registered custom actions
-        me.actions = {
-            ...me.actions,
-            ...Object.fromEntries(
-                Object.entries(SmarkForm._customActions)
-                    .map(([name, ctrl])=>[name, ctrl.bind(me)])
-            ),
-        };
         me.targetNode.addEventListener(
             "click"
             , onTriggerClick.bind(me)
@@ -134,16 +126,14 @@ SmarkForm.registerMask = function(name, factory) {
 };
 
 // --- Custom Actions API ---
-SmarkForm._customActions = {};
-
-SmarkForm.registerCustomAction = function(name, handler) {
-    if (typeof name !== 'string' || !name) {
-        throw new Error('SmarkForm.registerCustomAction: name must be a non-empty string.');
-    }
-    if (typeof handler !== 'function') {
-        throw new Error('SmarkForm.registerCustomAction: handler must be a function.');
-    }
-    SmarkForm._customActions[name] = handler;
+SmarkForm.registerCustomAction = function(name, handler, setup, teardown) {
+    return registerCustomAction(
+        name,
+        handler,
+        setup,
+        teardown,
+        hasComponentType,
+    );
 };
 
 SmarkForm._scanGlobalMasks = function() {

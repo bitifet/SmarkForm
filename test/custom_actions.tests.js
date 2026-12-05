@@ -1,13 +1,17 @@
 import { test, expect } from '@playwright/test';
 import { renderPug } from '../src/lib/test/helpers.js';
 
-function makePage({body = '', setup = ''} = {}) {
+function makePage({body = '', setup = '', afterInit = ''} = {}) {
     const bodyIndented = body
         .split('\n')
         .filter(line => line.length)
         .map(line => `            ${line}`)
         .join('\n');
     const setupIndented = setup
+        .split('\n')
+        .map(line => `            ${line}`)
+        .join('\n');
+    const afterInitIndented = afterInit
         .split('\n')
         .map(line => `            ${line}`)
         .join('\n');
@@ -28,6 +32,7 @@ ${bodyIndented}
             });
 ${setupIndented}
             window.form = new SmarkForm(document.querySelector('#sfroot'));
+${afterInitIndented}
 `;
 }
 
@@ -35,7 +40,10 @@ async function setupPage(page, options) {
     const rendered = await renderPug({title: 'Custom action tests', src: makePage(options)});
     await page.goto(rendered.url);
     await page.waitForFunction(() => typeof window.form !== 'undefined');
-    await page.evaluate(() => form.rendered);
+    await page.evaluate(async () => {
+        await form.rendered;
+        if (window.form2) await form2.rendered;
+    });
     return rendered.onClosed;
 }
 
@@ -153,22 +161,35 @@ test.describe('typed custom action registry and dispatch', () => {
         try {
             onClosed = await setupPage(page, {
                 body: `div(data-smark={type:"form", name:"one"})
-    button#explicit(data-smark={action:"form:acme.explicit", context:".."}) Explicit
+    input(data-smark={type:"input", name:"value"})
+    button#explicit(data-smark={action:"form:acme.explicit", context:"..", target:"one"}) Explicit
 div(data-smark={type:"form", name:"two"})
 button#wild(data-smark={action:"*:acme.all", context:"*"}) All`,
                 setup: `
                     SmarkForm.registerCustomAction('form:acme.explicit', (data, options) => {
-                        window.actionLog.push('explicit:' + options.context.getPath());
+                        window.actionLog.push({
+                            kind: 'explicit',
+                            context: options.context.getPath(),
+                            target: options.target?.getPath(),
+                            origin: options.origin.targetNode.id,
+                        });
                     });
                     SmarkForm.registerCustomAction('*:acme.all', (data, options) => {
-                        window.actionLog.push(options.context.getPath());
+                        window.actionLog.push({
+                            context: options.context.getPath(),
+                            origin: options.origin.targetNode.id,
+                        });
                     });
                 `,
             });
             await page.locator('#explicit').click();
             await page.locator('#wild').click();
             const result = await page.evaluate(() => actionLog);
-            expect(result).toEqual(['explicit:/', '/one', '/two']);
+            expect(result).toEqual([
+                {kind: 'explicit', context: '/', target: '/one', origin: 'explicit'},
+                {context: '/one', origin: 'wild'},
+                {context: '/two', origin: 'wild'},
+            ]);
         } finally {
             if (onClosed) await onClosed();
         }
@@ -193,6 +214,225 @@ button#export(data-smark={action:"export"}) Export`,
             }));
             expect(result.actionLog).toEqual([]);
             expect(result.actions).toContain('export');
+        } finally {
+            if (onClosed) await onClosed();
+        }
+    });
+
+    test('setup and handler share global/root/component scopes with independent lifetimes', async ({page}) => {
+        let onClosed;
+        try {
+            onClosed = await setupPage(page, {
+                body: `button#run(data-smark={action:"form:acme.scoped"}) Run`,
+                setup: `
+                    window.scopesByRoot = new Map();
+                    SmarkForm.registerCustomAction(
+                        'form:acme.scoped',
+                        function (_data, options) {
+                            window.actionLog.push({
+                                globalCount: this.global.count,
+                                rootCount: this.root.count,
+                                componentMarker: this.component.marker,
+                                sameScope: window.scopesByRoot.get(options.context.targetNode.id) === this,
+                                contextMatches: options.context === this.context,
+                                rootMatches: this.rootForm === this.context.root,
+                            });
+                        },
+                        async function ({root}) {
+                            await Promise.resolve();
+                            this.global.count = (this.global.count || 0) + 1;
+                            this.root.count = (this.root.count || 0) + 1;
+                            window.scopesByRoot.set(root.targetNode.id, this);
+                            return {marker: this.global.count};
+                        }
+                    );
+                `,
+                afterInit: `
+                    const second = document.querySelector('#sfroot').cloneNode(true);
+                    second.id = 'second';
+                    document.body.appendChild(second);
+                    window.form2 = new SmarkForm(second);
+                `,
+            });
+            await page.locator('#sfroot #run').click();
+            await page.locator('#second #run').click();
+            const result = await page.evaluate(() => actionLog);
+            expect(result).toEqual([
+                {
+                    globalCount: 2,
+                    rootCount: 1,
+                    componentMarker: 1,
+                    sameScope: true,
+                    contextMatches: true,
+                    rootMatches: true,
+                },
+                {
+                    globalCount: 2,
+                    rootCount: 1,
+                    componentMarker: 2,
+                    sameScope: true,
+                    contextMatches: true,
+                    rootMatches: true,
+                },
+            ]);
+        } finally {
+            if (onClosed) await onClosed();
+        }
+    });
+
+    test('setup decline removes that registration and permits wildcard fallback only for wildcard triggers', async ({page}) => {
+        let onClosed;
+        try {
+            onClosed = await setupPage(page, {
+                body: `button#wild(data-smark={action:"*:acme.decline"}) Wildcard
+button#typed(data-smark={action:"form:acme.decline"}) Typed`,
+                setup: `
+                    SmarkForm.registerCustomAction(
+                        'form:acme.decline',
+                        () => window.actionLog.push('exact-handler'),
+                        () => false
+                    );
+                    SmarkForm.registerCustomAction(
+                        '*:acme.decline',
+                        () => window.actionLog.push('generic-handler')
+                    );
+                `,
+            });
+            await page.locator('#wild').click();
+            await page.locator('#typed').click();
+            await page.waitForTimeout(20);
+            const result = await page.evaluate(() => ({actionLog, actionErrors}));
+            expect(result.actionLog).toEqual(['generic-handler']);
+            expect(result.actionErrors).toContain('UNKNOWN_ACTION');
+        } finally {
+            if (onClosed) await onClosed();
+        }
+    });
+
+    test('teardown runs after beforeRemoval while the context DOM remains connected', async ({page}) => {
+        let onClosed;
+        try {
+            onClosed = await setupPage(page, {
+                body: `ul(data-smark={type:"list", name:"items", min_items:0, of:"form"})
+    li
+        input(data-smark={type:"input", name:"value"})`,
+                setup: `
+                    SmarkForm.registerCustomAction(
+                        'form:acme.lifecycle',
+                        () => {},
+                        () => ({ready: true}),
+                        function (state) {
+                            window.actionLog.push({
+                                type: 'teardown',
+                                path: this.context.getPath(),
+                                sameState: state === this.component,
+                                connected: this.context.targetNode.isConnected,
+                            });
+                        }
+                    );
+                `,
+            });
+            const result = await page.evaluate(async () => {
+                const list = form.find('/items');
+                await list.addItem(null, {silent: true});
+                const item = list.children[0];
+                form.onAll('beforeRemoval', ev => actionLog.push({
+                    type: 'event',
+                    path: ev.context.getPath(),
+                    connected: ev.context.targetNode.isConnected,
+                }));
+                await list.removeItem(null, {target: item, silent: true});
+                return {
+                    actionLog,
+                    detached: !item.targetNode.isConnected,
+                    count: list.children.length,
+                };
+            });
+            expect(result.actionLog).toEqual([
+                {type: 'event', path: '/items/0/value', connected: true},
+                {type: 'event', path: '/items/0', connected: true},
+                {type: 'teardown', path: '/items/0', sameState: true, connected: true},
+            ]);
+            expect(result.detached).toBe(true);
+            expect(result.count).toBe(0);
+        } finally {
+            if (onClosed) await onClosed();
+        }
+    });
+
+    test('setup failures use render-error handling and settle the rendered promise', async ({page}) => {
+        let onClosed;
+        try {
+            onClosed = await setupPage(page, {
+                body: `input(data-smark={type:"input", name:"value"})`,
+                setup: `
+                    SmarkForm.registerCustomAction(
+                        'form:acme.prior',
+                        () => {},
+                        () => { window.actionLog.push('prior setup'); return {}; },
+                        () => { window.actionLog.push('prior rollback'); }
+                    );
+                    SmarkForm.registerCustomAction(
+                        'form:acme.broken',
+                        () => {},
+                        () => { throw new Error('setup exploded'); }
+                    );
+                `,
+            });
+            const result = await page.evaluate(async () => {
+                await form.rendered;
+                return {
+                    text: document.body.textContent,
+                    actionLog,
+                };
+            });
+            expect(result.text).toContain('CUSTOM_ACTION_SETUP_ERROR');
+            expect(result.actionLog).toEqual(['prior setup', 'prior rollback']);
+        } finally {
+            if (onClosed) await onClosed();
+        }
+    });
+
+    test('teardown errors do not skip other teardown callbacks or list bookkeeping', async ({page}) => {
+        let onClosed;
+        try {
+            onClosed = await setupPage(page, {
+                body: `ul(data-smark={type:"list", name:"items", min_items:0, of:"form"})
+    li`,
+                setup: `
+                    SmarkForm.registerCustomAction('form:acme.failTeardown', () => {},
+                        () => ({}),
+                        () => { window.actionLog.push('failed teardown'); throw new Error('teardown exploded'); }
+                    );
+                    SmarkForm.registerCustomAction('form:acme.keepTeardown', () => {},
+                        () => ({}),
+                        () => { window.actionLog.push('continued teardown'); }
+                    );
+                `,
+            });
+            const result = await page.evaluate(async () => {
+                const list = form.find('/items');
+                await list.addItem(null, {silent: true});
+                const item = list.children[0];
+                let error = '';
+                try {
+                    await list.removeItem(null, {target: item, silent: true});
+                } catch (caught) {
+                    error = [caught.message, ...(caught.errors || []).flatMap(error =>
+                        [error.message, ...(error.errors || []).map(nested => nested.message)]
+                    )].join(' | ');
+                }
+                return {
+                    error,
+                    actionLog,
+                    detached: !item.targetNode.isConnected,
+                    count: list.children.length,
+                };
+            });
+            expect(result.error).toContain('teardown exploded');
+            expect(result.actionLog).toEqual(['failed teardown', 'continued teardown']);
+            expect(result.detached).toBe(true);
+            expect(result.count).toBe(0);
         } finally {
             if (onClosed) await onClosed();
         }

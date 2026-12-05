@@ -8,6 +8,7 @@ import {parseJSON, replaceWrongNode, isHiddenByClosedDetails, collectPrefixedOpt
 import {normalizeCommonOptions} from "./options.js";
 import {isMixinRef, expandMixin} from "./mixin.js";
 import {nextSourceId, stampSourceIds} from "./source_ids.js";
+import {setupCustomActions, teardownCustomActions} from "./custom_actions.js";
 
 const sym_smart = Symbol("smart_component");
 const re_valid_typename_chars = /^[a-z0-9_]+$/i;
@@ -181,6 +182,14 @@ export class SmarkComponent {
                     const task of me.onRenderedTasks
                 ) await task();
                 me.onRenderedTasks = null;
+                try {
+                    await setupCustomActions(me);
+                } catch (error) {
+                    throw me.renderError(
+                        "CUSTOM_ACTION_SETUP_ERROR",
+                        `Custom-action setup failed: ${error?.message || error}`
+                    );
+                }
                 setRendered(true);
                 setTimeout(()=>me.renderedSync = true, 1);
                 await me.emit("afterRender", {
@@ -235,6 +244,7 @@ export class SmarkComponent {
                 // components in the subtree.
                 removalErrors.push(error);
             }
+            removalErrors.push(...await teardownCustomActions(component));
         };
 
         me.targetNode.remove();
@@ -650,3 +660,7 @@ export function createType(name, controller) {//{{{
     );
     componentTypes[name] = controller;
 };//}}}
+
+export function hasComponentType(name) {
+    return Object.prototype.hasOwnProperty.call(componentTypes, name);
+};
