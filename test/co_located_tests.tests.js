@@ -195,6 +195,11 @@ function isFormRoot(htmlSource) {
   return /^\s*<[\w]+[^>]*\bid="myForm[^"]*"/i.test(cleaned);
 }
 
+function makeDemoDataScript(value) {
+  const json = JSON.stringify(value).replace(/</g, '\\u003c');
+  return `<script id="demo-data" type="application/json">${json}</script>`;
+}
+
 function generateTestHTML(example) {
   const { formId, htmlSource, cssSource, jsHidden, jsSource, smarkformOptions } = example;
   let { jsHead } = example;
@@ -221,6 +226,9 @@ function generateTestHTML(example) {
   const bodyContent = isFormRoot(htmlSource)
     ? htmlSource
     : `<div id="myForm-${formId}">\n    ${htmlSource}\n  </div>`;
+  const emptyDemoData = example.hasDemoValue
+    ? `${makeDemoDataScript({})}\n`
+    : '';
   
   return `<!DOCTYPE html>
 <html lang="en">
@@ -239,6 +247,7 @@ function generateTestHTML(example) {
   </style>
 </head>
 <body>
+  ${emptyDemoData}
   ${bodyContent}
   
   <script src="/dist/SmarkForm.umd.js"></script>
@@ -255,9 +264,8 @@ function generateTestHTML(example) {
 /**
  * Generate a minimal HTML page for testing demoValue round-trip.
  *
- * The form is initialised with `{ value: <demoValue> }` as the constructor
- * option so the smoke test can verify that importing and then re-exporting
- * the demoValue produces equivalent data.
+ * The demo payload is embedded in the same `demo-data` JSON script used by
+ * sampletab previews; the test constructor parses it and initializes the form.
  *
  * Note: jsHead is intentionally replaced with a simple constructor call that
  * passes the value option.  jsHidden and jsSource are kept so that any event
@@ -266,13 +274,9 @@ function generateTestHTML(example) {
 function generateDemoValueTestHTML(example) {
   const { formId, htmlSource, cssSource, jsHidden, jsSource, demoValue, smarkformOptions } = example;
 
-  // Use a simple constructor that passes demoValue as the value option.
-  // Merge smarkformOptions (security/behaviour flags) with the value option so that
-  // examples requiring e.g. smark_mixin_allow_local_scripts:"allow" are initialised correctly.
-  // JSON.stringify(constructorOpts) re-serialises the whole object safely; demoValue
-  // is already a parsed plain object from the manifest so no pre-sanitisation is needed.
-  const constructorOpts = Object.assign({}, smarkformOptions || {}, { value: demoValue });
-  const demoJsHead = `const myForm = new SmarkForm(document.getElementById("myForm-${formId}"), ${JSON.stringify(constructorOpts)});`;
+  // Read the same copyable data script that the interactive sampletab preview uses.
+  const constructorOpts = JSON.stringify(smarkformOptions || {});
+  const demoJsHead = `const demoValue = JSON.parse(document.getElementById("demo-data").textContent);\nconst myForm = new SmarkForm(document.getElementById("myForm-${formId}"), Object.assign({}, ${constructorOpts}, {value: demoValue}));`;
 
   // Replace alert() and window.alert() with console.log() so that any
   // dialog-blocking JS in jsSource does not stall Playwright's test runner.
@@ -287,6 +291,7 @@ function generateDemoValueTestHTML(example) {
   const bodyContent = isFormRoot(htmlSource)
     ? htmlSource
     : `<div id="myForm-${formId}">\n    ${htmlSource}\n  </div>`;
+  const demoData = makeDemoDataScript(demoValue);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -305,6 +310,7 @@ function generateDemoValueTestHTML(example) {
   </style>
 </head>
 <body>
+  ${demoData}
   ${bodyContent}
 
   <script src="/dist/SmarkForm.umd.js"></script>
@@ -340,7 +346,7 @@ function helpers(id, page) {
 // Generate tests for each example
 for (const example of examples) {
   if (skipFile(example.file)) continue;
-  test(`[${example.file}] ${example.formId}`, async ({ page }) => {
+  test(`[${example.file}] ${example.formId}`, async ({ page }, testInfo) => {
 
     // --- HTML validity smoke check (static, no browser needed) -----------
     // Runs as the first assertion so markup errors surface immediately with
@@ -365,7 +371,8 @@ for (const example of examples) {
       fs.mkdirSync(tmpDir, { recursive: true });
     }
     
-    const tmpFileName = `docs_example_${example.id}.html`;
+    const tempSuffix = `${process.pid}-${testInfo.project.name}-w${testInfo.workerIndex}-r${testInfo.retry}`;
+    const tmpFileName = `docs_example_${example.id}_${tempSuffix}.html`;
     const tmpFilePath = path.join(tmpDir, tmpFileName);
     fs.writeFileSync(tmpFilePath, testHTML);
     
@@ -453,7 +460,7 @@ for (const example of examples) {
     // Run co-located custom tests if defined and not explicitly disabled
     if (example.tests && example.tests !== 'false') {
       // Create temporary test module file
-      const testModuleFileName = `docs_example_test_${example.id}.mjs`;
+      const testModuleFileName = `docs_example_test_${example.id}_${tempSuffix}.mjs`;
       const testModulePath = path.join(tmpDir, testModuleFileName);
       
       try {
@@ -500,15 +507,14 @@ for (const example of examples) {
 
 // Generate demoValue round-trip smoke tests for examples that have demoValue set.
 //
-// Each test initialises the form with demoValue passed as the SmarkForm
-// constructor's `value` option, then exports the form and asserts that the
-// exported data matches demoValue after filtering falsy values from arrays
-// (to account for export_empties:false stripping empty list slots).
+// Each test initializes the form from the embedded demo-data script, then
+// exports it and asserts that the data matches demoValue after filtering falsy
+// array values (to account for export_empties:false stripping empty list slots).
 for (const example of examples) {
   if (skipFile(example.file)) continue;
-  if (!example.demoValue) continue;
+  if (!example.hasDemoValue) continue;
 
-  test(`[${example.file}] ${example.formId} (demoValue round-trip)`, async ({ page }) => {
+  test(`[${example.file}] ${example.formId} (demoValue round-trip)`, async ({ page }, testInfo) => {
     const testHTML = generateDemoValueTestHTML(example);
 
     const tmpDir = path.join(__dirname, 'tmp');
@@ -516,7 +522,8 @@ for (const example of examples) {
       fs.mkdirSync(tmpDir, { recursive: true });
     }
 
-    const tmpFileName = `docs_example_demovalue_${example.id}.html`;
+    const tempSuffix = `${process.pid}-${testInfo.project.name}-w${testInfo.workerIndex}-r${testInfo.retry}`;
+    const tmpFileName = `docs_example_demovalue_${example.id}_${tempSuffix}.html`;
     const tmpFilePath = path.join(tmpDir, tmpFileName);
     fs.writeFileSync(tmpFilePath, testHTML);
 

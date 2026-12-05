@@ -23,6 +23,8 @@ Accepted arguments:
   * showcase_order: Optional numeric position in the generated Showcase collection. The
                      collector includes only examples with this parameter, sorts them by
                      number, and links each copy back to this page's sampletab.
+  * demoValue: Optional JSON sample data. Examples with a value get a Data tab and an
+               inline <script id="demo-data" type="application/json"> in the preview.
 
 Additional arguments
 --------------------
@@ -81,32 +83,36 @@ myForm.rendered.then(function() {
 {% if include.demoValue and include.demoValue != '-' %}
   {% if sf_opts != '' %}
     {% assign default_jsHead = 'const myForm = new SmarkForm(document.getElementById("myForm$$"), ' | append: sf_opts | append: ');' %}
-    {% capture default_jsHead_display %}const myForm = new SmarkForm(document.getElementById("myForm$$"), {{ sf_opts_base }},
-    "value": {{ include.demoValue }}
+    {% capture default_jsHead_display %}const demoValue = JSON.parse(document.getElementById("demo-data").textContent);
+const myForm = new SmarkForm(document.getElementById("myForm$$"), {{ sf_opts_base }},
+    "value": demoValue
 });
 {%- endcapture %}
-    {% capture default_jsHead_display_with_editor %}const myForm = new SmarkForm(document.getElementById("myForm$$"), {{ sf_opts_base }},
+    {% capture default_jsHead_display_with_editor %}const demoValue = JSON.parse(document.getElementById("demo-data").textContent);
+const myForm = new SmarkForm(document.getElementById("myForm$$"), {{ sf_opts_base }},
     "value": {
         // To implement the playground editor, the form of the example is
         // wrapped in a "demo" subform, so the default value should be wrapped
         // accordingly:
-        "demo": {{ include.demoValue }},
+        "demo": demoValue,
     }
 });
 {{ no_reset_editor_hack }}
 {%- endcapture %}
   {% else %}
     {% assign default_jsHead = 'const myForm = new SmarkForm(document.getElementById("myForm$$"));' %}
-    {% capture default_jsHead_display %}const myForm = new SmarkForm(document.getElementById("myForm$$"), {
-    "value": {{ include.demoValue }}
+    {% capture default_jsHead_display %}const demoValue = JSON.parse(document.getElementById("demo-data").textContent);
+const myForm = new SmarkForm(document.getElementById("myForm$$"), {
+    "value": demoValue
 });
 {%- endcapture %}
-    {% capture default_jsHead_display_with_editor %}const myForm = new SmarkForm(document.getElementById("myForm$$"), {
+    {% capture default_jsHead_display_with_editor %}const demoValue = JSON.parse(document.getElementById("demo-data").textContent);
+const myForm = new SmarkForm(document.getElementById("myForm$$"), {
     "value": {
         // To implement the playground editor, the form of the example is
         // wrapped in a "demo" subform, so the default value should be wrapped
         // accordingly:
-        "demo": {{ include.demoValue }},
+        "demo": demoValue,
     }
 });
 {{ no_reset_editor_hack }}
@@ -186,6 +192,23 @@ myForm.rendered.then(function() {
 
 {% assign preview_source = partial_htmlSource %}
 
+{% if demoValue != '-' %}
+  {% assign demo_data_json = demoValue | strip | replace: "<", "\u003c" | replace: ">", "\u003e" | replace: "&", "\u0026" %}
+  {% capture demoDataScript -%}
+<script id="demo-data" type="application/json">
+{{ demo_data_json }}
+</script>
+{%- endcapture %}
+  {% capture rendered_demoDataSource -%}
+```html
+{{ demoDataScript | strip }}
+```
+{%- endcapture %}
+{% else %}
+  {% assign demoDataScript = '-' %}
+  {% assign rendered_demoDataSource = '' %}
+{% endif %}
+
 {% comment %} ### ##################### ### {% endcomment %}
 {% comment %} ### Capture rendered HTML ### {% endcomment %}
 {% comment %} ### ##################### ### {% endcomment %}
@@ -264,6 +287,10 @@ endif %}{% if jsHidden != '-'
         {% if current_tab == "js" %}{% assign active_class = "tab-label-active" %}{% else %}{% assign active_class = "" %}{% endif %}
           <a id="example{{ formId }}:js" href="#example{{ formId }}:js" class="tab-label {{active_class}}" data-tab="js" title="JS Source">⚙️  JS</a>
     {% endif %}
+    {% if demoValue != '-' %}
+        {% if current_tab == "data" %}{% assign active_class = "tab-label-active" %}{% else %}{% assign active_class = "" %}{% endif %}
+        <a id="example{{ formId }}:data" href="#example{{ formId }}:data" class="tab-label {{active_class}}" data-tab="data" title="Sample Data">📦 Data</a>
+    {% endif %}
     {% if current_tab == "preview" %}{% assign active_class = "tab-label-active" %}{% else %}{% assign active_class = "" %}{% endif %}
     <a id="example{{ formId }}:preview" href="#example{{ formId }}:preview" class="tab-label {{active_class}}" data-tab="preview" title="Live Preview">👁️ Preview</a>
     {% if notes != '-' %}
@@ -307,6 +334,12 @@ endif %}{% if jsHidden != '-'
           {{ rendered_jsSource | replace: "$$", "" | markdownify }}
       </div>
   {% endif %}
+  {% if demoValue != '-' %}
+      {% if current_tab == "data" %}{% assign active_class = "tab-active" %}{% else %}{% assign active_class = "" %}{% endif %}
+      <div class="tab-content tab-code tab-content-data {{active_class}}">
+          {{ rendered_demoDataSource | markdownify }}
+      </div>
+  {% endif %}
   {% if current_tab == "preview" %}{% assign active_class = "tab-active" %}{% else %}{% assign active_class = "" %}{% endif %}
   <div class="tab-content tab-content-preview {{active_class}}">
     <div class="smarkform_example" style="overflow: auto">
@@ -332,6 +365,7 @@ endif %}{% if jsHidden != '-'
     "jsHeadDisplayWithEditor": {{ jsHead_display_with_editor | jsonify | replace: "  ", "\u0020\u0020" | replace: "<", "\u003c" }},
     "jsHidden": {{ jsHidden | jsonify | replace: "  ", "\u0020\u0020" | replace: "<", "\u003c" }},
     "jsSource": {{ jsSource | jsonify | replace: "  ", "\u0020\u0020" | replace: "<", "\u003c" }},
+    "demoDataScript": {{ demoDataScript | jsonify | replace: "<", "\u003c" }},
     "demoValue": {{ demoValue | jsonify }},
     "showEditor": {{ showEditor | jsonify }},
     "editorToggleDisabled": {{ editorToggleDisabled | jsonify }},

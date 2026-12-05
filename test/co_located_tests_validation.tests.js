@@ -47,6 +47,13 @@ test.describe('Co-located Tests Infrastructure', () => {
     expect(showcaseToc).toContain('href="#the-examples"');
     expect(showcaseToc).not.toContain('href="#edit-a-profile-and-its-skill-list"');
     expect(sampletabsTemplate).toContain('include.title | escape');
+    expect(sampletabsTemplate).toContain('id="demo-data" type="application/json"');
+    expect(sampletabsTemplate).toContain('JSON.parse(document.getElementById("demo-data").textContent)');
+    expect(sampletabsTemplate.indexOf('data-tab="data"'))
+        .toBeLessThan(sampletabsTemplate.indexOf('data-tab="preview"'));
+    expect(sampletabsTemplate).toContain('data-tab="data"');
+    expect(sampletabsTemplate).toContain('id="demo-data" type="application/json"');
+    expect(sampletabsTemplate).toContain('JSON.parse(document.getElementById("demo-data").textContent)');
     const entries = [...showcase.matchAll(
       /<!-- showcase_order=([\d.]+) source=([^\s]+)#example-([^\s]+) heading_level=(\d+) source_heading_level=(\d+) title_param=([01]) heading=("(?:[^"\\]|\\.)*") -->\n(#{1,6}) ([^\n]*)/g
     )];
@@ -79,6 +86,7 @@ test.describe('Co-located Tests Infrastructure', () => {
     for (const example of manifest) {
       expect(example).toHaveProperty('tests');
       expect(typeof example.tests).toBe('string');
+      expect(typeof example.hasDemoValue).toBe('boolean');
     }
   });
   

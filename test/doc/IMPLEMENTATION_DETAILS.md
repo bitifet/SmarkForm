@@ -50,8 +50,11 @@ Key steps:
   - `formId` used verbatim (not resolved from captures)
   - `tests=false` respected as a literal string
   - Other parameters may reference captures
-- **Docs-only parameters** (filtered out, not passed to tests):
-  - `demoValue`: seeds the `demo` subform's default value in Jekyll via `data-smark` injection. Irrelevant to the test form, which always starts empty. The collector explicitly skips it via the `DOCS_ONLY_PARAMS` set in `collect-docs-examples.js`.
+- **Demo data:** `demoValue` is parsed into the manifest together with a
+  `hasDemoValue` flag so explicit JSON `null` differs from an omitted property.
+  The sampletab template shows it as a copyable Data-tab script and the preview
+  injects that same `demo-data` script before the example root. Regular smoke
+  tests provide an empty script; demoValue round-trip tests embed the real value.
 - Transformations:
   - `█` → spaces
   - `$$` → `-${formId}` (done consistently across HTML/CSS/JS and tests)
@@ -136,4 +139,3 @@ References:
 - Examples: test/doc/_test_examples.md
 - Collector: scripts/collect-docs-examples.js
 - Runner: test/co_located_tests.tests.js
-

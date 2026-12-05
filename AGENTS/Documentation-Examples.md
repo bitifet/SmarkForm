@@ -104,7 +104,7 @@ is still subject to the browser and CDN response headers.
 | `formId` | (required) | Unique ID suffix for this example. Used to generate `myForm-<formId>` element ID. |
 | `htmlSource` | `'-'` | HTML source string. Pass an undefined variable to show a "Missing Example" placeholder (used to plan future examples). |
 | `cssSource` | `'-'` | CSS source string |
-| `jsHead` | (generated) | JS initialization code. Defaults to the simple constructor or a `demoValue` constructor. |
+| `jsHead` | (generated) | JS initialization code. The displayed demoValue variant parses the copyable `demo-data` script before constructing the form. |
 | `notes` | `'-'` | Markdown/HTML notes shown below the example |
 | `title` | omitted | Short description of what the example's form does. Prepended to its Notes tab and used as the heading in the generated Showcase collection. |
 | `showEditor` | `false` | Initial preview-only JSON editor state. “Show playground editor” starts checked for `true` and unchecked when omitted; explicit `false` disables it. Edit mode's separate “Include playground editor” checkbox always starts unchecked and is also disabled by explicit `false`. |
@@ -178,27 +178,41 @@ Call sites use `minHeight=NN` (e.g. `minHeight=45`); doctabs keep their own `hei
 
 When `demoValue` is provided:
 
-1. **Executed JS** (hidden from user): The simple constructor is used — value is **not** embedded in HTML:
+1. **Data tab and preview source:** A `📦 Data` tab appears immediately before
+   Preview. It shows the complete, copyable script element:
    ```html
-   <div data-smark='{"name":"demo"}'>
+   <script id="demo-data" type="application/json">
+   <demoValue JSON>
+   </script>
    ```
+   The preview injects the same script before the example's `myForm$$` root.
+   In Edit mode, the generated script is included at the start of the HTML
+   editor source, outside the SmarkForm root. Treat `demo-data` as a reserved
+   ID; don't author another element with that ID in the example.
 
-2. **Displayed JS** (shown in JS tab): The constructor shows the value for documentation clarity:
+2. **Displayed JS:** Read the payload from that script instead of copying a large
+   JSON object into the JS tab:
    ```javascript
+   const demoValue = JSON.parse(document.getElementById("demo-data").textContent);
    const myForm = new SmarkForm(document.getElementById("myForm-example"), {
-       value: <demoValue>
+       value: demoValue
    });
    ```
-   When **Include playground editor** is checked in Edit mode, it is wrapped in the `demo` key:
+   When the playground editor is included, the generated JS wraps the value in
+   the `demo` key because the example markup is nested in a `demo` subform:
    ```javascript
-   const myForm = new SmarkForm(document.getElementById("myForm-example"), {
-       value: {"demo": <demoValue>}
-   });
+   value: {demo: demoValue}
    ```
 
-3. **Reset behavior**: The Reset button has no `context` — it resets the **root** form. The root was initialized with `value: {"demo": demoValue}`, so `root.defaultValue = {"demo": demoValue, "editor": ""}`. Reset restores the demo values and clears the editor textarea. Note: `set_default` propagation does NOT flow to children, so `demo.defaultValue` itself stays `{}`; only the root knows the correct default.
+3. **Reset behavior:** The Reset button has no `context` — it resets the **root**
+   form. With the playground editor included, the root default contains
+   `{demo: demoValue}`; Reset restores the sample values and clears the editor
+   textarea. `set_default` does not propagate to child forms.
 
-4. **Test isolation**: The regular co-located smoke test starts with an **empty form** — it uses `jsHead` (the raw include arg), never `demoValue`. A separate `demoValue round-trip` test (auto-generated) does initialise with `demoValue` and verifies the export matches.
+4. **Test isolation:** The regular co-located smoke test starts empty. If an
+   example's custom `jsHead` reads `demo-data`, the harness provides an empty
+   `{}` script. The auto-generated `demoValue round-trip` test provides the real
+   payload in that script and verifies the export matches it.
 
 ### Example
 
@@ -410,7 +424,11 @@ provide a custom `jsHead`, you must incorporate the security options into it man
 
 ### demoValue in the manifest
 
-The manifest now includes a `demoValue` field (string, or `null`) for each example. The collector processes captures and includes in **document order**, so each include sees only the captures defined before it in the file. This correctly handles files like `showcase.md` where the capture variable is redefined multiple times.
+The manifest includes the parsed `demoValue` and a `hasDemoValue` flag. The flag
+distinguishes an omitted parameter from a provided JSON `null`. The collector
+processes captures and includes in **document order**, so each include sees only
+the captures defined before it in the file. This correctly handles files like
+`showcase.md` where the capture variable is redefined multiple times.
 
 When writing a `demoValue`, use canonical data formats:
 - **Time fields**: `"HH:MM:SS"` (e.g. `"14:30:00"`) — SmarkForm normalises shorter strings to include seconds on export.
@@ -420,11 +438,16 @@ When writing a `demoValue`, use canonical data formats:
 
 For every example with a `demoValue`, the test runner automatically generates a `(demoValue round-trip)` test that:
 
-1. Creates a test page initialising the form with `{ value: <demoValue> }` as the SmarkForm constructor option.
+1. Embeds the payload in `<script id="demo-data" type="application/json">` and initializes the form by parsing that script.
 2. Waits for `myForm.rendered` then re-imports demoValue to ensure nested sub-forms receive the value.
 3. Exports and compares using `deepFilterFalsy()` which filters falsy items out of arrays (to handle `export_empties:false`).
 
 Existing co-located tests are unaffected — they still start with an empty form.
+
+Sampletabs also show that complete script element in a **Data** tab immediately
+before Preview. The preview inserts the same script before the example's
+`myForm$$` root, so custom JS can read it with
+`JSON.parse(document.getElementById("demo-data").textContent)`.
 
 ## Adding Realistic Demo Data
 

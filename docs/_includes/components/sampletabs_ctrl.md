@@ -822,17 +822,25 @@ document.addEventListener('DOMContentLoaded', function() {
         applyHashTab(true);
         var previewSrcs = function() {
             var useEditor = editMode ? includeEditor : showEditor;
-            /* When editor is hidden, demoValue is passed directly as value: {...}.
-               When editor is shown, demoValue is wrapped as value: {"demo": {...}} because
-               the HTML wraps the form in a "demo" subform. This keeps the JS tab accurate
-               while editing the source and including the playground editor. */
+            /* The copyable demo-data script is prepended to the example source in
+               either preview mode. When the editor is included, the root form is
+               nested under "demo", so the displayed JS head wraps the parsed data
+               value under that key. */
             var jsHeadSrc = useEditor
                 ? (data.jsHeadDisplayWithEditor || data.jsHead)
                 : (data.jsHeadDisplay || data.jsHead);
+            /* Do not run demoDataScript through `r()`: `$$` is valid user
+               JSON text and must not be mistaken for an example ID placeholder. */
+            var demoDataScript = (
+                data.demoDataScript && data.demoDataScript !== '-'
+                ? data.demoDataScript
+                : ''
+            );
+            var htmlSource = [demoDataScript, r(data.htmlSource)].filter(Boolean).join('\n');
             return {
                 html: useEditor
-                    ? smarkformBuildEditorHtml(r(data.htmlSource), !!(data.demoValue && data.demoValue !== '-'))
-                    : r(data.htmlSource),
+                    ? smarkformBuildEditorHtml(htmlSource, !!(data.demoValue && data.demoValue !== '-'))
+                    : htmlSource,
                 css:  [r(data.css), r(data.cssHidden)].filter(Boolean).join('\n'),
                 js:   [r(jsHeadSrc), r(data.jsHidden), r(data.jsSource)].filter(Boolean).join('\n'),
                 hasEditor: useEditor
@@ -1462,6 +1470,10 @@ body.smarkform-has-maximized-sampletab {
   .tab-content-js::before {
     content: "⚙️ JS";
   }
+
+  .tab-content-data::before {
+    content: "📦 Data";
+  }
   
   .tab-content-preview::before {
     content: "👁️ Preview";
@@ -1492,8 +1504,9 @@ body.smarkform-has-maximized-sampletab {
   .tab-content-html { order: 10; }
   .tab-content-css { order: 20; }
   .tab-content-js { order: 30; }
-  .tab-content-preview { order: 40; }
-  .tab-content-notes { order: 50; }
+  .tab-content-data { order: 40; }
+  .tab-content-preview { order: 50; }
+  .tab-content-notes { order: 60; }
   /* Active tab always comes first */
   .tab-content.tab-active {
     order: 0 !important;

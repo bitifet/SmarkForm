@@ -22,18 +22,56 @@ function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content<
         compactLight: logoSvg(111, 100),
         compactDark: logoSvg(111, 100),
     };
+    const hasDemoData = options.demoValue !== undefined;
+    const demoDataScript = options.demoDataScript || (
+        hasDemoData
+            ? `<script id="demo-data" type="application/json">${JSON.stringify(options.demoValue)}</script>`
+            : '-'
+    );
+    const escapedDemoDataScript = demoDataScript.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const dataTab = hasDemoData
+        ? '<a class="tab-label" href="#example-max:data" data-tab="data">📦 Data</a>'
+        : '';
+    const dataContent = hasDemoData
+        ? `<div class="tab-content tab-content-data tab-code"><pre><code>${escapedDemoDataScript}</code></pre></div>`
+        : '';
+    const labels = hasDemoData
+        ? `<a class="tab-label" href="#example-max:html" data-tab="html">HTML</a>
+           ${dataTab}
+           <a class="tab-label tab-active" href="#example-max:preview" data-tab="preview">Preview</a>`
+        : `<a class="tab-label tab-label-active" href="#example-max:preview" data-tab="preview">Preview</a>
+           <a class="tab-label" href="#example-max:html" data-tab="html">HTML</a>`;
+    const contents = hasDemoData
+        ? `<div class="tab-content tab-content-html tab-code"><pre>Example source</pre></div>
+           ${dataContent}
+           <div class="tab-content tab-content-preview tab-active">
+             <div class="smarkform_example" style="overflow:auto">
+               <div class="smarkform-preview-spinner"></div>
+               <iframe class="smarkform-preview-frame" style="width:100%;border:none;display:none"></iframe>
+               <div class="smarkform-resize-handle"></div>
+             </div>
+           </div>`
+        : `<div class="tab-content tab-content-preview tab-active">
+             <div class="smarkform_example" style="overflow:auto">
+               <div class="smarkform-preview-spinner"></div>
+               <iframe class="smarkform-preview-frame" style="width:100%;border:none;display:none"></iframe>
+               <div class="smarkform-resize-handle"></div>
+             </div>
+           </div>
+           <div class="tab-content tab-content-html tab-code"><pre>Example source</pre></div>`;
     const data = {
         html: exampleHtml,
         htmlSource: exampleHtml,
         css: '-',
         cssHidden: '-',
-        jsHead: '-',
-        jsHeadDisplay: '-',
-        jsHeadDisplayWithEditor: '-',
+        jsHead: options.jsHead || '-',
+        jsHeadDisplay: options.jsHeadDisplay || options.jsHead || '-',
+        jsHeadDisplayWithEditor: options.jsHeadDisplayWithEditor || options.jsHead || options.jsHeadDisplay || '-',
         jsHidden: '-',
         jsSource: '-',
-        demoValue: '-',
-        showEditor: true,
+        demoValue: hasDemoData ? options.demoValue : '-',
+        demoDataScript,
+        showEditor: options.showEditor !== false,
         editorToggleDisabled: false,
         minHeight: 0,
         smarkformUrl: 'data:text/javascript,',
@@ -47,8 +85,7 @@ function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content<
       <a class="link-anchor" href="#example-max">Link</a>
       <div class="tab-labels">
         <div class="smarkform-tab-label-group">
-          <a class="tab-label tab-label-active" href="#example-max:preview" data-tab="preview">Preview</a>
-          <a class="tab-label" href="#example-max:html" data-tab="html">HTML</a>
+          ${labels}
           <a class="tab-label tab-label-right" href="#example-max:notes" data-tab="notes">Notes</a>
         </div>
         <div class="smarkform-maximized-brand"><img alt="SmarkForm"
@@ -63,16 +100,9 @@ function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content<
         <button type="button" class="smarkform-maximize-btn" title="Maximize" aria-label="Maximize" aria-pressed="false">🗖 </button>
         <a class="smarkform-playground-help" href="#help">❓</a>
       </div>
-      <div class="tab-content tab-content-preview tab-active">
-        <div class="smarkform_example" style="overflow:auto">
-          <div class="smarkform-preview-spinner"></div>
-          <iframe class="smarkform-preview-frame" style="width:100%;border:none;display:none"></iframe>
-          <div class="smarkform-resize-handle"></div>
-        </div>
-      </div>
-      <div class="tab-content tab-content-html tab-code"><pre>Example source</pre></div>
+      ${contents}
       <div class="tab-content tab-content-notes"><p>Notes text should remain readable in a wide preview. This paragraph represents a longer note with enough content to show the intended line-length limit.</p></div>
-      <script type="application/json" class="smarkform-src-data">${JSON.stringify(data)}</script>
+      <script type="application/json" class="smarkform-src-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
     </div>
   </main>
   ${options.initialHash ? `<script>history.replaceState(history.state, '', ${JSON.stringify(options.initialHash)});</script>` : ''}
@@ -128,6 +158,7 @@ test('sampletab hash links select tabs with or without the _fs fullscreen suffix
     const container = page.locator('#example-max');
     const maximizeButton = container.locator('.smarkform-maximize-btn');
     const tab = name => container.locator(`.tab-label[data-tab="${name}"]`);
+    await expect(tab('data')).toHaveCount(0);
 
     await page.evaluate(() => { location.hash = '#example-max:html_fs'; });
     await expect(container).toHaveClass(/smarkform-maximized/);
@@ -158,6 +189,58 @@ test('sampletab hash links select tabs with or without the _fs fullscreen suffix
     await expect(tab('preview')).toHaveClass(/tab-label-active/);
     await page.evaluate(() => { location.hash = '#example-max'; });
     await expect(container).not.toHaveClass(/smarkform-maximized/);
+});
+
+test('demoValue adds a copyable Data tab and embeds the JSON script in preview and editor modes', async ({ page }) => {
+    const demoValue = {catalog: {products: [{name: 'Canvas $$ Bag'}]}};
+    const json = JSON.stringify(demoValue);
+    const demoDataScript = `<script id="demo-data" type="application/json">${json}</script>`;
+    const readData = 'window.previewDemoValue = JSON.parse(document.getElementById("demo-data").textContent);';
+    await page.setContent(sampletabsFixture(
+        '<div id="myForm$$"><p>Payload-driven preview</p></div>',
+        {
+            demoValue,
+            demoDataScript,
+            jsHeadDisplay: readData,
+            jsHeadDisplayWithEditor: readData,
+        }
+    ).html);
+
+    const container = page.locator('#example-max');
+    const dataTab = container.locator('.tab-label[data-tab="data"]');
+    const previewTab = container.locator('.tab-label[data-tab="preview"]');
+    const tabOrder = await container.locator('.tab-label').evaluateAll(tabs =>
+        tabs.map(tab => tab.dataset.tab)
+    );
+    expect(tabOrder.indexOf('data')).toBe(tabOrder.indexOf('preview') - 1);
+
+    await page.evaluate(() => { location.hash = '#example-max:data'; });
+    await expect(dataTab).toHaveClass(/tab-label-active/);
+    const dataPanel = container.locator('.tab-content-data');
+    await expect(dataPanel).toBeVisible();
+    await expect(dataPanel.locator('pre')).toContainText(demoDataScript);
+
+    const frame = page.frameLocator('.smarkform-preview-frame');
+    await previewTab.click();
+    await expect.poll(() => frame.locator('body').evaluate(body =>
+        body.ownerDocument.defaultView.previewDemoValue
+    )).toEqual(demoValue);
+    await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', json);
+    await expect(frame.locator('.smarkform-editor-demo')).toBeVisible();
+
+    await container.locator('.smarkform-show-editor-toggle').uncheck();
+    await expect.poll(() => frame.locator('body').evaluate(body =>
+        body.ownerDocument.defaultView.previewDemoValue
+    )).toEqual(demoValue);
+    await expect(frame.locator('.smarkform-editor-stack')).toHaveCount(0);
+
+    await container.locator('.smarkform-edit-toggle').check();
+    await container.locator('.smarkform-include-editor-toggle').check();
+    await expect.poll(() => frame.locator('body').evaluate(body =>
+        body.ownerDocument.defaultView.previewDemoValue
+    )).toEqual(demoValue);
+    await expect(frame.locator('.smarkform-editor-demo')).toBeVisible();
+    await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', json);
 });
 
 test('direct fullscreen hash restores scroll to the example when leaving fullscreen', async ({ page }) => {

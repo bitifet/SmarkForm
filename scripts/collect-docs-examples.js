@@ -496,6 +496,7 @@ function extractExamples(filePath) {
       jsSource: jsSource || '',
       tests: tests,
       demoValue: demoValue,
+      hasDemoValue: demoValueSource !== undefined && demoValueSource !== '-',
       smarkformOptions: smarkformOptions,
       expectedConsoleErrors: expectedConsoleErrors,
       expectedPageErrors: expectedPageErrors,

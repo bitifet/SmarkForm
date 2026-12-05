@@ -176,20 +176,25 @@ When neither a matching origin key nor `"*"` is present the option defaults to
 The `smarkformOptions` parameter also updates the `default_jsHead` that the docs template generates for
 the iframe preview, so the interactive preview in the documentation also works correctly.
 
-### Docs-only parameters (filtered out by the collector)
+### `demoValue` data provisioning
 
-Some include parameters exist solely to configure the Jekyll documentation rendering and are explicitly excluded from the test manifest in previous versions. **As of the current implementation, `demoValue` is now collected and used by the smoke tests** — see the demoValue round-trip section below.
-
-No parameters are currently filtered-out entirely. The `demoValue` parameter is collected but handled separately from the main test flow so that existing co-located tests are unaffected (they still start with an empty form).
+No sampletab parameters are currently filtered out. The manifest stores the
+parsed `demoValue` plus a `hasDemoValue` flag, which distinguishes an omitted
+parameter from a supplied JSON `null`. Sampletabs show supplied data in a
+copyable Data tab and embed it in `<script id="demo-data"
+type="application/json">` in the preview. The regular co-located test receives
+an empty `{}` script so custom `jsHead` code can parse it without preloading the
+sample data.
 
 ### demoValue round-trip smoke test
 
 For every example that declares a `demoValue`, the test runner automatically generates an additional **demoValue round-trip** test alongside the regular smoke test. This test:
 
-1. Generates a dedicated HTML page that initialises the form with `{ value: <demoValue> }` as the SmarkForm constructor option.
-2. Waits for `myForm.rendered` to resolve (root-level render complete) and then explicitly calls `myForm.import(demoValue)` to handle the asynchronous rendering of deeply nested sub-forms.
-3. Exports the fully populated form.
-4. Compares the export against the original `demoValue` using `deepFilterFalsy()` — a recursive helper that filters falsy values out of arrays so that `{foo:[null,23,null]}` is treated as equal to `{foo:[23]}`. This accounts for lists that use `export_empties:false` stripping empty items.
+1. Generates a dedicated HTML page with the actual payload in the `demo-data` JSON script.
+2. Initializes the form by parsing that script into the constructor's `value` option.
+3. Waits for `myForm.rendered` to resolve so nested subforms finish rendering.
+4. Exports the fully populated form.
+5. Compares the export against the original `demoValue` using `normalizeForLooseComparison()` — a recursive helper that filters falsy values out of arrays so that `{foo:[null,23,null]}` is treated as equal to `{foo:[23]}`. This accounts for lists that use `export_empties:false` stripping empty items.
 
 **Important**: demoValues must use the canonical formats that SmarkForm normalises to on export:
 - **Time fields**: use `"HH:MM:SS"` (e.g. `"10:00:00"`), not `"HH:MM"` (`"10:00"`).
@@ -295,6 +300,5 @@ npm run test test/co_located_tests.tests.js
 - Disable custom test but keep smoke checks: set `tests=false`
 - Intentional errors: set `expectedConsoleErrors` / `expectedPageErrors`
 - All examples must declare `tests` (either custom or `false`)
-
 
 

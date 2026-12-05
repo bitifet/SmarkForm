@@ -1249,46 +1249,56 @@ inventory service, or order/payment system.
 
 {% raw %}<!-- examples_catalog_jsHead {{{ -->{% endraw %}
 {% capture examples_catalog_jsHead -%}
-SmarkForm.registerCustomAction(
-    "form:catalog.toggleDialog",
-    function (_data, options) {
-        const {dialog} = this.component;
-        if (!dialog) return;
-        if (dialog.open) {
+function toggleProductDialog(_data, options) {
+    const {dialog} = this.component;
+    if (!dialog) return;
+    if (dialog.open) {
+        dialog.close();
+        return;
+    }
+    this.component.returnFocus = options.origin.targetNode;
+    dialog.showModal();
+}
+
+function setupProductDialog({context}) {
+    const dialog = context.targetNode.querySelector(".product-dialog");
+    if (!dialog) return false;
+    const state = {dialog, returnFocus: null};
+    state.onClose = function restoreProductFocus() {
+        const trigger = state.returnFocus;
+        state.returnFocus = null;
+        if (trigger?.isConnected) trigger.focus();
+    };
+    state.onDialogClick = function handleProductDialogClick(event) {
+        if (event.target.closest?.("[data-close-product-dialog]")) {
             dialog.close();
             return;
         }
-        this.component.returnFocus = options.origin.targetNode;
-        dialog.showModal();
-    },
-    function ({context}) {
-        const dialog = context.targetNode.querySelector(".product-dialog");
-        if (!dialog) return false;
-        const state = {dialog, returnFocus: null};
-        state.onClose = () => {
-            const trigger = state.returnFocus;
-            state.returnFocus = null;
-            if (trigger?.isConnected) trigger.focus();
-        };
-        state.onDialogClick = event => {
-            if (event.target.closest?.("[data-close-product-dialog]")) {
-                dialog.close();
-                return;
-            }
-            if (event.target === dialog) dialog.close();
-        };
-        dialog.addEventListener("close", state.onClose);
-        dialog.addEventListener("click", state.onDialogClick);
-        return state;
-    },
-    function (state) {
-        if (state.dialog.open) state.dialog.close();
-        state.dialog.removeEventListener("close", state.onClose);
-        state.dialog.removeEventListener("click", state.onDialogClick);
-    }
+        if (event.target === dialog) dialog.close();
+    };
+    dialog.addEventListener("close", state.onClose);
+    dialog.addEventListener("click", state.onDialogClick);
+    return state;
+}
+
+function teardownProductDialog(state) {
+    if (state.dialog.open) state.dialog.close();
+    state.dialog.removeEventListener("close", state.onClose);
+    state.dialog.removeEventListener("click", state.onDialogClick);
+}
+
+SmarkForm.registerCustomAction(
+    "form:catalog.toggleDialog",
+    toggleProductDialog,
+    setupProductDialog,
+    teardownProductDialog
 );
 
-const myForm = new SmarkForm(document.getElementById("myForm$$"));
+const demoValue = JSON.parse(document.getElementById("demo-data").textContent);
+const playgroundWrapsExample = !!document.querySelector(".smarkform-editor-demo");
+const myForm = new SmarkForm(document.getElementById("myForm$$"), {
+    value: playgroundWrapsExample ? {demo: demoValue} : demoValue,
+});
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- examples_catalog_js {{{ -->{% endraw %}
@@ -1305,6 +1315,9 @@ update the product count, name, price, description, or stock, or use the red
 drop an image directly onto the photo, or paste one. The dialog's **Done**, close
 button, backdrop, and <kbd>Escape</kbd> all close it and return focus to that
 product's pencil button.
+
+The sample catalog payload is in the **Data** tab; the JavaScript reads it from
+the preview's `demo-data` script element.
 
 This front-end catalog editor exports structured product data; it does not
 implement checkout, inventory services, or payments.
