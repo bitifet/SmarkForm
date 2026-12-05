@@ -116,6 +116,22 @@ test.describe('typed custom action registry and dispatch', () => {
         }
     });
 
+    test('malformed qualified actions fail even with explicit wildcard context', async ({page}) => {
+        let onClosed;
+        try {
+            onClosed = await setupPage(page, {
+                body: `div(data-smark={type:"form", name:"one"})
+    button#malformed(data-smark={action:"form:acme:malformed", context:"*"}) Malformed`,
+            });
+            await page.locator('#malformed').click();
+            await page.waitForTimeout(20);
+            const result = await page.evaluate(() => actionErrors);
+            expect(result).toContain('UNKNOWN_ACTION');
+        } finally {
+            if (onClosed) await onClosed();
+        }
+    });
+
     test('wildcard dispatch prefers exact type at the nearest candidate, then nearest generic over distant exact', async ({page}) => {
         let onClosed;
         try {

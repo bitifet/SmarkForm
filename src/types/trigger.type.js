@@ -160,16 +160,14 @@ export class trigger extends SmarkComponent {
         // lookup below remains byte-for-byte unchanged for unqualified names.
         if (action.includes(':')) {
             const parsed = parseCustomActionName(action);
-            if (!parsed) return customActionOptions(
-                me,
+            if (!parsed) return {
                 action,
-                '',
-                '',
-                contextPath,
-                targetPath,
-                otherOptions,
-                parents,
-            );
+                origin: me,
+                ...otherOptions,
+                context: null,
+                target: null,
+                _customActionUnresolved: true,
+            };
             return customActionOptions(
                 me,
                 action,
