@@ -51,6 +51,18 @@ is an internal consistency error that should not occur in normal usage.
 
 ---
 
+### `CUSTOM_ACTION_SETUP_ERROR`
+
+A custom-action `setup` callback threw, rejected, or returned a value other than
+an object, `false`, or `undefined` while a component was rendering. Any earlier
+custom-action scopes initialized for that component are torn down before the
+render error is handled.
+
+**Fix:** Check the setup callback and return a state object, `false` to decline
+that registration for the component, or `undefined` for an empty state.
+
+---
+
 ### `INVALID_OPTIONS_OBJECT`
 
 The `data-smark` attribute value is neither a valid JSON object nor a plain
