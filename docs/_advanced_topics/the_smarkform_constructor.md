@@ -132,26 +132,59 @@ const myForm = new SmarkForm(element);
 
 Masks can also be registered declaratively via `<script type="smark-mask">` elements. See [Field Masking]({{ "guides/field_masking" | relative_url }}) for the full reference.
 
-### `SmarkForm.registerCustomAction(name, handler)`
+### `SmarkForm.registerCustomAction(name, handler, setup?, teardown?)`
 
-Registers a custom action globally so triggers in subsequently constructed
-forms can invoke it. The former `customActions` constructor option was removed;
-`SmarkForm.registerCustomAction()` is the supported registration API.
+Registers a type-qualified custom action before constructing forms that use it.
+The action name uses `<component-type>:<namespace.action>`; `*` registers a
+generic action. Duplicate names and unqualified names are rejected. The former
+`customActions` constructor option is not supported.
 
 ```javascript
-SmarkForm.registerCustomAction("sendEmail", async function(data, options) {
-    const formData = await this.export();
-    await fetch("/api/send", { method: "POST", body: JSON.stringify(formData) });
-});
+SmarkForm.registerCustomAction(
+    "form:catalog.toggleDialog",
+    function (_data, options) {
+        const dialog = this.component.dialog;
+        if (!dialog) return;
+        this.component.returnFocus = options.origin.targetNode;
+        dialog.showModal();
+    },
+    function ({context}) {
+        const dialog = context.targetNode.querySelector("dialog");
+        if (!dialog) return false; // This form does not own a dialog.
+        return {dialog, returnFocus: null};
+    },
+    function (state) {
+        if (state.dialog.open) state.dialog.close();
+    }
+);
 
-const form = new SmarkForm(element);
-// <button data-smark='{"action":"sendEmail"}'> now works
+const myForm = new SmarkForm(document.getElementById("myForm"));
 ```
 
-SmarkForm binds the handler's `this` to the root form instance. Registered
-custom-action handlers are not automatically wrapped in the built-in
-`BeforeAction_*` / `AfterAction_*` lifecycle; add any required validation or
-event behavior explicitly.
+Use the same qualified name on a trigger:
+
+```html
+<button data-smark-action="form:catalog.toggleDialog">Edit</button>
+```
+
+`setup` runs once per eligible component after that component and its children
+are ready. It receives `{action, context, root}` and may be asynchronous. Its
+`this` scope contains mutable `global`, `root`, and `component` state objects,
+plus the `context` and `rootForm` component references. Returning an object
+shallow-merges it into `this.component`; returning `false` declines that
+registration for the component.
+
+The handler keeps the `(data, options)` signature and uses the same `this` scope
+as setup. Use `options.context`, `options.origin`, and `options.target` to inspect
+the resolved components. `teardown(state)` receives `this.component` and uses
+the same scope. It runs after `beforeRemoval` while the component DOM is still
+connected; nested components are cleaned up before their parents. Use teardown
+to remove listeners, close dialogs, and release other per-component resources.
+
+Custom handlers are not automatically wrapped in the built-in
+`BeforeAction_*` / `AfterAction_*` lifecycle. See [Trigger contexts and custom
+actions]({{ "/component_reference/trigger" | relative_url }}#typed-custom-actions)
+for context resolution and wildcard precedence.
 
 ---
 

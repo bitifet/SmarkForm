@@ -67,6 +67,39 @@ The action to invoke, such as `"clear"`, `"export"`, or `"removeItem"`.
 Action identifiers retain their documented spelling (`addItem`, not
 `add_item`); they are values, not option names.
 
+### Typed custom actions
+
+A colon in an `action` value selects the custom-action registry. Custom actions
+must use `<type>:<namespace.action>`, where `<type>` is a registered SmarkForm
+component type or `*`. For example:
+
+```html
+<button data-smark-action="form:catalog.toggleDialog">Edit</button>
+```
+
+Register the same qualified name with
+`SmarkForm.registerCustomAction(name, handler, setup?, teardown?)` before
+constructing the form. Unqualified custom names are invalid, and duplicate
+registrations are rejected. Built-in actions remain unqualified and keep their
+existing lookup behavior; registering `form:catalog.export` cannot replace the
+built-in `export` action. See [The SmarkForm Constructor]({{ "/advanced_topics/the_smarkform_constructor" | relative_url }}#smarkformregistercustomactionname-handler-setup-teardown)
+for callback scopes and lifecycle.
+
+For `form:catalog.toggleDialog`, SmarkForm searches enclosing components for the
+nearest `form` with that registration. A typed action never falls back to a
+`*:` registration. For a wildcard trigger such as `*:catalog.toggleDialog`,
+SmarkForm searches enclosing components nearest-first; at each component it
+tries that exact component type's registration before the wildcard registration.
+Thus a generic registration on a nearer component wins over a type-specific
+registration on a farther ancestor.
+
+An explicit `context` path disables ancestor fallback and must resolve to an
+eligible component for the qualifier. A wildcard `context` path retains
+multi-context dispatch: each eligible match receives the action in path order.
+Unmatched actions fail with `UNKNOWN_ACTION` when activated. Custom handlers get
+the usual `options` object, including `context`, `origin`, and `target`, but do
+not emit built-in `BeforeAction_*` or `AfterAction_*` events.
+
 ### context
 
 The component that receives the action. If omitted, SmarkForm chooses the

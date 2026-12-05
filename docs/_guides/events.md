@@ -420,6 +420,38 @@ Per-event `bubbles` metadata intentionally mirrors native DOM behaviour:
 
 Event handling is implemented in `src/lib/events.js`.
 
+## Component Removal Lifecycle
+
+`beforeUnrender` remains the visual exit hook. It fires once on the component
+whose root DOM node is about to be removed, bubbles, and is awaited before
+removal continues. Use it for an exit transition that needs the node to remain
+visible temporarily.
+
+After `beforeUnrender` completes, SmarkForm emits `beforeRemoval` for the
+component being removed and every SmarkForm component beneath it. The traversal
+is depth-first, children before parents. Each event's `context` is the component
+being prepared for removal, so an ancestor `onAll("beforeRemoval", …)` listener
+can observe one event per descendant. The event is non-cancelable and bubbles by
+default.
+
+`beforeRemoval` is a cleanup notification, not another animation hook. SmarkForm
+keeps the complete DOM subtree connected while notifications and custom-action
+teardowns run, then detaches the subtree root once; it does not recursively
+unrender child components. If a cleanup callback throws, SmarkForm still
+attempts the remaining cleanup and completes list bookkeeping before reporting
+the collected errors. A rejected `beforeUnrender` handler still aborts removal,
+so `beforeRemoval` does not run in that case.
+
+```javascript
+myForm.onAll("beforeRemoval", (ev) => {
+    // Called once for each SmarkForm component in a removed subtree.
+    console.log("Preparing to remove", ev.context.getPath());
+});
+```
+
+Custom-action `teardown` callbacks use this cleanup phase. See [The SmarkForm
+Constructor]({{ "/advanced_topics/the_smarkform_constructor" | relative_url }}#smarkformregistercustomactionname-handler-setup-teardown).
+
 ## Practical Example: Animated Task List
 
 This task list uses `afterRender` to animate new rows into view and

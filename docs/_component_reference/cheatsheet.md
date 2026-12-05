@@ -52,7 +52,7 @@ This is a quick selection of common root options, not the full constructor
 option list. List options such as `export_empties` inherit through the component
 tree; see the detailed references for their complete behavior.
 
-Register custom actions globally with `SmarkForm.registerCustomAction(name, handler)` before constructing forms that use them. This is not a constructor option; see [The SmarkForm Constructor]({{ "advanced_topics/the_smarkform_constructor" | relative_url }}).
+Register qualified custom actions with `SmarkForm.registerCustomAction("form:namespace.action", handler, setup?, teardown?)` before constructing forms that use them. This is not a constructor option; see [The SmarkForm Constructor]({{ "advanced_topics/the_smarkform_constructor" | relative_url }}) and [Trigger custom-action resolution]({{ "/component_reference/trigger" | relative_url }}#typed-custom-actions).
 
 ---
 
@@ -149,7 +149,7 @@ initial DOM before the list renders. Set the role in `data-smark` or with a
 | `download` | file-like field | Download embedded bytes · [File]({{ "/component_reference/file" | relative_url }}#downloading-a-file) |
 | `rename` | file-like field | Set the editable filename · [File]({{ "/component_reference/file" | relative_url }}) |
 | `pick` | video/audio | Open the native media picker · [Video]({{ "/component_reference/video" | relative_url }}) · [Audio]({{ "/component_reference/audio" | relative_url }}) |
-| custom | any | Register with `SmarkForm.registerCustomAction(name, handler)` before form construction; see [The SmarkForm Constructor]({{ "/advanced_topics/the_smarkform_constructor" | relative_url }}) |
+| custom | any | Register as `type:namespace.action` with `SmarkForm.registerCustomAction(name, handler, setup?, teardown?)` before form construction; see [The SmarkForm Constructor]({{ "/advanced_topics/the_smarkform_constructor" | relative_url }}) |
 
 **Trigger dispatch:** `async actionName(data, options = {})`. Trigger-dispatched
 actions emit `BeforeAction_*` / `AfterAction_*` events; direct calls such as
@@ -229,7 +229,7 @@ default applies when no target is set.
 > See: [Event system docs]({{ "/guides/events" | relative_url }}#overview) · [Constructor shorthand]({{ "/guides/events" | relative_url }}#via-options-declarative) · [Action lifecycle]({{ "/guides/events" | relative_url }}#action-lifecycle-events)
 
 **DOM events** (capture-phase on root, dispatched to target): `keydown`, `keyup`, `input`, `change`, `focus`, `blur`, `click`, `dblclick`, `mousedown`, `mouseup` …  
-**Synthetic:** `focusenter`, `focusleave`, `BeforeAction_<name>` (preventable), `AfterAction_<name>`, `beforeRender`, `afterRender`, `beforeUnrender`, `removeItem_beforeRender`, `removeItem_afterRender`
+**Synthetic:** `focusenter`, `focusleave`, `BeforeAction_<name>` (preventable), `AfterAction_<name>`, `beforeRender`, `afterRender`, `beforeUnrender` (root-only visual hook), `beforeRemoval` (post-order subtree cleanup), `removeItem_beforeRender`, `removeItem_afterRender`
 
 **Constructor shorthand:**
 ```javascript

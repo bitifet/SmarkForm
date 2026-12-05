@@ -900,27 +900,31 @@ See the [Event Handling]({{ "/guides/events" | relative_url }}) page for the ful
 
 ### How do I add custom actions?
 
-Register a custom action on the `SmarkForm` class before constructing forms
-that will use it. The action name can then be referenced by a trigger:
+Register a type-qualified custom action before constructing forms that use it.
+The qualifier is a component type or `*`; namespaced custom actions are separate
+from built-in action names:
 
 ```javascript
-SmarkForm.registerCustomAction("myAction", async function(data, options) {
-    console.log("Custom action triggered with data:", data);
-    console.log("Root form:", this);
+SmarkForm.registerCustomAction("form:catalog.toggleDialog", function(data, options) {
+    console.log("Custom action context:", options.context);
+    console.log("Trigger:", options.origin);
+    console.log("Component state:", this.component);
 });
 
 const myForm = new SmarkForm(document.getElementById("myForm"));
 ```
 
 ```html
-<button data-smark-action="myAction">Run Custom Action</button>
+<button data-smark-action="form:catalog.toggleDialog">Edit</button>
 ```
 
-The handler's `this` is bound to the root form. Registered custom actions do
-not automatically emit the built-in `BeforeAction_*` / `AfterAction_*` events.
-The former `customActions` constructor option is no longer supported; see
-[The SmarkForm Constructor]({{ "/advanced_topics/the_smarkform_constructor" | relative_url }})
-for the current API.
+`setup` and `teardown` are optional. Setup runs per eligible component and
+provides separate `global`, `root`, and `component` state scopes; teardown can
+release resources while the component DOM is still connected. A `*:` registration
+is a wildcard fallback only for a `*:` trigger. Built-in `BeforeAction_*` and
+`AfterAction_*` events are not emitted for custom handlers. See [The SmarkForm
+Constructor]({{ "/advanced_topics/the_smarkform_constructor" | relative_url }})
+and [Trigger custom-action resolution]({{ "/component_reference/trigger" | relative_url }}#typed-custom-actions).
 
 
 ### How do I add keyboard shortcuts (hotkeys)?

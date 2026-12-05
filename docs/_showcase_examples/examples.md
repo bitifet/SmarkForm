@@ -1054,7 +1054,7 @@ inventory service, or order/payment system.
       </div>
       <article class="product-card" data-smark='{"type":"form","role":"item"}'>
         <img class="product-photo" data-smark name="image" width="640" height="400" alt="Product image. Drag this tile to rearrange it; select the pencil to edit details.">
-        <button type="button" class="product-edit-trigger" data-open-product-dialog aria-label="Edit product details" title="Edit product details">✏️</button>
+        <button type="button" class="product-edit-trigger" data-smark-action="form:catalog.toggleDialog" aria-label="Edit product details" title="Edit product details">✏️</button>
 
         <dialog class="product-dialog" aria-label="Edit product details">
           <form method="dialog" class="dialog-header">
@@ -1247,37 +1247,54 @@ inventory service, or order/payment system.
 {{""}}}
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
+{% raw %}<!-- examples_catalog_jsHead {{{ -->{% endraw %}
+{% capture examples_catalog_jsHead -%}
+SmarkForm.registerCustomAction(
+    "form:catalog.toggleDialog",
+    function (_data, options) {
+        const {dialog} = this.component;
+        if (!dialog) return;
+        if (dialog.open) {
+            dialog.close();
+            return;
+        }
+        this.component.returnFocus = options.origin.targetNode;
+        dialog.showModal();
+    },
+    function ({context}) {
+        const dialog = context.targetNode.querySelector(".product-dialog");
+        if (!dialog) return false;
+        const state = {dialog, returnFocus: null};
+        state.onClose = () => {
+            const trigger = state.returnFocus;
+            state.returnFocus = null;
+            if (trigger?.isConnected) trigger.focus();
+        };
+        state.onDialogClick = event => {
+            if (event.target.closest?.("[data-close-product-dialog]")) {
+                dialog.close();
+                return;
+            }
+            if (event.target === dialog) dialog.close();
+        };
+        dialog.addEventListener("close", state.onClose);
+        dialog.addEventListener("click", state.onDialogClick);
+        return state;
+    },
+    function (state) {
+        if (state.dialog.open) state.dialog.close();
+        state.dialog.removeEventListener("close", state.onClose);
+        state.dialog.removeEventListener("click", state.onDialogClick);
+    }
+);
+
+const myForm = new SmarkForm(document.getElementById("myForm$$"));
+{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
 {% raw %}<!-- examples_catalog_js {{{ -->{% endraw %}
 {% capture examples_catalog_js -%}
-/* Let SmarkForm own list movement; local code only coordinates the item dialogs. */
-{
-    const root = myForm.targetNode;
-    root.addEventListener('click', event => {
-        const edit = event.target.closest?.('[data-open-product-dialog]');
-        if (edit && root.contains(edit)) {
-            const card = edit.closest('.product-card');
-            const dialog = card.querySelector('.product-dialog');
-            dialog._returnFocus = edit;
-            if (! dialog.open) dialog.showModal();
-            return;
-        };
-
-        const close = event.target.closest?.('[data-close-product-dialog]');
-        if (close) close.closest('dialog').close();
-        if (event.target.matches?.('.product-dialog')) event.target.close();
-    });
-
-    root.addEventListener('click', event => {
-        const remove = event.target.closest?.('.product-remove');
-        const dialog = remove && remove.closest('.product-dialog');
-        if (dialog?.open) dialog.close();
-    }, true);
-    root.addEventListener('close', event => {
-        if (! event.target.matches?.('.product-dialog')) return;
-        const returnFocus = event.target._returnFocus;
-        if (returnFocus?.isConnected) returnFocus.focus();
-    });
-};
+// The typed custom action owns each product dialog's open/close lifecycle.
+// List sorting, item removal, and image fields remain native SmarkForm features.
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- examples_catalog_notes {{{ -->{% endraw %}
@@ -1291,6 +1308,10 @@ product's pencil button.
 
 This front-end catalog editor exports structured product data; it does not
 implement checkout, inventory services, or payments.
+
+The pencil uses a type-qualified custom action. Its per-product setup manages
+dialog close and focus return; teardown closes an open dialog and removes its
+listeners before SmarkForm removes that product.
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- examples_catalog_demoValue {{{ -->{% endraw %}
@@ -1363,6 +1384,16 @@ export default async ({ expect, root, readField, writeField, page }) => {
     await dialog.getByRole('button', {name:'Done'}).click();
     await expect(dialog).not.toBeVisible();
     await expect(firstPencil).toBeFocused();
+
+    const second = cards.nth(1);
+    const secondPencil = second.getByRole('button', {name:'Edit product details'});
+    await secondPencil.click();
+    const secondDialog = second.getByRole('dialog', {name:'Edit product details'});
+    await expect(secondDialog).toBeVisible();
+    await expect(secondDialog.locator('input[name="name"]')).toHaveValue('Stoneware Cup');
+    await expect(dialog).not.toBeVisible();
+    await secondDialog.getByRole('button', {name:'Done'}).click();
+    await expect(secondPencil).toBeFocused();
 
     const dropEffect = await page.evaluate(async () => {
         const image = document.querySelector('.product-card .product-photo');
@@ -1465,6 +1496,7 @@ export default async ({ expect, root, readField, writeField, page }) => {
     title="Product catalog editor and picker"
     htmlSource=examples_catalog_html
     cssSource=examples_catalog_css
+    jsHead=examples_catalog_jsHead
     jsSource=examples_catalog_js
     notes=examples_catalog_notes
     demoValue=examples_catalog_demoValue

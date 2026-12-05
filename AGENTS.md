@@ -152,6 +152,34 @@ Press-hold mode lets ordinary touch swipes scroll. Do not load the polyfill
 globally or add it to SmarkForm's runtime bundle without a separate design
 decision. The co-located touch tests simulate dragging on mobile projects.
 
+### Custom Actions and Component Removal
+
+Custom actions are separate from built-in `actions` and register only as
+`<type>:<namespace.action>` or `*:<namespace.action>`. A typed trigger only
+matches its exact component type; a wildcard trigger checks the nearest
+component first, trying that component's exact-type registration before the
+wildcard registration. Do not alter built-in action lookup while changing this
+resolver.
+
+`setupCustomActions()` runs after a component and its children finish rendering.
+It stores one scope per component/registration; root and registration-global
+state live separately. If a later setup fails, previously initialized scopes on
+that component are torn down before the render-error path replaces its node.
+During removal, keep `beforeUnrender` root-only and awaited for visual exits.
+Then traverse SmarkForm children depth-first, emit bubbling non-cancelable
+`beforeRemoval`, and run each component's custom teardowns while its DOM remains
+connected. Continue the cleanup pass after callback errors, detach the subtree
+root once, finish list bookkeeping, and report collected failures afterward.
+
+**Configuration file locations**:
+- Tests: `test/custom_actions.tests.js`, `test/component_removal.tests.js`
+- Implementation: `src/lib/custom_actions.js`, `src/lib/component.js`,
+  `src/lib/events.js`, `src/main.js`, `src/types/trigger.type.js`,
+  `src/types/list.type.js`
+- User documentation: the constructor, trigger, events, cheatsheet, and FAQ pages;
+  the Product Catalog custom-action example is in
+  `docs/_showcase_examples/examples.md`
+
 ### File Field Type
 
 SmarkForm's `file` field type turns a field into a whole-file uploader with a
@@ -372,6 +400,11 @@ npm run test:quick  # one randomly-chosen browser (fast, non-deterministic)
   dynamic-list teardown, and setup/teardown failures. Implementation lives in
   `src/lib/custom_actions.js`, `src/main.js`, `src/types/trigger.type.js`, and
   `src/lib/component.js`.
+- The Product Catalog in `docs/_showcase_examples/examples.md` registers its
+  `form:catalog.toggleDialog` action in sampletab `jsHead` before constructing
+  the form. Per-item setup owns dialog listeners; teardown closes an open dialog
+  and releases those listeners before row removal. Its co-located test checks
+  item-specific dialogs, focus return, and removal while open.
 - `test/co_located_tests_validation.tests.js` guards the sampletab editor wrapper: examples with `showEditor=true` must not use absolute trigger `context`/`target` paths (nor absolute `myForm.find('/…')` calls in example JS) — the editor wraps content in a `demo` subform and those break with `UNKNOWN_ACTION` in the preview while co-located tests still pass.
 - Sampletab `showEditor` controls the preview-only “Show playground editor” checkbox: `true` starts checked, omission starts unchecked, and explicit `false` disables it. Edit mode has a separate “Include playground editor” checkbox that always starts unchecked; enabling it updates the editable HTML/JS and preview, without changing the Show checkbox's state. The toolbar has a Maximize/Restore toggle immediately before the per-example `❓` link; Escape restores, maximized previews lock background interaction, and the geometry transition respects reduced-motion settings. The maximized tabbar moves Notes with the other tabs and shows a full or compact color-scheme-aware SmarkForm logo at the right. Reserve explicit false for real conflicts or behavior changes (custom import/export handlers, own editor/absolute targets, or a focus sequence being taught); visual/data-light examples can omit it and let readers opt in.
 - Sampletab previews size the root form and generated editor stack to `98vw` within the iframe; their shared CSS is in `docs/_includes/components/sampletabs_ctrl.md`. `#example-<id>:<tab>_fs` selects a tab and opens that sampletab maximized; bare `#example-<id>_fs` uses the default tab. Tab changes preserve `_fs`, and Restore/Escape clear it. The Showcase Kanban also sets a bounded input width to prevent long task inputs from forcing column overflow.
