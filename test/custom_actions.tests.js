@@ -58,6 +58,15 @@ test.describe('typed custom action registry and dispatch', () => {
                         try { SmarkForm.registerCustomAction(name, () => {}); }
                         catch (error) { window.registrationErrors.push(name); }
                     }
+                    window.invalidCallbacks = [];
+                    for (const [name, handler, setup, teardown] of [
+                        ['form:acme.badHandler', null],
+                        ['form:acme.badSetup', () => {}, null],
+                        ['form:acme.badTeardown', () => {}, undefined, null],
+                    ]) {
+                        try { SmarkForm.registerCustomAction(name, handler, setup, teardown); }
+                        catch (error) { window.invalidCallbacks.push(name); }
+                    }
                     SmarkForm.registerCustomAction('form:acme.run', () => {});
                     try { SmarkForm.registerCustomAction('form:acme.run', () => {}); }
                     catch (error) { window.duplicateRejected = true; }
@@ -65,9 +74,15 @@ test.describe('typed custom action registry and dispatch', () => {
             });
             const result = await page.evaluate(() => ({
                 registrationErrors,
+                invalidCallbacks: window.invalidCallbacks,
                 duplicateRejected: window.duplicateRejected,
             }));
             expect(result.registrationErrors).toEqual(['', 'run', 'missing:run', 'form:', 'form:a:b']);
+            expect(result.invalidCallbacks).toEqual([
+                'form:acme.badHandler',
+                'form:acme.badSetup',
+                'form:acme.badTeardown',
+            ]);
             expect(result.duplicateRejected).toBe(true);
         } finally {
             if (onClosed) await onClosed();
@@ -330,6 +345,18 @@ button#typed(data-smark={action:"form:acme.decline"}) Typed`,
                             });
                         }
                     );
+                    SmarkForm.registerCustomAction(
+                        'form:acme.noSetup',
+                        () => {},
+                        undefined,
+                        function (state) {
+                            window.actionLog.push({
+                                type: 'empty-state teardown',
+                                empty: Object.keys(state).length === 0,
+                                connected: this.context.targetNode.isConnected,
+                            });
+                        }
+                    );
                 `,
             });
             const result = await page.evaluate(async () => {
@@ -352,6 +379,7 @@ button#typed(data-smark={action:"form:acme.decline"}) Typed`,
                 {type: 'event', path: '/items/0/value', connected: true},
                 {type: 'event', path: '/items/0', connected: true},
                 {type: 'teardown', path: '/items/0', sameState: true, connected: true},
+                {type: 'empty-state teardown', empty: true, connected: true},
             ]);
             expect(result.detached).toBe(true);
             expect(result.count).toBe(0);
