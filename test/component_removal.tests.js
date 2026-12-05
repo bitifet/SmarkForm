@@ -47,6 +47,10 @@ test.describe('component subtree removal lifecycle', () => {
                     type: 'rootSawBeforeUnrender',
                     context: ev.context.getPath(),
                 }));
+                form.onAll('beforeRemoval', ev => log.push({
+                    type: 'rootSawBeforeRemoval',
+                    context: ev.context.getPath(),
+                }));
                 for (const component of [field, nested, item]) {
                     component.onLocal('beforeRemoval', ev => {
                         log.push({
@@ -70,11 +74,64 @@ test.describe('component subtree removal lifecycle', () => {
 
             expect(result.log.filter(({type}) => type === 'beforeUnrender')).toHaveLength(1);
             expect(result.log.filter(({type}) => type === 'rootSawBeforeUnrender')).toHaveLength(1);
-            expect(result.log.filter(({type}) => type === 'beforeRemoval').map(({context}) => context))
+            const removalEvents = result.log.filter(({type}) => type === 'beforeRemoval');
+            expect(removalEvents.map(({context}) => context))
                 .toEqual(['/items/0/nested/value', '/items/0/nested', '/items/0']);
-            expect(result.log.filter(({type}) => type === 'beforeRemoval').every(
+            expect(result.log.filter(({type}) => type === 'rootSawBeforeRemoval').map(({context}) => context))
+                .toEqual(['/items/0/nested/value', '/items/0/nested', '/items/0']);
+            expect(removalEvents.every(
                 ({connected, itemConnected, cancelable}) => connected && itemConnected && !cancelable
             )).toBe(true);
+            expect(result.itemDetached).toBe(true);
+            expect(result.listChildren).toBe(0);
+        } finally {
+            if (onClosed) await onClosed();
+        }
+    });
+
+    test('waits for the root beforeUnrender animation before descendant cleanup', async ({ page }) => {
+        let onClosed;
+        try {
+            onClosed = await setupPage(page);
+            const order = await page.evaluate(async () => {
+                const list = form.find('/items');
+                const item = list.children[0];
+                const order = [];
+                item.onLocal('beforeUnrender', async () => {
+                    await new Promise(resolve => setTimeout(resolve, 30));
+                    order.push('animation complete');
+                });
+                item.onLocal('beforeRemoval', () => order.push('cleanup'));
+                await list.removeItem(null, {target: item, silent: true});
+                return order;
+            });
+            expect(order).toEqual(['animation complete', 'cleanup']);
+        } finally {
+            if (onClosed) await onClosed();
+        }
+    });
+
+    test('cleans descendants when list import removes an item', async ({ page }) => {
+        let onClosed;
+        try {
+            onClosed = await setupPage(page);
+            const result = await page.evaluate(async () => {
+                const list = form.find('/items');
+                const item = list.children[0];
+                const nested = item.children.nested;
+                const field = nested.children.value;
+                const log = [];
+                for (const component of [field, nested, item]) {
+                    component.onLocal('beforeRemoval', ev => log.push(ev.context.getPath()));
+                }
+                await list.import([]);
+                return {
+                    log,
+                    itemDetached: !item.targetNode.isConnected,
+                    listChildren: list.children.length,
+                };
+            });
+            expect(result.log).toEqual(['/items/0/nested/value', '/items/0/nested', '/items/0']);
             expect(result.itemDetached).toBe(true);
             expect(result.listChildren).toBe(0);
         } finally {
@@ -93,6 +150,7 @@ test.describe('component subtree removal lifecycle', () => {
                 const field = nested.children.value;
                 const log = [];
 
+                form.onAll('beforeRemoval', ev => log.push(`root:${ev.context.getPath()}`));
                 field.onLocal('beforeRemoval', () => {
                     log.push('field');
                     throw new Error('field cleanup failed');
@@ -104,7 +162,9 @@ test.describe('component subtree removal lifecycle', () => {
                 try {
                     await list.removeItem(null, {target: item, silent: true});
                 } catch (caught) {
-                    error = caught.message;
+                    error = [caught.message, ...(caught.errors || []).flatMap(error =>
+                        [error.message, ...(error.errors || []).map(nested => nested.message)]
+                    )].join(' | ');
                 }
                 return {
                     error,
@@ -115,7 +175,11 @@ test.describe('component subtree removal lifecycle', () => {
             });
 
             expect(result.error).toContain('field cleanup failed');
-            expect(result.log).toEqual(['field', 'nested', 'item']);
+            expect(result.log).toEqual([
+                'field', 'root:/items/0/nested/value',
+                'nested', 'root:/items/0/nested',
+                'item', 'root:/items/0',
+            ]);
             expect(result.itemDetached).toBe(true);
             expect(result.listChildren).toBe(0);
         } finally {

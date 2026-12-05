@@ -413,10 +413,11 @@ export const events = function events_decorator(targetComponentType, {kind}) {
                 ) me[listenLevel](evt, handler);
 
             };// }}}
-            async emit(evType, evData, preventable = true) {// {{{
+            async emit(evType, evData, preventable = true, continueOnError = false) {// {{{
                 const me = this;
                 let propagationStopped = false;
                 let immediatePropagationStopped = false;
+                const handlerErrors = [];
                 const event = {
                     ...evData,
                     type: evType,
@@ -437,6 +438,14 @@ export const events = function events_decorator(targetComponentType, {kind}) {
                 // lifecycle events such as AfterAction_export) default to
                 // bubbles:true to preserve existing behaviour.
                 const eventBubbles = (supportedFieldEventTypes[evType]?.bubbles) ?? true;
+                const runHandler = async handler => {
+                    try {
+                        await handler(event);
+                    } catch (error) {
+                        if (!continueOnError) throw error;
+                        handlerErrors.push(error);
+                    }
+                };
 
                 // Event target phase — local, then on, then onAll handlers:
                 const targetHandlers = [
@@ -446,7 +455,7 @@ export const events = function events_decorator(targetComponentType, {kind}) {
                 ];
                 for (const handler of targetHandlers) {
                     if (immediatePropagationStopped) break;
-                    await handler(event);
+                    await runHandler(handler);
                 };
                 // Events bubbling phase:
                 //   .on() handlers only run here if the event bubbles.
@@ -459,7 +468,7 @@ export const events = function events_decorator(targetComponentType, {kind}) {
                     ];
                     for (const handler of parentHandlers) {
                         if (immediatePropagationStopped) break;
-                        await handler(event);
+                        await runHandler(handler);
                     };
                 }
                 // Event hooks (default behavior hooks):
@@ -468,7 +477,7 @@ export const events = function events_decorator(targetComponentType, {kind}) {
                     // They should check if event.defaultPrevented is set by themselves.
                     // This may seem counter-intuitive and unhandy, but it will allow, for instance,
                     // to implement a fake default prevention to "change" events (which are not natively cancelable) by restoring previous value.
-                    await eventHook(event);
+                    await runHandler(eventHook);
                 };
                 // Sync handler-modified data back to evData so action decorators
                 // that do `data = options.data` after emit() pick up handler changes
@@ -476,9 +485,13 @@ export const events = function events_decorator(targetComponentType, {kind}) {
                 if (evData && Object.prototype.hasOwnProperty.call(evData, 'data')) {
                     evData.data = event.data;
                 };
+                if (handlerErrors.length === 1) throw handlerErrors[0];
+                if (handlerErrors.length > 1) throw new AggregateError(
+                    handlerErrors,
+                    `Event ${evType} completed with ${handlerErrors.length} handler errors.`
+                );
                 return ! event.defaultPrevented;
             };// }}}
         };
     };
 };
-

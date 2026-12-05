@@ -452,6 +452,7 @@ export class list extends SmarkField {
             options.target instanceof Array ? options.target
             : [options.target]
         );
+        const removalErrors = [];
         for (const currentTarget of [...targets].reverse()) {
             if (me.children.length <= me.min_items) {
                 switch (options.failback) {
@@ -505,7 +506,14 @@ export class list extends SmarkField {
                 target: oldItem,
                 targetNode: oldItem.targetNode,
             }, false);
-            await oldItem.unrender();
+            try {
+                await oldItem.unrender();
+            } catch (error) {
+                // unrender() may report cleanup failures after it has already
+                // detached the subtree. Finish list bookkeeping and lifecycle
+                // notifications before surfacing those errors.
+                removalErrors.push(error);
+            }
             me.children = newChildren;
             await me.renum();
             await me.emit("removeItem_afterRender", {
@@ -518,6 +526,10 @@ export class list extends SmarkField {
             };
             // }}}
         };
+        if (removalErrors.length) throw new AggregateError(
+            removalErrors,
+            `List item removal completed with ${removalErrors.length} cleanup error${removalErrors.length === 1 ? "" : "s"}.`
+        );
     };//}}}
     async _addFiles(filesList, options = {}) {//{{{
         const me = this;

@@ -362,6 +362,11 @@ npm run test:quick  # one randomly-chosen browser (fast, non-deterministic)
 
 **Key details**:
 - Test files match pattern: `**/*.tests.js`
+- `test/component_removal.tests.js` covers subtree removal: root-only awaited
+  `beforeUnrender`, post-order `beforeRemoval` notifications while descendants
+  remain connected, import-driven list removal, and cleanup-error reporting
+  after DOM/list bookkeeping. Implementation lives in `src/lib/component.js`
+  and `src/types/list.type.js`.
 - `test/co_located_tests_validation.tests.js` guards the sampletab editor wrapper: examples with `showEditor=true` must not use absolute trigger `context`/`target` paths (nor absolute `myForm.find('/…')` calls in example JS) — the editor wraps content in a `demo` subform and those break with `UNKNOWN_ACTION` in the preview while co-located tests still pass.
 - Sampletab `showEditor` controls the preview-only “Show playground editor” checkbox: `true` starts checked, omission starts unchecked, and explicit `false` disables it. Edit mode has a separate “Include playground editor” checkbox that always starts unchecked; enabling it updates the editable HTML/JS and preview, without changing the Show checkbox's state. The toolbar has a Maximize/Restore toggle immediately before the per-example `❓` link; Escape restores, maximized previews lock background interaction, and the geometry transition respects reduced-motion settings. The maximized tabbar moves Notes with the other tabs and shows a full or compact color-scheme-aware SmarkForm logo at the right. Reserve explicit false for real conflicts or behavior changes (custom import/export handlers, own editor/absolute targets, or a focus sequence being taught); visual/data-light examples can omit it and let readers opt in.
 - Sampletab previews size the root form and generated editor stack to `98vw` within the iframe; their shared CSS is in `docs/_includes/components/sampletabs_ctrl.md`. `#example-<id>:<tab>_fs` selects a tab and opens that sampletab maximized; bare `#example-<id>_fs` uses the default tab. Tab changes preserve `_fs`, and Restore/Escape clear it. The Showcase Kanban also sets a bounded input width to prevent long task inputs from forcing column overflow.

@@ -204,7 +204,44 @@ export class SmarkComponent {
         await me.emit("beforeUnrender", {
             context: me
         }, false);
+
+        // `beforeUnrender` remains the root-only visual lifecycle event. Once
+        // it completes, notify every SmarkForm component in this subtree so
+        // descendants can release resources before the shared DOM root goes.
+        // Traverse component children (not DOM descendants) and visit them
+        // depth-first, children before parents.
+        const removalOrder = [];
+        const visited = new Set();
+        const visit = component => {
+            if (!component || visited.has(component)) return;
+            visited.add(component);
+            const children = component.children;
+            const childComponents = Array.isArray(children)
+                ? children
+                : Object.values(children || {});
+            for (const child of childComponents) visit(child);
+            removalOrder.push(component);
+        };
+        visit(me);
+
+        const removalErrors = [];
+        for (const component of removalOrder) {
+            try {
+                await component.emit("beforeRemoval", {
+                    context: component,
+                }, false, true);
+            } catch (error) {
+                // One failed cleanup must not prevent notifications for other
+                // components in the subtree.
+                removalErrors.push(error);
+            }
+        };
+
         me.targetNode.remove();
+        if (removalErrors.length) throw new AggregateError(
+            removalErrors,
+            `Component subtree removal failed (${removalErrors.length} cleanup error${removalErrors.length === 1 ? "" : "s"}).`
+        );
     };
     onRendered(cbk) {//{{{
         const me = this;
