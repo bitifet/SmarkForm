@@ -11,7 +11,7 @@ if (typeof ace !== 'undefined') {
     ace.config.set('basePath', 'https://cdn.jsdelivr.net/npm/ace-builds@1.43.6/src-min-noconflict/');
     ace.config.set('useWorker', false);
 }
-var SMARKFORM_EDITOR_KINDS = ['html', 'css', 'js'];
+var SMARKFORM_EDITOR_KINDS = ['html', 'css', 'js', 'data'];
 var SMARKFORM_ACE_MIN_LINES = 5;
 var SMARKFORM_ACE_MAX_LINES = 35;
 /* Minimum iframe height applied when no explicit minHeight is given. Matches the
@@ -820,27 +820,41 @@ document.addEventListener('DOMContentLoaded', function() {
         var savedContents = {};
         var aceEditors = {};
         applyHashTab(true);
+        var syncDemoDataTab = function() {
+            var useEditor = editMode ? includeEditor : showEditor;
+            var mode = useEditor ? 'editor' : 'plain';
+            container.querySelectorAll('.smarkform-demo-data-variant').forEach(function(source) {
+                source.hidden = source.dataset.demoDataMode !== mode;
+            });
+        };
+        syncDemoDataTab();
         var previewSrcs = function() {
             var useEditor = editMode ? includeEditor : showEditor;
             /* The copyable demo-data script is prepended to the example source in
-               either preview mode. When the editor is included, the root form is
-               nested under "demo", so the displayed JS head wraps the parsed data
-               value under that key. */
+               either preview mode. The Liquid template provides a plain or
+               playground-wrapped payload while the JS accessor stays identical. */
             var jsHeadSrc = useEditor
                 ? (data.jsHeadDisplayWithEditor || data.jsHead)
                 : (data.jsHeadDisplay || data.jsHead);
-            /* Do not run demoDataScript through `r()`: `$$` is valid user
-               JSON text and must not be mistaken for an example ID placeholder. */
             var demoDataScript = (
-                data.demoDataScript && data.demoDataScript !== '-'
-                ? data.demoDataScript
-                : ''
+                useEditor
+                    ? data.demoDataScriptWithEditor
+                    : data.demoDataScript
             );
-            var htmlSource = [demoDataScript, r(data.htmlSource)].filter(Boolean).join('\n');
+            if (!demoDataScript || demoDataScript === '-') {
+                demoDataScript = '';
+            }
+            var exampleHtml = r(data.htmlSource);
+            var editableHtml = useEditor
+                ? smarkformBuildEditorHtml(
+                    exampleHtml,
+                    !!(data.demoValue && data.demoValue !== '-')
+                )
+                : exampleHtml;
             return {
-                html: useEditor
-                    ? smarkformBuildEditorHtml(htmlSource, !!(data.demoValue && data.demoValue !== '-'))
-                    : htmlSource,
+                html: [demoDataScript, editableHtml].filter(Boolean).join('\n'),
+                htmlSource: editableHtml,
+                demoDataScript: demoDataScript,
                 css:  [r(data.css), r(data.cssHidden)].filter(Boolean).join('\n'),
                 js:   [r(jsHeadSrc), r(data.jsHidden), r(data.jsSource)].filter(Boolean).join('\n'),
                 hasEditor: useEditor
@@ -863,7 +877,7 @@ document.addEventListener('DOMContentLoaded', function() {
             var htmlTab = container.querySelector('.tab-content-html');
             if (htmlTab) {
                 savedContents.html = htmlTab.innerHTML;
-                aceEditors.html = smarkformMakeAceEditor(htmlTab, 'ace/mode/html', srcs.html);
+                aceEditors.html = smarkformMakeAceEditor(htmlTab, 'ace/mode/html', srcs.htmlSource);
             }
             var cssTab = container.querySelector('.tab-content-css');
             if (cssTab) {
@@ -874,6 +888,11 @@ document.addEventListener('DOMContentLoaded', function() {
             if (jsTab) {
                 savedContents.js = jsTab.innerHTML;
                 aceEditors.js = smarkformMakeAceEditor(jsTab, 'ace/mode/javascript', srcs.js);
+            }
+            var dataTab = container.querySelector('.tab-content-data');
+            if (dataTab && srcs.demoDataScript) {
+                savedContents.data = dataTab.innerHTML;
+                aceEditors.data = smarkformMakeAceEditor(dataTab, 'ace/mode/html', srcs.demoDataScript);
             }
         };
         /* --- Schedule initial render via shared priority scheduler --- */
@@ -939,6 +958,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 includeEditorToggle.checked = includeEditor;
                 includeEditorToggle.closest('label').style.display = editMode ? '' : 'none';
             }
+            syncDemoDataTab();
         };
         syncEditorToggles();
         editToggle.addEventListener('change', function() {
@@ -963,6 +983,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                 });
                 savedContents = {};
+                syncDemoDataTab();
                 smarkformRenderIframe(iframe, data, previewSrcs());
             }
         });
@@ -971,9 +992,10 @@ document.addEventListener('DOMContentLoaded', function() {
             renderTask.canceled = true; /* cancel scheduled initial render if still pending */
             if (editMode && updateEditableSource) {
                 var srcs = previewSrcs();
-                /* Update HTML and JS editors to reflect the changed editor inclusion */
-                if (aceEditors.html) aceEditors.html.setValue(srcs.html, -1);
+                /* Update HTML, JS and Data editors when the playground wrapper changes. */
+                if (aceEditors.html) aceEditors.html.setValue(srcs.htmlSource, -1);
                 if (aceEditors.js) aceEditors.js.setValue(srcs.js, -1);
+                if (aceEditors.data) aceEditors.data.setValue(srcs.demoDataScript, -1);
                 smarkformRenderIframe(iframe, data, srcs);
             } else {
                 smarkformRenderIframe(iframe, data, previewSrcs());
@@ -1001,8 +1023,10 @@ document.addEventListener('DOMContentLoaded', function() {
         runBtn.addEventListener('click', function() {
             renderTask.canceled = true; /* cancel scheduled initial render if still pending */
             var srcs = previewSrcs();
+            var exampleHtml = aceEditors.html ? aceEditors.html.getValue() : srcs.htmlSource;
+            var demoDataScript = aceEditors.data ? aceEditors.data.getValue() : srcs.demoDataScript;
             smarkformRenderIframe(iframe, data, {
-                html: aceEditors.html ? aceEditors.html.getValue() : srcs.html,
+                html: [demoDataScript, exampleHtml].filter(Boolean).join('\n'),
                 css:  aceEditors.css  ? aceEditors.css.getValue()  : srcs.css,
                 js:   aceEditors.js   ? aceEditors.js.getValue()   : srcs.js,
                 hasEditor: srcs.hasEditor

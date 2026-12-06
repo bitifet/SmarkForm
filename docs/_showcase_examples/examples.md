@@ -1294,11 +1294,8 @@ SmarkForm.registerCustomAction(
     teardownProductDialog
 );
 
-const demoValue = JSON.parse(document.getElementById("demo-data").textContent);
-const playgroundWrapsExample = !!document.querySelector(".smarkform-editor-demo");
-const myForm = new SmarkForm(document.getElementById("myForm$$"), {
-    value: playgroundWrapsExample ? {demo: demoValue} : demoValue,
-});
+const value = JSON.parse(document.getElementById("demo-data").textContent);
+const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- examples_catalog_js {{{ -->{% endraw %}

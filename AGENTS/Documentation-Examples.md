@@ -186,9 +186,10 @@ When `demoValue` is provided:
    </script>
    ```
    The preview injects the same script before the example's `myForm$$` root.
-   In Edit mode, the generated script is included at the start of the HTML
-   editor source, outside the SmarkForm root. Treat `demo-data` as a reserved
-   ID; don't author another element with that ID in the example.
+   The HTML tab remains focused on the example markup; in Edit mode the Data tab
+   itself becomes an editor for this script, and Run uses its current contents.
+   Treat `demo-data` as a reserved ID; don't author another element with that ID
+   in the example.
 
 2. **Displayed JS:** Read the payload from that script instead of copying a large
    JSON object into the JS tab:
@@ -198,10 +199,12 @@ When `demoValue` is provided:
        value: demoValue
    });
    ```
-   When the playground editor is included, the generated JS wraps the value in
-   the `demo` key because the example markup is nested in a `demo` subform:
+   When the playground editor is included, the Data tab and preview script wrap
+   the payload in the `demo` key because the example markup is nested in a
+   `demo` subform. The JS accessor and constructor code remain the same:
    ```javascript
-   value: {demo: demoValue}
+   const value = JSON.parse(document.getElementById("demo-data").textContent);
+   const myForm = new SmarkForm(document.getElementById("myForm-example"), {value});
    ```
 
 3. **Reset behavior:** The Reset button has no `context` — it resets the **root**

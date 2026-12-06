@@ -28,12 +28,21 @@ function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content<
             ? `<script id="demo-data" type="application/json">${JSON.stringify(options.demoValue)}</script>`
             : '-'
     );
+    const demoDataScriptWithEditor = options.demoDataScriptWithEditor || (
+        hasDemoData
+            ? `<script id="demo-data" type="application/json">${JSON.stringify({demo: options.demoValue})}</script>`
+            : '-'
+    );
     const escapedDemoDataScript = demoDataScript.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const escapedDemoDataScriptWithEditor = demoDataScriptWithEditor.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const dataTab = hasDemoData
         ? '<a class="tab-label" href="#example-max:data" data-tab="data">📦 Data</a>'
         : '';
     const dataContent = hasDemoData
-        ? `<div class="tab-content tab-content-data tab-code"><pre><code>${escapedDemoDataScript}</code></pre></div>`
+        ? `<div class="tab-content tab-content-data tab-code">
+             <div class="smarkform-demo-data-variant" data-demo-data-mode="plain"${options.showEditor === false ? '' : ' hidden'}><pre><code>${escapedDemoDataScript}</code></pre></div>
+             <div class="smarkform-demo-data-variant" data-demo-data-mode="editor"${options.showEditor === false ? ' hidden' : ''}><pre><code>${escapedDemoDataScriptWithEditor}</code></pre></div>
+           </div>`
         : '';
     const labels = hasDemoData
         ? `<a class="tab-label" href="#example-max:html" data-tab="html">HTML</a>
@@ -71,6 +80,7 @@ function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content<
         jsSource: '-',
         demoValue: hasDemoData ? options.demoValue : '-',
         demoDataScript,
+        demoDataScriptWithEditor,
         showEditor: options.showEditor !== false,
         editorToggleDisabled: false,
         minHeight: 0,
@@ -195,6 +205,7 @@ test('demoValue adds a copyable Data tab and embeds the JSON script in preview a
     const demoValue = {catalog: {products: [{name: 'Canvas $$ Bag'}]}};
     const json = JSON.stringify(demoValue);
     const demoDataScript = `<script id="demo-data" type="application/json">${json}</script>`;
+    const demoDataScriptWithEditor = `<script id="demo-data" type="application/json">${JSON.stringify({demo: demoValue})}</script>`;
     const readData = 'window.previewDemoValue = JSON.parse(document.getElementById("demo-data").textContent);';
     await page.setContent(sampletabsFixture(
         '<div id="myForm$$"><p>Payload-driven preview</p></div>',
@@ -218,29 +229,46 @@ test('demoValue adds a copyable Data tab and embeds the JSON script in preview a
     await expect(dataTab).toHaveClass(/tab-label-active/);
     const dataPanel = container.locator('.tab-content-data');
     await expect(dataPanel).toBeVisible();
-    await expect(dataPanel.locator('pre')).toContainText(demoDataScript);
+    await expect(dataPanel.locator('[data-demo-data-mode="editor"] pre')).toContainText(demoDataScriptWithEditor);
 
     const frame = page.frameLocator('.smarkform-preview-frame');
     await previewTab.click();
     await expect.poll(() => frame.locator('body').evaluate(body =>
         body.ownerDocument.defaultView.previewDemoValue
-    )).toEqual(demoValue);
-    await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', json);
+    )).toEqual({demo: demoValue});
+    await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', JSON.stringify({demo: demoValue}));
     await expect(frame.locator('.smarkform-editor-demo')).toBeVisible();
 
     await container.locator('.smarkform-show-editor-toggle').uncheck();
     await expect.poll(() => frame.locator('body').evaluate(body =>
         body.ownerDocument.defaultView.previewDemoValue
     )).toEqual(demoValue);
+    await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', json);
+    await dataTab.click();
+    await expect(dataPanel).toBeVisible();
+    await expect(dataPanel.locator('[data-demo-data-mode="plain"]')).toBeVisible();
+    await expect(dataPanel.locator('[data-demo-data-mode="editor"]')).toBeHidden();
     await expect(frame.locator('.smarkform-editor-stack')).toHaveCount(0);
 
+    await previewTab.click();
     await container.locator('.smarkform-edit-toggle').check();
     await container.locator('.smarkform-include-editor-toggle').check();
     await expect.poll(() => frame.locator('body').evaluate(body =>
         body.ownerDocument.defaultView.previewDemoValue
-    )).toEqual(demoValue);
+    )).toEqual({demo: demoValue});
     await expect(frame.locator('.smarkform-editor-demo')).toBeVisible();
-    await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', json);
+    await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', JSON.stringify({demo: demoValue}));
+
+    await dataTab.click();
+    const dataEditor = dataPanel.locator('.smarkform-ace-editor');
+    await expect(dataEditor).toBeVisible();
+    const editedValue = {catalog: {products: [{name: 'Updated from Data tab'}]}};
+    const editedScript = `<script id="demo-data" type="application/json">${JSON.stringify({demo: editedValue})}</script>`;
+    await dataEditor.fill(editedScript);
+    await container.locator('.smarkform-run-btn').click();
+    await expect.poll(() => frame.locator('body').evaluate(body =>
+        body.ownerDocument.defaultView.previewDemoValue
+    )).toEqual({demo: editedValue});
 });
 
 test('direct fullscreen hash restores scroll to the example when leaving fullscreen', async ({ page }) => {

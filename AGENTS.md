@@ -408,13 +408,15 @@ npm run test:quick  # one randomly-chosen browser (fast, non-deterministic)
   `form:catalog.toggleDialog` action in sampletab `jsHead` before constructing
   the form. Per-item setup owns dialog listeners; teardown closes an open dialog
   and releases those listeners before row removal. Its named action callbacks
-  parse the restored `demoValue` from the generated `demo-data` script. The
-  co-located test checks item-specific dialogs, focus return, and removal while
-  open.
+  parse `value` from the generated `demo-data` script; the sample code does not
+  inspect whether the editor wrapper exists. The co-located test checks
+  item-specific dialogs, focus return, and removal while open.
 - `test/co_located_tests_validation.tests.js` guards the sampletab editor wrapper: examples with `showEditor=true` must not use absolute trigger `context`/`target` paths (nor absolute `myForm.find('/…')` calls in example JS) — the editor wraps content in a `demo` subform and those break with `UNKNOWN_ACTION` in the preview while co-located tests still pass.
 - Sampletabs with `demoValue` have a copyable Data tab before Preview. The
   controller injects its `demo-data` JSON script before the example root in both
-  normal and editor previews; generated JS reads it with `JSON.parse`. The
+  normal and editor previews; the payload is wrapped under `demo` when the
+  playground is included, while the generated JS read code stays the same. In
+  Edit mode the Data tab is editable and Run uses its current script. The
   co-located regular test gets an empty payload, while the round-trip test gets
   the real payload. `test/sampletabs_maximize.tests.js` covers tab ordering and
   script access in both preview modes.

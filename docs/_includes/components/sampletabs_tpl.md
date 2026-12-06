@@ -60,6 +60,7 @@ For further details, please refer to the following documentation files:
 // ...this preserves user edits when the "reset" button is clicked.
 myForm.rendered.then(function() {
     const editor = myForm.find('/editor');
+    if (!editor) return; // No playground editor is included in this preview.
     editor.on('change', async function() {
         // Import its own value to set it as default:
         await this.import(
@@ -83,38 +84,26 @@ myForm.rendered.then(function() {
 {% if include.demoValue and include.demoValue != '-' %}
   {% if sf_opts != '' %}
     {% assign default_jsHead = 'const myForm = new SmarkForm(document.getElementById("myForm$$"), ' | append: sf_opts | append: ');' %}
-    {% capture default_jsHead_display %}const demoValue = JSON.parse(document.getElementById("demo-data").textContent);
+    {% capture default_jsHead_display %}const value = JSON.parse(document.getElementById("demo-data").textContent);
 const myForm = new SmarkForm(document.getElementById("myForm$$"), {{ sf_opts_base }},
-    "value": demoValue
+    value
 });
+{{ no_reset_editor_hack }}
 {%- endcapture %}
-    {% capture default_jsHead_display_with_editor %}const demoValue = JSON.parse(document.getElementById("demo-data").textContent);
+    {% capture default_jsHead_display_with_editor %}const value = JSON.parse(document.getElementById("demo-data").textContent);
 const myForm = new SmarkForm(document.getElementById("myForm$$"), {{ sf_opts_base }},
-    "value": {
-        // To implement the playground editor, the form of the example is
-        // wrapped in a "demo" subform, so the default value should be wrapped
-        // accordingly:
-        "demo": demoValue,
-    }
+    value
 });
 {{ no_reset_editor_hack }}
 {%- endcapture %}
   {% else %}
     {% assign default_jsHead = 'const myForm = new SmarkForm(document.getElementById("myForm$$"));' %}
-    {% capture default_jsHead_display %}const demoValue = JSON.parse(document.getElementById("demo-data").textContent);
-const myForm = new SmarkForm(document.getElementById("myForm$$"), {
-    "value": demoValue
-});
+    {% capture default_jsHead_display %}const value = JSON.parse(document.getElementById("demo-data").textContent);
+const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});
+{{ no_reset_editor_hack }}
 {%- endcapture %}
-    {% capture default_jsHead_display_with_editor %}const demoValue = JSON.parse(document.getElementById("demo-data").textContent);
-const myForm = new SmarkForm(document.getElementById("myForm$$"), {
-    "value": {
-        // To implement the playground editor, the form of the example is
-        // wrapped in a "demo" subform, so the default value should be wrapped
-        // accordingly:
-        "demo": demoValue,
-    }
-});
+    {% capture default_jsHead_display_with_editor %}const value = JSON.parse(document.getElementById("demo-data").textContent);
+const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});
 {{ no_reset_editor_hack }}
 {%- endcapture %}
   {% endif %}
@@ -199,14 +188,26 @@ const myForm = new SmarkForm(document.getElementById("myForm$$"), {
 {{ demo_data_json }}
 </script>
 {%- endcapture %}
+  {% capture demoDataScriptWithEditor -%}
+<script id="demo-data" type="application/json">
+{"demo": {{ demo_data_json }}}
+</script>
+{%- endcapture %}
   {% capture rendered_demoDataSource -%}
 ```html
 {{ demoDataScript | strip }}
 ```
 {%- endcapture %}
+  {% capture rendered_demoDataSourceWithEditor -%}
+```html
+{{ demoDataScriptWithEditor | strip }}
+```
+{%- endcapture %}
 {% else %}
   {% assign demoDataScript = '-' %}
+  {% assign demoDataScriptWithEditor = '-' %}
   {% assign rendered_demoDataSource = '' %}
+  {% assign rendered_demoDataSourceWithEditor = '' %}
 {% endif %}
 
 {% comment %} ### ##################### ### {% endcomment %}
@@ -337,7 +338,12 @@ endif %}{% if jsHidden != '-'
   {% if demoValue != '-' %}
       {% if current_tab == "data" %}{% assign active_class = "tab-active" %}{% else %}{% assign active_class = "" %}{% endif %}
       <div class="tab-content tab-code tab-content-data {{active_class}}">
-          {{ rendered_demoDataSource | markdownify }}
+          <div class="smarkform-demo-data-variant" data-demo-data-mode="plain"{% if showEditor %} hidden{% endif %}>
+              {{ rendered_demoDataSource | markdownify }}
+          </div>
+          <div class="smarkform-demo-data-variant" data-demo-data-mode="editor"{% unless showEditor %} hidden{% endunless %}>
+              {{ rendered_demoDataSourceWithEditor | markdownify }}
+          </div>
       </div>
   {% endif %}
   {% if current_tab == "preview" %}{% assign active_class = "tab-active" %}{% else %}{% assign active_class = "" %}{% endif %}
@@ -366,6 +372,7 @@ endif %}{% if jsHidden != '-'
     "jsHidden": {{ jsHidden | jsonify | replace: "  ", "\u0020\u0020" | replace: "<", "\u003c" }},
     "jsSource": {{ jsSource | jsonify | replace: "  ", "\u0020\u0020" | replace: "<", "\u003c" }},
     "demoDataScript": {{ demoDataScript | jsonify | replace: "<", "\u003c" }},
+    "demoDataScriptWithEditor": {{ demoDataScriptWithEditor | jsonify | replace: "<", "\u003c" }},
     "demoValue": {{ demoValue | jsonify }},
     "showEditor": {{ showEditor | jsonify }},
     "editorToggleDisabled": {{ editorToggleDisabled | jsonify }},
