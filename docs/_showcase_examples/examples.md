@@ -1051,6 +1051,7 @@ inventory service, or order/payment system.
     <div class="catalog-products" data-smark='{"type":"list","name":"products","of":"form","sortable":true,"min_items":0,"max_items":100}'>
       <div class="catalog-toolbar" data-smark='{"role":"header"}'>
         <button type="button" data-smark='{"action":"addItem"}'>＋ Add product</button>
+        <button type="button" class="product-remove" data-smark='{"action":"removeItem","preserve_non_empty":true}' aria-label="Remove product" title="Prefer empty products; otherwise remove the last product">− Remove product</button>
       </div>
       <article class="product-card" data-smark='{"type":"form","role":"item"}'>
         <img class="product-photo" data-smark name="image" width="640" height="400" alt="Product image. Drag this tile to rearrange it; select the pencil to edit details.">
@@ -1313,6 +1314,9 @@ drop an image directly onto the photo, or paste one. The dialog's **Done**, clos
 button, backdrop, and <kbd>Escape</kbd> all close it and return focus to that
 product's pencil button.
 
+The toolbar's **Remove product** action removes an empty draft first; when no
+empty products remain, it removes the last product.
+
 The sample catalog payload is in the **Data** tab; the JavaScript reads it from
 the preview's `demo-data` script element.
 
@@ -1361,13 +1365,20 @@ export default async ({ expect, root, readField, writeField, page }) => {
     await expect(root).toBeVisible();
     await writeField('/catalog/products', [
         {name:'Linen Market Tote', price:28, description:'A soft linen tote.', stock:18},
+        {},
         {name:'Stoneware Cup', price:22.5, description:'A hand-finished cup.', stock:9},
     ]);
 
     const cards = root.locator('.product-card');
     const productsFrame = root.locator('.catalog-products');
-    await expect(cards).toHaveCount(2);
+    await expect(cards).toHaveCount(3);
     const originalFrameHeight = await productsFrame.evaluate(node => node.getBoundingClientRect().height);
+    const catalogToolbar = root.locator('.catalog-toolbar');
+    await catalogToolbar.getByRole('button', {name:'Remove product'}).click();
+    await expect(cards).toHaveCount(2);
+    expect(await readField('/catalog/products/0/name')).toBe('Linen Market Tote');
+    expect(await readField('/catalog/products/1/name')).toBe('Stoneware Cup');
+
     const first = cards.first();
     const firstPencil = first.getByRole('button', {name:'Edit product details'});
     await expect(first).toHaveJSProperty('draggable', true);
@@ -1431,7 +1442,7 @@ export default async ({ expect, root, readField, writeField, page }) => {
     await expect.poll(() => readField('/catalog/products/0/image'))
         .toContain('name=drop-replacement.png');
 
-    await root.locator('.catalog-toolbar').getByRole('button', {name:/Add product/}).click();
+    await catalogToolbar.getByRole('button', {name:/Add product/}).click();
     await expect(cards).toHaveCount(3);
     expect(await productsFrame.evaluate(node => node.getBoundingClientRect().height))
         .toBeCloseTo(originalFrameHeight, 0);

@@ -409,8 +409,11 @@ npm run test:quick  # one randomly-chosen browser (fast, non-deterministic)
   the form. Per-item setup owns dialog listeners; teardown closes an open dialog
   and releases those listeners before row removal. Its named action callbacks
   parse `value` from the generated `demo-data` script; the sample code does not
-  inspect whether the editor wrapper exists. The co-located test checks
-  item-specific dialogs, focus return, and removal while open.
+  inspect whether the editor wrapper exists. The catalog toolbar's
+  `removeItem` trigger uses `preserve_non_empty:true` to remove an empty draft
+  first, then falls back to the last product. The co-located test checks
+  item-specific dialogs, focus return, empty-item preference, and removal while
+  open.
 - `test/co_located_tests_validation.tests.js` guards the sampletab editor wrapper: examples with `showEditor=true` must not use absolute trigger `context`/`target` paths (nor absolute `myForm.find('/…')` calls in example JS) — the editor wraps content in a `demo` subform and those break with `UNKNOWN_ACTION` in the preview while co-located tests still pass.
 - Sampletabs with `demoValue` have a copyable Data tab before Preview. The
   controller injects its `demo-data` JSON script before the example root in both
