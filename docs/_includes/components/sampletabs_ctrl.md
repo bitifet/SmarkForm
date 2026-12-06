@@ -821,7 +821,9 @@ document.addEventListener('DOMContentLoaded', function() {
         var aceEditors = {};
         applyHashTab(true);
         var syncDemoDataTab = function() {
-            var useEditor = editMode ? includeEditor : showEditor;
+            /* The reader-facing Data tab shows the example's own payload by
+               default. Only source-edit mode exposes the editor-wrapped JSON. */
+            var useEditor = editMode && includeEditor;
             var mode = useEditor ? 'editor' : 'plain';
             container.querySelectorAll('.smarkform-demo-data-variant').forEach(function(source) {
                 source.hidden = source.dataset.demoDataMode !== mode;

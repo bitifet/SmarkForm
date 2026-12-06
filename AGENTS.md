@@ -414,12 +414,12 @@ npm run test:quick  # one randomly-chosen browser (fast, non-deterministic)
 - `test/co_located_tests_validation.tests.js` guards the sampletab editor wrapper: examples with `showEditor=true` must not use absolute trigger `context`/`target` paths (nor absolute `myForm.find('/…')` calls in example JS) — the editor wraps content in a `demo` subform and those break with `UNKNOWN_ACTION` in the preview while co-located tests still pass.
 - Sampletabs with `demoValue` have a copyable Data tab before Preview. The
   controller injects its `demo-data` JSON script before the example root in both
-  normal and editor previews; the payload is wrapped under `demo` when the
-  playground is included, while the generated JS read code stays the same. In
-  Edit mode the Data tab is editable and Run uses its current script. The
-  co-located regular test gets an empty payload, while the round-trip test gets
-  the real payload. `test/sampletabs_maximize.tests.js` covers tab ordering and
-  script access in both preview modes.
+  normal and editor previews. The reader-facing Data tab stays plain when Edit
+  is off, even if Show playground editor is checked; in Edit mode, Include editor
+  selects the `{demo: …}` JSON variant. The JS accessor stays identical. The Data
+  tab is editable, and Run uses its current script. The regular co-located test
+  gets an empty payload, while the round-trip test gets the real payload.
+  `test/sampletabs_maximize.tests.js` covers these variants and editor behavior.
 - Sampletab `showEditor` controls the preview-only “Show playground editor” checkbox: `true` starts checked, omission starts unchecked, and explicit `false` disables it. Edit mode has a separate “Include playground editor” checkbox that always starts unchecked; enabling it updates the editable HTML/JS and preview, without changing the Show checkbox's state. The toolbar has a Maximize/Restore toggle immediately before the per-example `❓` link; Escape restores, maximized previews lock background interaction, and the geometry transition respects reduced-motion settings. The maximized tabbar moves Notes with the other tabs and shows a full or compact color-scheme-aware SmarkForm logo at the right. Reserve explicit false for real conflicts or behavior changes (custom import/export handlers, own editor/absolute targets, or a focus sequence being taught); visual/data-light examples can omit it and let readers opt in.
 - Sampletab previews size the root form and generated editor stack to `98vw` within the iframe; their shared CSS is in `docs/_includes/components/sampletabs_ctrl.md`. `#example-<id>:<tab>_fs` selects a tab and opens that sampletab maximized; bare `#example-<id>_fs` uses the default tab. Tab changes preserve `_fs`, and Restore/Escape clear it. The Showcase Kanban also sets a bounded input width to prevent long task inputs from forcing column overflow.
 - When examples move between pages, preserve their domain-specific labels and visual appeal; prefer concise accessible controls, light grouping, and Notes-tab links over stripping useful related features. See `AGENTS/Documentation-Examples.md`.
@@ -989,9 +989,10 @@ documented `on...` spelling. See
   a custom `jsHead`. Examples with data get a copyable Data tab containing
   `<script id="demo-data" type="application/json">…</script>`; the preview also
   injects that script before the `myForm$$` root. Read its payload with
-  `JSON.parse(document.getElementById("demo-data").textContent)`. The default
-  JS display handles editor wrapping, keeps regular co-located tests empty, and
-  supports the auto-generated round-trip smoke test. See
+  `JSON.parse(document.getElementById("demo-data").textContent)`. When the
+  playground wraps the example, the script payload (not the JS) wraps under
+  `demo`; the displayed accessor code stays the same. Regular co-located tests
+  use an empty payload, and the round-trip test uses the real data. See
   `AGENTS/Documentation-Examples.md` for details.
 - Provide a meaningful `notes` capture with a "Try it!" call to action.
 - Example-local trigger buttons must use **relative `context` paths** (e.g.

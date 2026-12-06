@@ -197,10 +197,11 @@ When `demoValue` is provided:
    const value = JSON.parse(document.getElementById("demo-data").textContent);
    const myForm = new SmarkForm(document.getElementById("myForm-example"), {value});
    ```
-   When the playground editor is included, the Data tab and preview script wrap
-   the payload in the `demo` key because the example markup is nested in a
-   `demo` subform. The JS accessor and constructor code remain the same; only the
-   script's JSON value changes between the plain and editor-wrapped previews.
+   The reader-facing Data tab stays plain when Edit mode is off, even if Show
+   playground editor is checked. In Edit mode, its JSON follows the Include
+   playground editor toggle and wraps under `demo` when checked. The preview
+   script follows whichever editor mode is active. The JS accessor and
+   constructor code remain the same; only the script's JSON value changes.
 
 3. **Reset behavior:** The Reset button has no `context` — it resets the **root**
    form. With the playground editor included, the root default contains

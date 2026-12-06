@@ -338,10 +338,10 @@ endif %}{% if jsHidden != '-'
   {% if demoValue != '-' %}
       {% if current_tab == "data" %}{% assign active_class = "tab-active" %}{% else %}{% assign active_class = "" %}{% endif %}
       <div class="tab-content tab-code tab-content-data {{active_class}}">
-          <div class="smarkform-demo-data-variant" data-demo-data-mode="plain"{% if showEditor %} hidden{% endif %}>
+          <div class="smarkform-demo-data-variant" data-demo-data-mode="plain">
               {{ rendered_demoDataSource | markdownify }}
           </div>
-          <div class="smarkform-demo-data-variant" data-demo-data-mode="editor"{% unless showEditor %} hidden{% endunless %}>
+          <div class="smarkform-demo-data-variant" data-demo-data-mode="editor" hidden>
               {{ rendered_demoDataSourceWithEditor | markdownify }}
           </div>
       </div>
