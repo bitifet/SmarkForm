@@ -49,9 +49,9 @@ test.describe('Co-located Tests Infrastructure', () => {
     expect(sampletabsTemplate).toContain('include.title | escape');
     expect(sampletabsTemplate).toContain('id="demo-data" type="application/json"');
     expect(sampletabsTemplate).toContain('JSON.parse(document.getElementById("demo-data").textContent)');
-    expect(sampletabsTemplate.indexOf('data-tab="data"'))
+    expect(sampletabsTemplate.indexOf('data-tab="assets"'))
         .toBeLessThan(sampletabsTemplate.indexOf('data-tab="preview"'));
-    expect(sampletabsTemplate).toContain('data-tab="data"');
+    expect(sampletabsTemplate).toContain('data-tab="assets"');
     expect(sampletabsTemplate).toContain('id="demo-data" type="application/json"');
     expect(sampletabsTemplate).toContain('JSON.parse(document.getElementById("demo-data").textContent)');
     const entries = [...showcase.matchAll(

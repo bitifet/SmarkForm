@@ -36,7 +36,7 @@ These are embedded directly inside Markdown documentation pages using the `sampl
 
 Documentation examples are rendered by two Liquid template files in `docs/_includes/components/`:
 
-- **`sampletabs_tpl.md`**: The main template — renders the tabbed HTML/CSS/JS preview with all controls
+- **`sampletabs_tpl.md`**: The main template — renders the tabbed HTML/CSS/JS/Assets preview with all controls
 - **`sampletabs_ctrl.md`**: The control logic (JS/CSS for tabs, playground buttons, hints)
 
 Example usage in a `.md` doc file:
@@ -103,6 +103,7 @@ is still subject to the browser and CDN response headers.
 |-----------|---------|-------------|
 | `formId` | (required) | Unique ID suffix for this example. Used to generate `myForm-<formId>` element ID. |
 | `htmlSource` | `'-'` | HTML source string. Pass an undefined variable to show a "Missing Example" placeholder (used to plan future examples). |
+| `assetsSource` | `'-'` | Optional HTML asset snippets (for example, external module imports). Shown in the Assets tab and injected after example markup in the preview and co-located tests. |
 | `cssSource` | `'-'` | CSS source string |
 | `jsHead` | (generated) | JS initialization code. The displayed demoValue variant parses the copyable `demo-data` script before constructing the form. |
 | `notes` | `'-'` | Markdown/HTML notes shown below the example |
@@ -176,20 +177,23 @@ Call sites use `minHeight=NN` (e.g. `minHeight=45`); doctabs keep their own `hei
 
 ## `demoValue` Parameter — How It Works
 
-When `demoValue` is provided:
+The Assets tab appears when `demoValue` or `assetsSource` is provided. When
+`demoValue` is present:
 
-1. **Data tab and preview source:** A `📦 Data` tab appears immediately before
-   Preview. It shows the complete, copyable script element:
+1. **Sample data asset:** The Assets tab shows the complete, copyable script
+   element with pretty-printed JSON:
    ```html
    <script id="demo-data" type="application/json">
    <demoValue JSON>
    </script>
    ```
    The preview injects the same script before the example's `myForm$$` root.
-   The HTML tab remains focused on the example markup; in Edit mode the Data tab
-   itself becomes an editor for this script, and Run uses its current contents.
-   Treat `demo-data` as a reserved ID; don't author another element with that ID
-   in the example.
+   `assetsSource` adds additional HTML assets, shown in a separate section of
+   this tab and injected after the example markup. The HTML tab remains focused
+   on the example markup; in Edit mode the sample-data and additional-asset
+   sections become separate editors, and Run uses their current contents. Treat
+   `demo-data` as a reserved ID; don't author another element with that ID in
+   the example.
 
 2. **Displayed JS:** Read the payload from that script instead of copying a large
    JSON object into the JS tab:
@@ -197,9 +201,9 @@ When `demoValue` is provided:
    const value = JSON.parse(document.getElementById("demo-data").textContent);
    const myForm = new SmarkForm(document.getElementById("myForm-example"), {value});
    ```
-   The reader-facing Data tab stays plain and pretty-prints JSON with two-space
-   indentation when Edit mode is off, even if Show playground editor is checked.
-   In Edit mode, its JSON follows the Include
+    The reader-facing Assets tab keeps the plain sample-data payload and
+    pretty-prints JSON with two-space indentation when Edit mode is off, even if
+    Show playground editor is checked. In Edit mode, its JSON follows the Include
    playground editor toggle and wraps under `demo` when checked. The preview
    script follows whichever editor mode is active. The JS accessor and
    constructor code remain the same; only the script's JSON value changes.
@@ -444,9 +448,9 @@ For every example with a `demoValue`, the test runner automatically generates a 
 
 Existing co-located tests are unaffected — they still start with an empty form.
 
-Sampletabs also show that complete script element in a **Data** tab immediately
-before Preview. The preview inserts the same script before the example's
-`myForm$$` root, so custom JS can read it with
+Sampletabs show the complete JSON script and optional supporting source in an
+**Assets** tab immediately before Preview. The preview inserts the demo script
+before the example's `myForm$$` root, so custom JS can read it with
 `JSON.parse(document.getElementById("demo-data").textContent)`. The shared
 controller pretty-prints plain and editor-wrapped payloads with two-space
 indentation; source `demoValue` captures can remain compact.

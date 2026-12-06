@@ -23,8 +23,10 @@ Accepted arguments:
   * showcase_order: Optional numeric position in the generated Showcase collection. The
                      collector includes only examples with this parameter, sorts them by
                      number, and links each copy back to this page's sampletab.
-  * demoValue: Optional JSON sample data. Examples with a value get a Data tab and an
-               inline <script id="demo-data" type="application/json"> in the preview.
+  * demoValue: Optional JSON sample data. Examples with a value get an Assets tab and an
+                inline <script id="demo-data" type="application/json"> in the preview.
+  * assetsSource: Optional HTML snippet (such as external <script> or <link> tags) shown
+                  in the Assets tab and included in the live preview.
 
 Additional arguments
 --------------------
@@ -121,6 +123,7 @@ const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});
 {% assign default_notes = '-' %}
 {% assign default_formOptions = '-' %}
 {% assign default_demoValue = '-' %}
+{% assign default_assetsSource = '-' %}
 
 
 {% assign formId = include.formId | default: "FIXME" %}
@@ -136,6 +139,7 @@ const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});
 {% assign jsHidden = include.jsHidden | default: default_jsHidden %}
 {% assign jsSource = include.jsSource | default: default_jsSource %}
 {% assign notes = include.notes | default: default_notes %}
+{% assign assetsSource = include.assetsSource | default: default_assetsSource %}
 {% if include.title and include.title != '-' %}
   {% if notes == '-' %}
     {% capture titled_notes -%}
@@ -208,6 +212,16 @@ const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});
   {% assign demoDataScriptWithEditor = '-' %}
   {% assign rendered_demoDataSource = '' %}
   {% assign rendered_demoDataSourceWithEditor = '' %}
+{% endif %}
+
+{% if assetsSource != '-' and assetsSource != '' %}
+  {% capture rendered_assetsSource -%}
+```html
+{{ assetsSource }}
+```
+{%- endcapture %}
+{% else %}
+  {% assign rendered_assetsSource = '' %}
 {% endif %}
 
 {% comment %} ### ##################### ### {% endcomment %}
@@ -288,9 +302,9 @@ endif %}{% if jsHidden != '-'
         {% if current_tab == "js" %}{% assign active_class = "tab-label-active" %}{% else %}{% assign active_class = "" %}{% endif %}
           <a id="example{{ formId }}:js" href="#example{{ formId }}:js" class="tab-label {{active_class}}" data-tab="js" title="JS Source">⚙️  JS</a>
     {% endif %}
-    {% if demoValue != '-' %}
-        {% if current_tab == "data" %}{% assign active_class = "tab-label-active" %}{% else %}{% assign active_class = "" %}{% endif %}
-        <a id="example{{ formId }}:data" href="#example{{ formId }}:data" class="tab-label {{active_class}}" data-tab="data" title="Sample Data">📦 Data</a>
+    {% if demoValue != '-' or assetsSource != '-' %}
+        {% if current_tab == "assets" %}{% assign active_class = "tab-label-active" %}{% else %}{% assign active_class = "" %}{% endif %}
+        <a id="example{{ formId }}:assets" href="#example{{ formId }}:assets" class="tab-label {{active_class}}" data-tab="assets" title="Sample Data and Supporting Assets">📦 Assets</a>
     {% endif %}
     {% if current_tab == "preview" %}{% assign active_class = "tab-label-active" %}{% else %}{% assign active_class = "" %}{% endif %}
     <a id="example{{ formId }}:preview" href="#example{{ formId }}:preview" class="tab-label {{active_class}}" data-tab="preview" title="Live Preview">👁️ Preview</a>
@@ -335,15 +349,30 @@ endif %}{% if jsHidden != '-'
           {{ rendered_jsSource | replace: "$$", "" | markdownify }}
       </div>
   {% endif %}
-  {% if demoValue != '-' %}
-      {% if current_tab == "data" %}{% assign active_class = "tab-active" %}{% else %}{% assign active_class = "" %}{% endif %}
-      <div class="tab-content tab-code tab-content-data {{active_class}}">
-          <div class="smarkform-demo-data-variant" data-demo-data-mode="plain">
-              {{ rendered_demoDataSource | markdownify }}
-          </div>
-          <div class="smarkform-demo-data-variant" data-demo-data-mode="editor" hidden>
-              {{ rendered_demoDataSourceWithEditor | markdownify }}
-          </div>
+  {% if demoValue != '-' or assetsSource != '-' %}
+      {% if current_tab == "assets" %}{% assign active_class = "tab-active" %}{% else %}{% assign active_class = "" %}{% endif %}
+      <div class="tab-content tab-code tab-content-assets {{active_class}}">
+          {% if demoValue != '-' %}
+          <section class="smarkform-assets-data">
+            <h3>Sample data</h3>
+            <div class="smarkform-assets-data-source">
+              <div class="smarkform-demo-data-variant" data-demo-data-mode="plain">
+                  {{ rendered_demoDataSource | markdownify }}
+              </div>
+              <div class="smarkform-demo-data-variant" data-demo-data-mode="editor" hidden>
+                  {{ rendered_demoDataSourceWithEditor | markdownify }}
+              </div>
+            </div>
+          </section>
+          {% endif %}
+          {% if assetsSource != '-' %}
+          <section class="smarkform-assets-extra">
+            <h3>Supporting assets</h3>
+            <div class="smarkform-assets-extra-source">
+                {{ rendered_assetsSource | replace: "$$", "" | markdownify }}
+            </div>
+          </section>
+          {% endif %}
       </div>
   {% endif %}
   {% if current_tab == "preview" %}{% assign active_class = "tab-active" %}{% else %}{% assign active_class = "" %}{% endif %}
@@ -374,6 +403,7 @@ endif %}{% if jsHidden != '-'
     "demoDataScript": {{ demoDataScript | jsonify | replace: "<", "\u003c" }},
     "demoDataScriptWithEditor": {{ demoDataScriptWithEditor | jsonify | replace: "<", "\u003c" }},
     "demoValue": {{ demoValue | jsonify }},
+    "assetsSource": {{ assetsSource | jsonify | replace: "<", "\u003c" }},
     "showEditor": {{ showEditor | jsonify }},
     "editorToggleDisabled": {{ editorToggleDisabled | jsonify }},
     "minHeight": {{ include.minHeight | plus: 0 }},

@@ -1026,18 +1026,6 @@ inventory service, or order/payment system.
 {% raw %}<!-- examples_catalog_html {{{ -->{% endraw %}
 {% capture examples_catalog_html -%}
 <div id="myForm$$">
-  <script type="module">
-    if (navigator.maxTouchPoints > 0) {
-      import("https://cdn.jsdelivr.net/npm/@dragdroptouch/drag-drop-touch@2.0.3/dist/drag-drop-touch.esm.min.js")
-        .then(({enableDragDropTouch}) => enableDragDropTouch(document, document, {
-          isPressHoldMode: true,
-          pressHoldDelayMS: 400,
-          pressHoldMargin: 25,
-          pressHoldThresholdPixels: 5,
-        }))
-        .catch(error => console.warn('Touch drag helper could not load:', error));
-    }
-  </script>
   <div class="catalog-app" data-smark='{"type":"form","name":"catalog"}'>
     <header class="catalog-heading">
       <div>
@@ -1088,6 +1076,22 @@ inventory service, or order/payment system.
     <p class="catalog-footnote">Drag any product tile to rearrange the grid. Select its image to replace the photo or tap ✏️ for details and removal.</p>
   </div>
 </div>
+{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% raw %}<!-- examples_catalog_assets {{{ -->{% endraw %}
+{% capture examples_catalog_assets -%}
+<script type="module">
+  if (navigator.maxTouchPoints > 0) {
+    import("https://cdn.jsdelivr.net/npm/@dragdroptouch/drag-drop-touch@2.0.3/dist/drag-drop-touch.esm.min.js")
+      .then(({enableDragDropTouch}) => enableDragDropTouch(document, document, {
+        isPressHoldMode: true,
+        pressHoldDelayMS: 400,
+        pressHoldMargin: 25,
+        pressHoldThresholdPixels: 5,
+      }))
+      .catch(error => console.warn('Touch drag helper could not load:', error));
+  }
+</script>
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- examples_catalog_css {{{ -->{% endraw %}
@@ -1317,8 +1321,9 @@ product's pencil button.
 The toolbar's **Remove product** action removes an empty draft first; when no
 empty products remain, it removes the last product.
 
-The sample catalog payload is in the **Data** tab; the JavaScript reads it from
-the preview's `demo-data` script element.
+The sample catalog payload and touch-drag support code are in the **Assets**
+tab; the JavaScript reads the sample data from the preview's `demo-data` script
+element.
 
 This front-end catalog editor exports structured product data; it does not
 implement checkout, inventory services, or payments.
@@ -1516,6 +1521,7 @@ export default async ({ expect, root, readField, writeField, page }) => {
     formId="examples_product_catalog"
     title="Product catalog editor and picker"
     htmlSource=examples_catalog_html
+    assetsSource=examples_catalog_assets
     cssSource=examples_catalog_css
     jsHead=examples_catalog_jsHead
     jsSource=examples_catalog_js

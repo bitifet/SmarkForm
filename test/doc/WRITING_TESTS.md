@@ -180,11 +180,13 @@ the iframe preview, so the interactive preview in the documentation also works c
 
 No sampletab parameters are currently filtered out. The manifest stores the
 parsed `demoValue` plus a `hasDemoValue` flag, which distinguishes an omitted
-parameter from a supplied JSON `null`. Sampletabs show supplied data in a
-copyable Data tab and embed it in `<script id="demo-data"
-type="application/json">` in the preview. The regular co-located test receives
-an empty `{}` script so custom `jsHead` code can parse it without preloading the
-sample data.
+parameter from a supplied JSON `null`. Sampletabs show supplied data as a
+pretty-printed JSON script in the Assets tab and embed it in `<script
+id="demo-data" type="application/json">` in the preview. An optional
+`assetsSource` parameter adds supplementary HTML assets to the tab and preview;
+the collector carries it into regular and demoValue round-trip test pages. The
+regular co-located test receives an empty `{}` script so custom `jsHead` code
+can parse it without preloading the sample data.
 
 ### demoValue round-trip smoke test
 
@@ -300,5 +302,4 @@ npm run test test/co_located_tests.tests.js
 - Disable custom test but keep smoke checks: set `tests=false`
 - Intentional errors: set `expectedConsoleErrors` / `expectedPageErrors`
 - All examples must declare `tests` (either custom or `false`)
-
 

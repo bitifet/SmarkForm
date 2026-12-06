@@ -23,6 +23,8 @@ function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content<
         compactDark: logoSvg(111, 100),
     };
     const hasDemoData = options.demoValue !== undefined;
+    const hasCustomAssets = typeof options.assetsSource === 'string' && options.assetsSource.length > 0;
+    const hasAssetsTab = hasDemoData || hasCustomAssets;
     const demoDataScript = options.demoDataScript || (
         hasDemoData
             ? `<script id="demo-data" type="application/json">${JSON.stringify(options.demoValue)}</script>`
@@ -35,24 +37,30 @@ function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content<
     );
     const escapedDemoDataScript = demoDataScript.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const escapedDemoDataScriptWithEditor = demoDataScriptWithEditor.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const dataTab = hasDemoData
-        ? '<a class="tab-label" href="#example-max:data" data-tab="data">📦 Data</a>'
+    const escapedAssetsSource = hasCustomAssets
+        ? options.assetsSource.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         : '';
-    const dataContent = hasDemoData
-        ? `<div class="tab-content tab-content-data tab-code">
-             <div class="smarkform-demo-data-variant" data-demo-data-mode="plain"><pre><code>${escapedDemoDataScript}</code></pre></div>
-             <div class="smarkform-demo-data-variant" data-demo-data-mode="editor" hidden><pre><code>${escapedDemoDataScriptWithEditor}</code></pre></div>
+    const assetsTab = hasAssetsTab
+        ? '<a class="tab-label" href="#example-max:assets" data-tab="assets">📦 Assets</a>'
+        : '';
+    const assetsContent = hasAssetsTab
+        ? `<div class="tab-content tab-content-assets tab-code">
+             ${hasDemoData ? `<section class="smarkform-assets-data"><h3>Sample data</h3><div class="smarkform-assets-data-source">
+               <div class="smarkform-demo-data-variant" data-demo-data-mode="plain"><pre><code>${escapedDemoDataScript}</code></pre></div>
+               <div class="smarkform-demo-data-variant" data-demo-data-mode="editor" hidden><pre><code>${escapedDemoDataScriptWithEditor}</code></pre></div>
+             </div></section>` : ''}
+             ${hasCustomAssets ? `<section class="smarkform-assets-extra"><h3>Supporting assets</h3><div class="smarkform-assets-extra-source"><pre><code>${escapedAssetsSource}</code></pre></div></section>` : ''}
            </div>`
         : '';
-    const labels = hasDemoData
+    const labels = hasAssetsTab
         ? `<a class="tab-label" href="#example-max:html" data-tab="html">HTML</a>
-           ${dataTab}
+           ${assetsTab}
            <a class="tab-label tab-active" href="#example-max:preview" data-tab="preview">Preview</a>`
         : `<a class="tab-label tab-label-active" href="#example-max:preview" data-tab="preview">Preview</a>
            <a class="tab-label" href="#example-max:html" data-tab="html">HTML</a>`;
-    const contents = hasDemoData
+    const contents = hasAssetsTab
         ? `<div class="tab-content tab-content-html tab-code"><pre>Example source</pre></div>
-           ${dataContent}
+           ${assetsContent}
            <div class="tab-content tab-content-preview tab-active">
              <div class="smarkform_example" style="overflow:auto">
                <div class="smarkform-preview-spinner"></div>
@@ -79,6 +87,7 @@ function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content<
         jsHidden: '-',
         jsSource: '-',
         demoValue: hasDemoData ? options.demoValue : '-',
+        assetsSource: hasCustomAssets ? options.assetsSource : '-',
         demoDataScript,
         demoDataScriptWithEditor,
         showEditor: options.showEditor !== false,
@@ -201,7 +210,7 @@ test('sampletab hash links select tabs with or without the _fs fullscreen suffix
     await expect(container).not.toHaveClass(/smarkform-maximized/);
 });
 
-test('demoValue adds a copyable Data tab and embeds the JSON script in preview and editor modes', async ({ page }) => {
+test('demoValue appears in the Assets tab and embeds the JSON script in preview and editor modes', async ({ page }) => {
     const demoValue = {catalog: {products: [{name: 'Canvas $$ Bag'}]}};
     const json = JSON.stringify(demoValue, null, 2);
     const wrappedJson = JSON.stringify({demo: demoValue}, null, 2);
@@ -220,19 +229,19 @@ test('demoValue adds a copyable Data tab and embeds the JSON script in preview a
     ).html);
 
     const container = page.locator('#example-max');
-    const dataTab = container.locator('.tab-label[data-tab="data"]');
+    const assetsTab = container.locator('.tab-label[data-tab="assets"]');
     const previewTab = container.locator('.tab-label[data-tab="preview"]');
     const tabOrder = await container.locator('.tab-label').evaluateAll(tabs =>
         tabs.map(tab => tab.dataset.tab)
     );
-    expect(tabOrder.indexOf('data')).toBe(tabOrder.indexOf('preview') - 1);
+    expect(tabOrder.indexOf('assets')).toBe(tabOrder.indexOf('preview') - 1);
 
-    await page.evaluate(() => { location.hash = '#example-max:data'; });
-    await expect(dataTab).toHaveClass(/tab-label-active/);
-    const dataPanel = container.locator('.tab-content-data');
-    await expect(dataPanel).toBeVisible();
-    await expect(dataPanel.locator('[data-demo-data-mode="plain"] pre')).toContainText(demoDataScript);
-    await expect(dataPanel.locator('[data-demo-data-mode="editor"]')).toBeHidden();
+    await page.evaluate(() => { location.hash = '#example-max:assets'; });
+    await expect(assetsTab).toHaveClass(/tab-label-active/);
+    const assetsPanel = container.locator('.tab-content-assets');
+    await expect(assetsPanel).toBeVisible();
+    await expect(assetsPanel.locator('[data-demo-data-mode="plain"] pre')).toContainText(demoDataScript);
+    await expect(assetsPanel.locator('[data-demo-data-mode="editor"]')).toBeHidden();
 
     const frame = page.frameLocator('.smarkform-preview-frame');
     await previewTab.click();
@@ -247,33 +256,71 @@ test('demoValue adds a copyable Data tab and embeds the JSON script in preview a
         body.ownerDocument.defaultView.previewDemoValue
     )).toEqual(demoValue);
     await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', prettyScriptText(json));
-    await dataTab.click();
-    await expect(dataPanel).toBeVisible();
-    await expect(dataPanel.locator('[data-demo-data-mode="plain"]')).toBeVisible();
-    await expect(dataPanel.locator('[data-demo-data-mode="editor"]')).toBeHidden();
+    await assetsTab.click();
+    await expect(assetsPanel).toBeVisible();
+    await expect(assetsPanel.locator('[data-demo-data-mode="plain"]')).toBeVisible();
+    await expect(assetsPanel.locator('[data-demo-data-mode="editor"]')).toBeHidden();
     await expect(frame.locator('.smarkform-editor-stack')).toHaveCount(0);
 
     await container.locator('.smarkform-edit-toggle').check();
-    await expect(dataTab).toBeVisible();
-    const dataEditor = dataPanel.locator('.smarkform-ace-editor');
-    await expect(dataEditor).toBeVisible();
-    await expect(dataEditor).toHaveJSProperty('textContent', demoDataScript);
+    await expect(assetsTab).toBeVisible();
+    const sampleDataEditor = assetsPanel.locator('.smarkform-assets-data-source .smarkform-ace-editor');
+    await expect(sampleDataEditor).toBeVisible();
+    await expect(sampleDataEditor).toHaveJSProperty('textContent', demoDataScript);
     await container.locator('.smarkform-include-editor-toggle').check();
     await expect.poll(() => frame.locator('body').evaluate(body =>
         body.ownerDocument.defaultView.previewDemoValue
     )).toEqual({demo: demoValue});
     await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', prettyScriptText(wrappedJson));
-    await expect(dataEditor).toHaveJSProperty('textContent', demoDataScriptWithEditor);
+    await expect(sampleDataEditor).toHaveJSProperty('textContent', demoDataScriptWithEditor);
     await previewTab.click();
     await expect(frame.locator('.smarkform-editor-demo')).toBeVisible();
-    const editedValue = {catalog: {products: [{name: 'Updated from Data tab'}]}};
+    const editedValue = {catalog: {products: [{name: 'Updated from Assets tab'}]}};
     const editedScript = `<script id="demo-data" type="application/json">${JSON.stringify({demo: editedValue})}</script>`;
-    await dataTab.click();
-    await dataEditor.fill(editedScript);
+    await assetsTab.click();
+    await sampleDataEditor.fill(editedScript);
     await container.locator('.smarkform-run-btn').click();
     await expect.poll(() => frame.locator('body').evaluate(body =>
         body.ownerDocument.defaultView.previewDemoValue
     )).toEqual({demo: editedValue});
+});
+
+test('Assets tab displays additional snippets and Run injects the edited assets into the preview', async ({ page }) => {
+    const assetsSource = '<script>window.supportingAssetLoaded = "original";</script>';
+    await page.setContent(sampletabsFixture(
+        '<div id="myForm$$"><p>Asset-backed preview</p></div>',
+        {assetsSource}
+    ).html);
+
+    const container = page.locator('#example-max');
+    const assetsTab = container.locator('.tab-label[data-tab="assets"]');
+    const previewTab = container.locator('.tab-label[data-tab="preview"]');
+    const assetsPanel = container.locator('.tab-content-assets');
+    await expect(assetsTab).toBeVisible();
+    expect(await container.locator('.tab-label').evaluateAll(tabs =>
+        tabs.map(tab => tab.dataset.tab).indexOf('assets')
+    )).toBeLessThan(await container.locator('.tab-label').evaluateAll(tabs =>
+        tabs.map(tab => tab.dataset.tab).indexOf('preview')
+    ));
+    await expect(assetsPanel.locator('.smarkform-assets-extra-source pre')).toContainText(assetsSource);
+
+    const frame = page.frameLocator('.smarkform-preview-frame');
+    await previewTab.click();
+    await expect.poll(() => frame.locator('body').evaluate(body =>
+        body.ownerDocument.defaultView.supportingAssetLoaded
+    )).toBe('original');
+
+    await assetsTab.click();
+    await container.locator('.smarkform-edit-toggle').check();
+    const assetsEditor = assetsPanel.locator('.smarkform-assets-extra-source .smarkform-ace-editor');
+    await expect(assetsEditor).toBeVisible();
+    await expect(assetsEditor).toHaveJSProperty('textContent', assetsSource);
+    const editedAssets = '<script>window.supportingAssetLoaded = "edited";</script>';
+    await assetsEditor.fill(editedAssets);
+    await container.locator('.smarkform-run-btn').click();
+    await expect.poll(() => frame.locator('body').evaluate(body =>
+        body.ownerDocument.defaultView.supportingAssetLoaded
+    )).toBe('edited');
 });
 
 test('direct fullscreen hash restores scroll to the example when leaving fullscreen', async ({ page }) => {

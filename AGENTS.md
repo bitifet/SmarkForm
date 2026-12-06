@@ -416,13 +416,15 @@ npm run test:quick  # one randomly-chosen browser (fast, non-deterministic)
   item-specific dialogs, focus return, empty-item preference, and removal while
   open.
 - `test/co_located_tests_validation.tests.js` guards the sampletab editor wrapper: examples with `showEditor=true` must not use absolute trigger `context`/`target` paths (nor absolute `myForm.find('/…')` calls in example JS) — the editor wraps content in a `demo` subform and those break with `UNKNOWN_ACTION` in the preview while co-located tests still pass.
-- Sampletabs with `demoValue` have a copyable Data tab before Preview. The
-  controller injects its `demo-data` JSON script before the example root in both
-  normal and editor previews. The reader-facing Data tab stays plain when Edit
+- Sampletabs with `demoValue` have a copyable Assets tab before Preview. The
+  tab shows a pretty-printed `demo-data` JSON script and can also show
+  `assetsSource` snippets, which the preview injects after the example markup.
+  The controller injects the `demo-data` JSON script before the example root in both
+  normal and editor previews. The Assets tab shows the plain payload when Edit
   is off, even if Show playground editor is checked; in Edit mode, Include editor
   selects the `{demo: …}` JSON variant. Both variants are pretty-printed with
-  two-space indentation. The JS accessor stays identical. The Data tab is
-  editable, and Run uses its current script. The regular co-located test gets an
+  two-space indentation. The JS accessor stays identical. The Assets tab is
+  editable, and Run uses its current sources. The regular co-located test gets an
   empty payload, while the round-trip test gets the real payload.
   `test/sampletabs_maximize.tests.js` covers these variants and editor behavior.
 - Sampletab `showEditor` controls the preview-only “Show playground editor” checkbox: `true` starts checked, omission starts unchecked, and explicit `false` disables it. Edit mode has a separate “Include playground editor” checkbox that always starts unchecked; enabling it updates the editable HTML/JS and preview, without changing the Show checkbox's state. The toolbar has a Maximize/Restore toggle immediately before the per-example `❓` link; Escape restores, maximized previews lock background interaction, and the geometry transition respects reduced-motion settings. The maximized tabbar moves Notes with the other tabs and shows a full or compact color-scheme-aware SmarkForm logo at the right. Reserve explicit false for real conflicts or behavior changes (custom import/export handlers, own editor/absolute targets, or a focus sequence being taught); visual/data-light examples can omit it and let readers opt in.
@@ -438,7 +440,7 @@ npm run test:quick  # one randomly-chosen browser (fast, non-deterministic)
 - `docs/_guides/events.md` includes the tested `events-animated-tasks` example, which uses `afterRender` and `beforeUnrender` for CSS transitions.
 - `docs/_guides/mixin_types.md` keeps the `mixin_nested_composition` preview at full width and uses `minHeight=75` so the form and JSON editor have room.
 - The shared JSON editor has a 16em minimum height and a 24em maximum in normal layout. Maximized landscape previews place it in a right-side pane and expand it to the iframe height; portrait keeps it stacked below the demo but caps it at 40% of the viewport (using `dvh` where supported) so the example retains room. The action rail rotates counterclockwise only in landscape. Update `docs/_includes/components/sampletabs_ctrl.md` and this note together if sizing changes.
-- `test/sampletabs_maximize.tests.js` covers the maximize overlay, focus/escape restoration, `_fs` and regular tab deep links, the conditional Data tab and `demo-data` script in editor/non-editor previews, responsive logo/tabbar alignment, landscape/portrait editor layouts (including the portrait height cap), normal-preview authored textarea sizing and JSON editor bounds, and reduced-motion animation behavior.
+- `test/sampletabs_maximize.tests.js` covers the maximize overlay, focus/escape restoration, `_fs` and regular tab deep links, the conditional Assets tab, `demo-data` script and custom asset injection in editor/non-editor previews, responsive logo/tabbar alignment, landscape/portrait editor layouts (including the portrait height cap), normal-preview authored textarea sizing and JSON editor bounds, and reduced-motion animation behavior.
 - `test/presentation_timer.tests.js` covers the presentation's global Space navigation toggle, progress endpoints, duration input, confirmation dialogs, countdown reset, and restoring the progress-bar color.
 - `docs/_accessibility/keyboard_navigation.md` preloads `nav-tabflow`; `nav-details` models the supported collapsed-section flow, and `nav-composite` covers Ctrl+Enter navigation across sibling forms/lists, scalar-list singleton boundaries, hidden/disabled destinations, `jump-boundary` overrides (which consume navigation at their edges), and last-focus restoration after movement and item removal. A bare native summary is not a SmarkForm navigation field. In Playwright, wait at least 20 ms after an explicit `.focus()` before synthesizing Enter so the IME-advance guard does not classify it as an immediate native advance.
 - Runnable examples that declare hotkeys should include the Ctrl-hint CSS unless they are intentionally teaching hotkey configuration before reveal (the Hotkeys page's `hk-define` example). Use the centered badge placement (`top:0.75em`) shown in `hk-reveal`; `nav-tabflow` has a co-located test for both the `data-hotkey` attribute and its generated badge.
@@ -476,6 +478,7 @@ node scripts/collect-docs-examples.js
 - Runs automatically as part of `npm run pretest`
 - Scans docs/ for co-located examples
 - Creates `test/.cache/docs_examples.json` for the test suite
+- Carries an optional `assetsSource` capture into co-located tests and generated Showcase sampletabs so external/module assets execute in the isolated preview.
 - The manifest carries `hasDemoValue` separately from the parsed value, so a
   provided JSON `null` remains distinguishable from an omitted `demoValue`.
 - For sampletabs with a numeric `showcase_order`, writes the ignored
@@ -991,7 +994,7 @@ documented `on...` spelling. See
   editor inclusion conflicts with the example. Set `tests=false` for documentation
   examples whose tests are defined in standalone files under `test/`.
 - **Always use `demoValue`** to preload data — never hardcode initial values in
-  a custom `jsHead`. Examples with data get a copyable Data tab containing
+  a custom `jsHead`. Examples with data get a copyable Assets tab containing
   `<script id="demo-data" type="application/json">…</script>`; the preview also
   injects that script before the `myForm$$` root. Read its payload with
   `JSON.parse(document.getElementById("demo-data").textContent)`. When the

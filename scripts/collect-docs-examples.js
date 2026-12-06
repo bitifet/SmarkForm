@@ -247,6 +247,7 @@ function generateShowcaseInclude(examples) {
     const captures = new Map();
     for (const [key, name] of [
       ['htmlSource', 'html'],
+      ['assetsSource', 'assets'],
       ['cssSource', 'css'],
       ['cssHidden', 'cssHidden'],
       ['jsHead', 'jsHead'],
@@ -449,6 +450,7 @@ function extractExamples(filePath) {
     
     // Apply transformations
     const htmlSource = applyTransformations(resolvedParams.htmlSource, `-${formId}`);
+    const assetsSource = applyTransformations(resolvedParams.assetsSource, `-${formId}`);
     const cssSource = stripImportant(applyTransformations(resolvedParams.cssSource || '', `-${formId}`));
     const jsHead = applyTransformations(resolvedParams.jsHead, `-${formId}`);
     const jsHidden = applyTransformations(resolvedParams.jsHidden, `-${formId}`);
@@ -490,6 +492,7 @@ function extractExamples(filePath) {
       file: relativePath,
       formId,
       htmlSource: htmlSource || '',
+      assetsSource: assetsSource || '',
       cssSource: cssSource || '',
       jsHead: jsHead || defaultJsHead,
       jsHidden: jsHidden || '',

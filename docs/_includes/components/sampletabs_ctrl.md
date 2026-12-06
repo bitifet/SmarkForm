@@ -11,7 +11,7 @@ if (typeof ace !== 'undefined') {
     ace.config.set('basePath', 'https://cdn.jsdelivr.net/npm/ace-builds@1.43.6/src-min-noconflict/');
     ace.config.set('useWorker', false);
 }
-var SMARKFORM_EDITOR_KINDS = ['html', 'css', 'js', 'data'];
+var SMARKFORM_EDITOR_KINDS = ['html', 'css', 'js', 'data', 'assets'];
 var SMARKFORM_ACE_MIN_LINES = 5;
 var SMARKFORM_ACE_MAX_LINES = 35;
 /* Minimum iframe height applied when no explicit minHeight is given. Matches the
@@ -519,7 +519,7 @@ function smarkformBuildEditorHtml(htmlSrc, hasDemoValue) {
         + p.closeTag
         + (p.after || ''); /* append sibling <template> elements outside the form */
 }
-/* Render SmarkForm example into an iframe. srcs = {html, css, js, hasEditor}
+/* Render SmarkForm example into an iframe. srcs = {html, assets, css, js, hasEditor}
    done (optional): called when the iframe has finished loading, used by the
    render scheduler to know when a slot has freed up. */
 function smarkformRenderIframe(iframe, data, srcs, done) {
@@ -570,8 +570,9 @@ function smarkformRenderIframe(iframe, data, srcs, done) {
         + '\u003cmeta charset="UTF-8"\u003e'
         + '\u003c' + S + ' src="' + data.smarkformUrl + '"\u003e\u003c/' + S + '\u003e'
          + '\u003cstyle\u003e' + baseCss + '\n' + editorCss + '\n' + (srcs.css || '') + '\n' + maximizedCss + '\u003c/style\u003e'
-          + '\u003c/head\u003e\u003cbody class="' + bodyClasses + '"\u003e'
+        + '\u003c/head\u003e\u003cbody class="' + bodyClasses + '"\u003e'
         + (srcs.html || '')
+        + (srcs.assets || '')
         + sTag
          + '\u003c/body\u003e\u003c/html\u003e';
     iframe.onload = function() {
@@ -851,8 +852,8 @@ document.addEventListener('DOMContentLoaded', function() {
         var savedContents = {};
         var aceEditors = {};
         applyHashTab(true);
-        var syncDemoDataTab = function() {
-            /* The reader-facing Data tab shows the example's own payload by
+        var syncAssetsDataVariants = function() {
+            /* The reader-facing Assets tab shows the example's own payload by
                default. Only source-edit mode exposes the editor-wrapped JSON. */
             var useEditor = editMode && includeEditor;
             var mode = useEditor ? 'editor' : 'plain';
@@ -860,7 +861,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 source.hidden = source.dataset.demoDataMode !== mode;
             });
         };
-        syncDemoDataTab();
+        syncAssetsDataVariants();
         var previewSrcs = function() {
             var useEditor = editMode ? includeEditor : showEditor;
             /* The copyable demo-data script is prepended to the example source in
@@ -877,6 +878,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!demoDataScript || demoDataScript === '-') {
                 demoDataScript = '';
             }
+            var assetsSource = r(data.assetsSource);
             var exampleHtml = r(data.htmlSource);
             var editableHtml = useEditor
                 ? smarkformBuildEditorHtml(
@@ -888,6 +890,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 html: [demoDataScript, editableHtml].filter(Boolean).join('\n'),
                 htmlSource: editableHtml,
                 demoDataScript: demoDataScript,
+                /* Supporting assets stay separate from the authored HTML and JS tabs. */
+                assets: assetsSource,
                 css:  [r(data.css), r(data.cssHidden)].filter(Boolean).join('\n'),
                 js:   [r(jsHeadSrc), r(data.jsHidden), r(data.jsSource)].filter(Boolean).join('\n'),
                 hasEditor: useEditor
@@ -922,10 +926,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 savedContents.js = jsTab.innerHTML;
                 aceEditors.js = smarkformMakeAceEditor(jsTab, 'ace/mode/javascript', srcs.js);
             }
-            var dataTab = container.querySelector('.tab-content-data');
-            if (dataTab && srcs.demoDataScript) {
-                savedContents.data = dataTab.innerHTML;
-                aceEditors.data = smarkformMakeAceEditor(dataTab, 'ace/mode/html', srcs.demoDataScript);
+            var dataSource = container.querySelector('.smarkform-assets-data-source');
+            if (dataSource && srcs.demoDataScript) {
+                savedContents.data = dataSource.innerHTML;
+                aceEditors.data = smarkformMakeAceEditor(dataSource, 'ace/mode/html', srcs.demoDataScript);
+            }
+            var assetsSource = container.querySelector('.smarkform-assets-extra-source');
+            if (assetsSource && srcs.assets) {
+                savedContents.assets = assetsSource.innerHTML;
+                aceEditors.assets = smarkformMakeAceEditor(assetsSource, 'ace/mode/html', srcs.assets);
             }
         };
         /* --- Schedule initial render via shared priority scheduler --- */
@@ -991,7 +1000,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 includeEditorToggle.checked = includeEditor;
                 includeEditorToggle.closest('label').style.display = editMode ? '' : 'none';
             }
-            syncDemoDataTab();
+            syncAssetsDataVariants();
         };
         syncEditorToggles();
         editToggle.addEventListener('change', function() {
@@ -1011,12 +1020,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 aceEditors = {};
                 SMARKFORM_EDITOR_KINDS.forEach(function(kind) {
                     if (Object.prototype.hasOwnProperty.call(savedContents, kind)) {
-                        var tab = container.querySelector('.tab-content-' + kind);
+                        var selector = kind === 'data'
+                            ? '.smarkform-assets-data-source'
+                            : kind === 'assets'
+                                ? '.smarkform-assets-extra-source'
+                                : '.tab-content-' + kind;
+                        var tab = container.querySelector(selector);
                         if (tab) tab.innerHTML = savedContents[kind] || '';
                     }
                 });
                 savedContents = {};
-                syncDemoDataTab();
+                syncAssetsDataVariants();
                 smarkformRenderIframe(iframe, data, previewSrcs());
             }
         });
@@ -1025,10 +1039,11 @@ document.addEventListener('DOMContentLoaded', function() {
             renderTask.canceled = true; /* cancel scheduled initial render if still pending */
             if (editMode && updateEditableSource) {
                 var srcs = previewSrcs();
-                /* Update HTML, JS and Data editors when the playground wrapper changes. */
+                /* Update HTML, JS and sample-data editors when the playground wrapper changes. */
                 if (aceEditors.html) aceEditors.html.setValue(srcs.htmlSource, -1);
                 if (aceEditors.js) aceEditors.js.setValue(srcs.js, -1);
                 if (aceEditors.data) aceEditors.data.setValue(srcs.demoDataScript, -1);
+                if (aceEditors.assets) srcs.assets = aceEditors.assets.getValue();
                 smarkformRenderIframe(iframe, data, srcs);
             } else {
                 smarkformRenderIframe(iframe, data, previewSrcs());
@@ -1058,8 +1073,10 @@ document.addEventListener('DOMContentLoaded', function() {
             var srcs = previewSrcs();
             var exampleHtml = aceEditors.html ? aceEditors.html.getValue() : srcs.htmlSource;
             var demoDataScript = aceEditors.data ? aceEditors.data.getValue() : srcs.demoDataScript;
+            var assetsSource = aceEditors.assets ? aceEditors.assets.getValue() : srcs.assets;
             smarkformRenderIframe(iframe, data, {
                 html: [demoDataScript, exampleHtml].filter(Boolean).join('\n'),
+                assets: assetsSource,
                 css:  aceEditors.css  ? aceEditors.css.getValue()  : srcs.css,
                 js:   aceEditors.js   ? aceEditors.js.getValue()   : srcs.js,
                 hasEditor: srcs.hasEditor
@@ -1528,8 +1545,8 @@ body.smarkform-has-maximized-sampletab {
     content: "⚙️ JS";
   }
 
-  .tab-content-data::before {
-    content: "📦 Data";
+  .tab-content-assets::before {
+    content: "📦 Assets";
   }
   
   .tab-content-preview::before {
@@ -1561,7 +1578,7 @@ body.smarkform-has-maximized-sampletab {
   .tab-content-html { order: 10; }
   .tab-content-css { order: 20; }
   .tab-content-js { order: 30; }
-  .tab-content-data { order: 40; }
+  .tab-content-assets { order: 40; }
   .tab-content-preview { order: 50; }
   .tab-content-notes { order: 60; }
   /* Active tab always comes first */

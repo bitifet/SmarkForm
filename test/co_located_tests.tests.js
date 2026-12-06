@@ -201,7 +201,7 @@ function makeDemoDataScript(value) {
 }
 
 function generateTestHTML(example) {
-  const { formId, htmlSource, cssSource, jsHidden, jsSource, smarkformOptions } = example;
+  const { formId, htmlSource, assetsSource, cssSource, jsHidden, jsSource, smarkformOptions } = example;
   let { jsHead } = example;
 
   // If smarkformOptions is present, patch the default constructor call to include options.
@@ -249,6 +249,7 @@ function generateTestHTML(example) {
 <body>
   ${emptyDemoData}
   ${bodyContent}
+  ${assetsSource}
   
   <script src="/dist/SmarkForm.umd.js"></script>
   <script>
@@ -272,7 +273,7 @@ function generateTestHTML(example) {
  * listeners or extra setup defined by the example are still active.
  */
 function generateDemoValueTestHTML(example) {
-  const { formId, htmlSource, cssSource, jsHidden, jsSource, demoValue, smarkformOptions } = example;
+  const { formId, htmlSource, assetsSource, cssSource, jsHidden, jsSource, demoValue, smarkformOptions } = example;
 
   // Read the same copyable data script that the interactive sampletab preview uses.
   const constructorOpts = JSON.stringify(smarkformOptions || {});
@@ -312,6 +313,7 @@ function generateDemoValueTestHTML(example) {
 <body>
   ${demoData}
   ${bodyContent}
+  ${assetsSource}
 
   <script src="/dist/SmarkForm.umd.js"></script>
   <script>
