@@ -197,8 +197,9 @@ When `demoValue` is provided:
    const value = JSON.parse(document.getElementById("demo-data").textContent);
    const myForm = new SmarkForm(document.getElementById("myForm-example"), {value});
    ```
-   The reader-facing Data tab stays plain when Edit mode is off, even if Show
-   playground editor is checked. In Edit mode, its JSON follows the Include
+   The reader-facing Data tab stays plain and pretty-prints JSON with two-space
+   indentation when Edit mode is off, even if Show playground editor is checked.
+   In Edit mode, its JSON follows the Include
    playground editor toggle and wraps under `demo` when checked. The preview
    script follows whichever editor mode is active. The JS accessor and
    constructor code remain the same; only the script's JSON value changes.
@@ -446,7 +447,9 @@ Existing co-located tests are unaffected — they still start with an empty form
 Sampletabs also show that complete script element in a **Data** tab immediately
 before Preview. The preview inserts the same script before the example's
 `myForm$$` root, so custom JS can read it with
-`JSON.parse(document.getElementById("demo-data").textContent)`.
+`JSON.parse(document.getElementById("demo-data").textContent)`. The shared
+controller pretty-prints plain and editor-wrapped payloads with two-space
+indentation; source `demoValue` captures can remain compact.
 
 ## Adding Realistic Demo Data
 

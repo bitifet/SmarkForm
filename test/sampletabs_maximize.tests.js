@@ -203,9 +203,11 @@ test('sampletab hash links select tabs with or without the _fs fullscreen suffix
 
 test('demoValue adds a copyable Data tab and embeds the JSON script in preview and editor modes', async ({ page }) => {
     const demoValue = {catalog: {products: [{name: 'Canvas $$ Bag'}]}};
-    const json = JSON.stringify(demoValue);
-    const demoDataScript = `<script id="demo-data" type="application/json">${json}</script>`;
-    const demoDataScriptWithEditor = `<script id="demo-data" type="application/json">${JSON.stringify({demo: demoValue})}</script>`;
+    const json = JSON.stringify(demoValue, null, 2);
+    const wrappedJson = JSON.stringify({demo: demoValue}, null, 2);
+    const prettyScriptText = value => `\n${value}\n`;
+    const demoDataScript = `<script id="demo-data" type="application/json">\n${json}\n</script>`;
+    const demoDataScriptWithEditor = `<script id="demo-data" type="application/json">\n${wrappedJson}\n</script>`;
     const readData = 'window.previewDemoValue = JSON.parse(document.getElementById("demo-data").textContent);';
     await page.setContent(sampletabsFixture(
         '<div id="myForm$$"><p>Payload-driven preview</p></div>',
@@ -237,14 +239,14 @@ test('demoValue adds a copyable Data tab and embeds the JSON script in preview a
     await expect.poll(() => frame.locator('body').evaluate(body =>
         body.ownerDocument.defaultView.previewDemoValue
     )).toEqual({demo: demoValue});
-    await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', JSON.stringify({demo: demoValue}));
+    await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', prettyScriptText(wrappedJson));
     await expect(frame.locator('.smarkform-editor-demo')).toBeVisible();
 
     await container.locator('.smarkform-show-editor-toggle').uncheck();
     await expect.poll(() => frame.locator('body').evaluate(body =>
         body.ownerDocument.defaultView.previewDemoValue
     )).toEqual(demoValue);
-    await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', json);
+    await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', prettyScriptText(json));
     await dataTab.click();
     await expect(dataPanel).toBeVisible();
     await expect(dataPanel.locator('[data-demo-data-mode="plain"]')).toBeVisible();
@@ -260,7 +262,7 @@ test('demoValue adds a copyable Data tab and embeds the JSON script in preview a
     await expect.poll(() => frame.locator('body').evaluate(body =>
         body.ownerDocument.defaultView.previewDemoValue
     )).toEqual({demo: demoValue});
-    await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', JSON.stringify({demo: demoValue}));
+    await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', prettyScriptText(wrappedJson));
     await expect(dataEditor).toHaveJSProperty('textContent', demoDataScriptWithEditor);
     await previewTab.click();
     await expect(frame.locator('.smarkform-editor-demo')).toBeVisible();

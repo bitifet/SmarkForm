@@ -814,6 +814,37 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!srcEl || !iframe) return;
         var data = JSON.parse(srcEl.textContent);
         var r = function(s) { return (s && s !== '-') ? s.replace(/\$\$/g, '') : ''; };
+        /* demoValue is JSON already, so show the data script in a readable
+           format without requiring every example author to reindent it. */
+        var formatDemoDataScripts = function() {
+            if (data.demoValue === '-' || typeof data.demoValue === 'undefined') return;
+            var value;
+            try {
+                value = typeof data.demoValue === 'string'
+                    ? JSON.parse(data.demoValue)
+                    : data.demoValue;
+            } catch (_error) {
+                return;
+            }
+            var scriptFor = function(payload) {
+                var json = JSON.stringify(payload, null, 2)
+                    .replace(/</g, '\\u003c')
+                    .replace(/>/g, '\\u003e')
+                    .replace(/&/g, '\\u0026');
+                return '<script id="demo-data" type="application/json">\n'
+                    + json + '\n</' + 'script>';
+            };
+            data.demoDataScript = scriptFor(value);
+            data.demoDataScriptWithEditor = scriptFor({demo: value});
+            container.querySelectorAll('.smarkform-demo-data-variant').forEach(function(variant) {
+                var code = variant.querySelector('pre code');
+                if (!code) return;
+                code.textContent = variant.dataset.demoDataMode === 'editor'
+                    ? data.demoDataScriptWithEditor
+                    : data.demoDataScript;
+            });
+        };
+        formatDemoDataScripts();
         var showEditor = !!data.showEditor;
         var includeEditor = false;
         var editMode = false;

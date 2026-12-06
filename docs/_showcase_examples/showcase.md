@@ -1127,7 +1127,7 @@ input constraints; the example does not implement a race-distance business rule.
     <button data-smark='{"action":"removeItem","context":"members","target":"*","preserve_non_empty":true,"hotkey":"Delete"}' title="Remove empty slots">🧹</button>
   </header>
 
-  <ul data-smark='{"type":"list","name":"members","sortable":true,"max_items":5,"export_empties":false}'>
+  <ul class="member-list" data-smark='{"type":"list","name":"members","sortable":true,"max_items":5,"export_empties":false}'>
     <li>
       <div>
         <p>
@@ -1135,14 +1135,30 @@ input constraints; the example does not implement a race-distance business rule.
           <label data-smark>Name:</label>
           <input data-smark name="name" type="text" placeholder="Full name">
         </p>
-        <div class="row">
-          <label data-smark>Age:</label>
-          <input data-smark name="age" type="number" min="5" max="99" style="width:6em">
-          <label data-smark style="margin-left:1em">Sex:</label>
+        <div class="row identity-row">
+          <div class="inline-field id-field">
+            <label data-smark>Id / Passport:</label>
+            <input data-smark name="id_passport" type="text" placeholder="ID or passport">
+          </div>
+          <div class="inline-field age-field">
+            <label data-smark>Age:</label>
+            <input data-smark name="age" type="number" min="5" max="99">
+          </div>
+          <label data-smark>Sex:</label>
           <span class="radio-group">
             <label><input type="radio" data-smark name="sex" value="M"> M</label>
             <label><input type="radio" data-smark name="sex" value="F"> F</label>
           </span>
+        </div>
+        <p class="address-row">
+          <label data-smark>Address:</label>
+          <input data-smark name="address" type="text" placeholder="Street address">
+        </p>
+        <div class="row contact-row">
+          <label data-smark>Email:</label>
+          <input data-smark name="email" type="email" placeholder="name@example.com">
+          <label data-smark>Phone:</label>
+          <input data-smark name="phone" type="tel" placeholder="Phone number">
         </div>
         <p class="row fee-row">
           <label data-smark>Registration fee:</label>
@@ -1153,10 +1169,17 @@ input constraints; the example does not implement a race-distance business rule.
             <span data-smark="label">Emergency Contact:</span>
             <input data-smark name="emergency_name" type="text">
           </summary>
-          <p>
-            <label data-smark>Phone:</label>
-            <input data-smark name="emergency_phone" type="tel">
-          </p>
+          <div class="emergency-phones">
+            <span class="emergency-phones-label">Phones:</span>
+            <ul class="emergency-phone-list" data-smark='{"type":"list","name":"emergency_phones","of":"input","min_items":0,"max_items":3}' aria-label="Emergency contact phone numbers">
+              <li data-smark='{"type":"input","name":"phone"}'>
+                <input data-smark type="tel" placeholder="000000" aria-label="Emergency contact phone">
+                <button type="button" data-smark-action="removeItem" title="Remove emergency phone" aria-label="Remove emergency phone">×</button>
+              </li>
+              <span class="emergency-phone-separator" data-smark-role="separator">, </span>
+            </ul>
+            <button type="button" data-smark='{"action":"addItem","context":"emergency_phones"}' title="Add emergency phone" aria-label="Add emergency phone">＋</button>
+          </div>
         </details>
         <div class="row">
           <div style="flex:1">
@@ -1194,7 +1217,7 @@ input constraints; the example does not implement a race-distance business rule.
 
 {% raw %} <!-- race_css {{{ --> {% endraw %}
 {% capture race_css -%}
-{{""}}#myForm$$ { max-width: 520px; font-size: .95em; }
+{{""}}#myForm$$ { max-width: 620px; font-size: .95em; }
 {{""}}#myForm$$ h3 { margin: 0 0 .3em; }
 {{""}}#myForm$$ header {
 {{""}}  display: flex;
@@ -1226,12 +1249,37 @@ input constraints; the example does not implement a race-distance business rule.
 {{""}}#myForm$$ li label { min-width: 6em; font-weight: 500; }
 {{""}}#myForm$$ li input[type="text"],
 {{""}}#myForm$$ li input[type="tel"],
-{{""}}#myForm$$ li input[type="number"] {
+{{""}}#myForm$$ li input[type="number"],
+{{""}}#myForm$$ li input[type="email"] {
 {{""}}  flex: 1;
 {{""}}  padding: .3em .5em;
 {{""}}  border: 1px solid #ccc;
 {{""}}  border-radius: 4px;
 {{""}}}
+{{""}}#myForm$$ li .identity-row {
+{{""}}  display: grid;
+{{""}}  grid-template-columns: minmax(0, 1.3fr) minmax(7.5rem, .55fr) auto auto;
+{{""}}  gap: .45em;
+{{""}}}
+{{""}}#myForm$$ li .inline-field {
+{{""}}  display: grid;
+{{""}}  grid-template-columns: auto minmax(0, 1fr);
+{{""}}  align-items: center;
+{{""}}  gap: .35em;
+{{""}}  min-width: 0;
+{{""}}}
+{{""}}#myForm$$ li .identity-row > label,
+{{""}}#myForm$$ li .inline-field > label,
+{{""}}#myForm$$ li .contact-row > label { min-width: 0; }
+{{""}}#myForm$$ li .age-field input { max-width: 4.5em; }
+{{""}}#myForm$$ li p.address-row { display: flex; }
+{{""}}#myForm$$ li p.address-row input { flex: 1; min-width: 0; }
+{{""}}#myForm$$ li .contact-row {
+{{""}}  display: grid;
+{{""}}  grid-template-columns: auto minmax(0, 1.2fr) auto minmax(0, 1fr);
+{{""}}  gap: .45em;
+{{""}}}
+{{""}}#myForm$$ li .contact-row input { min-width: 0; }
 {{""}}#myForm$$ li textarea {
 {{""}}  flex: 1;
 {{""}}  min-width: 0;
@@ -1246,7 +1294,7 @@ input constraints; the example does not implement a race-distance business rule.
 {{""}}#myForm$$ li input.fee { flex: 1; min-width: 0; }
 {{""}}#myForm$$ li select { padding: .3em .5em; border: 1px solid #ccc; border-radius: 4px; }
 
-{{""}}/* Emergency contact uses a native disclosure with its key field in summary. */
+{{""}}/* Emergency contact uses a native disclosure with a compact inline phone list. */
 {{""}}#myForm$$ li details { margin-top: .3em; }
 {{""}}#myForm$$ li summary { cursor: default; user-select: none; font-weight: 500; }
 {{""}}#myForm$$ li details > summary {
@@ -1264,6 +1312,32 @@ input constraints; the example does not implement a race-distance business rule.
 {{""}}#myForm$$ li details[open] > summary::before { transform: rotate(90deg); }
 {{""}}#myForm$$ li details > summary input[name="emergency_name"] { flex: 1; min-width: 0; }
 {{""}}#myForm$$ li details[open] { padding: .3em .5em; border: 1px solid #eee; border-radius: 4px; }
+{{""}}#myForm$$ li .emergency-phones { display: flex; align-items: center; flex-wrap: wrap; gap: .35em; margin-top: .35em; }
+{{""}}#myForm$$ li .emergency-phone-list {
+{{""}}  display: flex;
+{{""}}  flex: 0 1 auto;
+{{""}}  flex-direction: row;
+{{""}}  flex-wrap: wrap;
+{{""}}  align-items: center;
+{{""}}  gap: .2em;
+{{""}}  width: auto;
+{{""}}  margin: 0;
+{{""}}  padding: 0;
+{{""}}  list-style: none;
+{{""}}}
+{{""}}#myForm$$ li .emergency-phone-list > li {
+{{""}}  display: inline-flex;
+{{""}}  flex: 0 0 auto;
+{{""}}  align-items: center;
+{{""}}  gap: .2em;
+{{""}}  margin: 0;
+{{""}}  padding: 0;
+{{""}}  border: 0;
+{{""}}}
+{{""}}#myForm$$ li .emergency-phone-list > li input { flex: 0 0 6.5em; width: 6.5em; min-width: 0; }
+{{""}}#myForm$$ li .emergency-phone-list > li button { padding: .1em .3em; }
+{{""}}#myForm$$ li .emergency-phone-separator { white-space: pre; }
+{{""}}#myForm$$ li .emergency-phones > button { padding: .1em .4em; }
 
 {{""}}/* Small visual cues for position, grouped controls, and shortcuts. */
 {{""}}#myForm$$ .bib {
@@ -1277,6 +1351,22 @@ input constraints; the example does not implement a race-distance business rule.
 {{""}}#myForm$$ .row { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; margin: .3em 0; }
 {{""}}#myForm$$ .radio-group { display: flex; gap: .8em; }
 {{""}}#myForm$$ .radio-group label { min-width: auto; font-weight: 400; cursor: pointer; }
+{{""}}@media (max-width: 34rem) {
+{{""}}  #myForm$$ { max-width: 100%; }
+{{""}}  #myForm$$ li { padding: .45em; }
+{{""}}  #myForm$$ li .identity-row { grid-template-columns: minmax(0, 1.3fr) minmax(6.5rem, .55fr) auto auto; }
+{{""}}  #myForm$$ li .contact-row { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); }
+{{""}}}
+{{""}}@media (max-width: 27rem) {
+{{""}}  #myForm$$ li .identity-row { grid-template-columns: minmax(0, 1fr) minmax(6rem, .5fr); }
+{{""}}  #myForm$$ li .identity-row > label { grid-column: 1; }
+{{""}}  #myForm$$ li .identity-row > .radio-group { grid-column: 2; grid-row: 2; }
+{{""}}}
+{{""}}@media (max-width: 23rem) {
+{{""}}  #myForm$$ li .contact-row { grid-template-columns: 3.8em minmax(0, 1fr); }
+{{""}}  #myForm$$ li .contact-row label:nth-of-type(2) { grid-column: 1; }
+{{""}}  #myForm$$ li .contact-row input[name="phone"] { grid-column: 2; }
+{{""}}}
 {{""}}#myForm$$ .hint { margin-top: 1em; color: #888; font-size: .82em; }
 {{""}}#myForm$$ .hint kbd { padding: 1px 4px; border: 1px solid #ccc; border-radius: 3px; background: rgba(0, 0, 0, .06); }
 {{""}}button { position: relative; }
@@ -1300,13 +1390,16 @@ input constraints; the example does not implement a race-distance business rule.
 
 👉 **✨ Duplicate.** The <em><strong>Duplicate</strong></em> button uses <code>source:".-1"</code> to copy the previous member's data, then you edit only what differs.
 
-👉 **Collapsible sections.** Emergency contact is in a <code>&lt;details&gt;</code> element, collapsed by default. <code>Alt</code>+<code>Enter</code> opens it and navigates into hidden fields.
+👉 **Collapsible sections.** Emergency contact is in a <code>&lt;details&gt;</code> element, collapsed by default. <code>Alt</code>+<code>Enter</code> opens it and navigates into hidden fields. Add up to three phone numbers; each can be removed separately and the list displays inline with comma separators.
 
 👉 **Auto-numbered bibs.** <code>{"action":"position"}</code> numbers each member.
 
 👉 **Formatted registration fee.** The fee shows grouped digits and two decimal
 places, while export keeps it as a number. On mobile, the field opens a decimal
 keypad.
+
+👉 **Contact details.** Id / Passport, Age, and Sex share a compact row. Address
+is on its own row, followed by Email and Phone side by side.
 
 👉 **Comments and keyboard navigation.** Plain <kbd>Enter</kbd> inserts a new
 line in Comments; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> advances to the next member's
@@ -1329,7 +1422,26 @@ strings. The Color field has an authored default value.
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% capture demoValue -%}
-{"members":[{"name":"Alice Johnson","age":34,"fee":45.5,"sex":"F","emergency_name":"Bob Johnson","emergency_phone":"555-1234","tshirt":"M","tshirt_color":"#3498db","meal":"Vegetarian","comments":"Please seat our family together."}]}
+{
+  "members": [
+    {
+      "name": "Alice Johnson",
+      "id_passport": "AB123456",
+      "age": 34,
+      "sex": "F",
+      "address": "42 Garden Street",
+      "email": "alice@example.com",
+      "phone": "+1 555 0100",
+      "fee": 45.5,
+      "emergency_name": "Bob Johnson",
+      "emergency_phones": ["555-1234", "555-5678"],
+      "tshirt": "M",
+      "tshirt_color": "#3498db",
+      "meal": "Vegetarian",
+      "comments": "Please seat our family together."
+    }
+  ]
+}
 {%- endcapture %}
 
 {% raw %}<!-- race_js {{{ -->{% endraw %}
@@ -1341,6 +1453,7 @@ strings. The Color field has an authored default value.
 {% capture race_tests -%}
 export default async ({ expect, root, readField, page }) => {
     await expect(root).toBeVisible();
+    const memberItems = root.locator('.member-list > li');
     const summarySizing = await root.locator('details > summary').evaluate(summary => {
         const summaryRect = summary.getBoundingClientRect();
         const inputRect = summary.querySelector('input[name="emergency_name"]').getBoundingClientRect();
@@ -1353,17 +1466,57 @@ export default async ({ expect, root, readField, page }) => {
     });
     expect(summarySizing.inputWidth).toBeGreaterThan(summarySizing.summaryWidth * 0.35);
     expect(summarySizing.inputRight).toBeLessThanOrEqual(summarySizing.summaryRight + 1);
+    const emergencyDetails = root.locator('details').first();
+    await expect(emergencyDetails).not.toHaveAttribute('open', '');
+    await emergencyDetails.evaluate(details => { details.open = true; });
+
+    const identityRow = root.locator('.identity-row').first();
+    const idRect = await identityRow.locator('input[name="id_passport"]').boundingBox();
+    const ageRect = await identityRow.locator('input[name="age"]').boundingBox();
+    expect(idRect.x).toBeLessThan(ageRect.x);
+    expect(Math.abs(idRect.y - ageRect.y)).toBeLessThan(2);
+    expect(ageRect.width).toBeLessThan(idRect.width);
+    const addressRect = await root.locator('input[name="address"]').first().boundingBox();
+    const emailRect = await root.locator('input[name="email"]').first().boundingBox();
+    const phoneRect = await root.locator('.contact-row input[name="phone"]').first().boundingBox();
+    expect(addressRect.y).toBeLessThan(emailRect.y);
+    expect(Math.abs(emailRect.y - phoneRect.y)).toBeLessThan(2);
 
     await root.locator('input[name="name"]').first().fill('Alice Johnson');
+    await root.locator('input[name="id_passport"]').first().fill('AB123456');
     await root.locator('input[name="age"]').first().fill('34');
+    await root.locator('input[name="address"]').first().fill('42 Garden Street');
+    await root.locator('input[name="email"]').first().fill('alice@example.com');
+    await root.locator('input[name="phone"]').first().fill('+1 555 0100');
     const firstComments = root.locator('textarea[name="comments"]').first();
     await firstComments.fill('Please seat our family together.');
     await root.evaluate(async () => {
         await myForm.find('/members/0/fee').import(1234.5, {set_default: false});
     });
 
+    const emergencyPhoneList = root.locator('.emergency-phone-list').first();
+    const addEmergencyPhone = root.getByRole('button', {name:'Add emergency phone'}).first();
+    await addEmergencyPhone.click();
+    await emergencyPhoneList.locator('input[type="tel"]').nth(0).fill('000000');
+    await addEmergencyPhone.click();
+    await emergencyPhoneList.locator('input[type="tel"]').nth(1).fill('111111');
+    await addEmergencyPhone.click();
+    await emergencyPhoneList.locator('input[type="tel"]').nth(2).fill('222222');
+    await expect(emergencyPhoneList.locator(':scope > li')).toHaveCount(3);
+    await expect(emergencyPhoneList.locator(':scope > [data-smark-role="separator"]')).toHaveCount(2);
+    await expect(addEmergencyPhone).toBeDisabled();
+    expect(await readField('/members/0/emergency_phones')).toEqual(['000000', '111111', '222222']);
+    await emergencyPhoneList.getByTitle('Remove emergency phone').nth(1).click();
+    await expect(emergencyPhoneList.locator(':scope > li')).toHaveCount(2);
+    await expect(addEmergencyPhone).toBeEnabled();
+    expect(await readField('/members/0/emergency_phones')).toEqual(['000000', '222222']);
+
     const before = await readField('/members');
+    expect(before[0].id_passport).toBe('AB123456');
     expect(before[0].age).toBe(34);
+    expect(before[0].address).toBe('42 Garden Street');
+    expect(before[0].email).toBe('alice@example.com');
+    expect(before[0].phone).toBe('+1 555 0100');
     expect(before[0].comments).toBe('Please seat our family together.');
     expect(before[0].fee).toBe(1234.5);
     await expect(root.locator('input.fee').first()).toHaveValue('1 234.50');
@@ -1373,6 +1526,7 @@ export default async ({ expect, root, readField, page }) => {
     expect(duplicated).toHaveLength(2);
     expect(duplicated[1]).toMatchObject(duplicated[0]);
     expect(duplicated[1].comments).toBe('Please seat our family together.');
+    expect(duplicated[1].emergency_phones).toEqual(['000000', '222222']);
 
     await firstComments.focus();
     await page.waitForTimeout(25);
@@ -1382,13 +1536,13 @@ export default async ({ expect, root, readField, page }) => {
     await page.keyboard.press('Control+Enter');
     await expect(root.locator('input[name="name"]').nth(1)).toBeFocused();
 
-    await root.locator('li').nth(1).locator('button[title="Remove this member"]').click();
-    await expect(root.locator('li')).toHaveCount(1);
-    const lastMember = root.locator('li').first();
+    await memberItems.nth(1).locator('button[title="Remove this member"]').click();
+    await expect(memberItems).toHaveCount(1);
+    const lastMember = memberItems.first();
     const clearLastMember = lastMember.locator('button[title="Remove this member"]');
     await expect(clearLastMember).toBeEnabled();
     await clearLastMember.click();
-    await expect(root.locator('li')).toHaveCount(1);
+    await expect(memberItems).toHaveCount(1);
     await expect(lastMember.locator('input[name="name"]')).toHaveValue('');
     expect(await readField('/members')).toHaveLength(1);
 };
