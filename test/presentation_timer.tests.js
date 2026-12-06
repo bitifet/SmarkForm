@@ -34,6 +34,27 @@ test('presentation Space toggles only the navigation bar and progress spans the 
         .toBe(await page.evaluate(() => window.innerWidth));
 });
 
+test('holding the video play shortcut does not pause on a repeated keydown', async ({ page }) => {
+    await page.setContent(htmlWithStubAudio());
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+
+    const video = page.locator('#hero-video');
+    await video.evaluate(node => {
+        let playing = false;
+        Object.defineProperty(node, 'paused', {configurable:true, get:() => !playing});
+        node.play = () => { playing = true; return Promise.resolve(); };
+        node.pause = () => { playing = false; };
+    });
+    await video.focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => video.evaluate(node => node.paused)).toBe(false);
+
+    await video.dispatchEvent('keydown', {key:'Enter', bubbles:true, repeat:true});
+    await expect.poll(() => video.evaluate(node => node.paused)).toBe(false);
+});
+
 test('presentation timer validates HH:MM, confirms edits and stopping, and restores progress color', async ({ page }) => {
     test.setTimeout(60_000);
     await page.setContent(htmlWithStubAudio());

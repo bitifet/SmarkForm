@@ -691,7 +691,7 @@
         }
         if (event.key.toLowerCase() === 'n') { event.preventDefault(); setNotes(!slides[current].querySelector('.speaker-note.open')); return; }
         if (event.key.toLowerCase() === 'f') { event.preventDefault(); toggleFullscreen(); return; }
-        if (event.key === 'Enter' && slides[current].classList.contains('video-slide')) {
+        if (event.key === 'Enter' && !event.repeat && slides[current].classList.contains('video-slide')) {
           event.preventDefault();
           if (heroVideo.paused) heroVideo.play().catch(() => {});
           else heroVideo.pause();
