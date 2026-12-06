@@ -200,10 +200,11 @@ The Assets tab appears when `demoValue` or `assetsSource` is provided. When
    ```javascript
    const value = JSON.parse(document.getElementById("demo-data").textContent);
    const myForm = new SmarkForm(document.getElementById("myForm-example"), {value});
-   ```
+    ```
     The reader-facing Assets tab keeps the plain sample-data payload and
-    pretty-prints JSON with two-space indentation when Edit mode is off, even if
-    Show playground editor is checked. In Edit mode, its JSON follows the Include
+    pretty-prints and syntax-highlights JSON with two-space indentation when Edit
+    mode is off, even if Show playground editor is checked. In Edit mode, its
+    JSON follows the Include
    playground editor toggle and wraps under `demo` when checked. The preview
    script follows whichever editor mode is active. The JS accessor and
    constructor code remain the same; only the script's JSON value changes.

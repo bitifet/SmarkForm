@@ -1,7 +1,7 @@
 ---
 title: "Playground"
 layout: chapter
-description: "Learn how SmarkForm's interactive documentation examples work, then try a complete form, inspect its source, and experiment with JSON data."
+description: "Learn how SmarkForm's interactive examples work, inspect their HTML, CSS, JavaScript and supporting assets, and experiment with sample data."
 permalink: "/showcase_examples/playground"
 nav_order: 1
 redirect_from:
@@ -35,16 +35,38 @@ example-specific guidance. Most offer some or all of these tabs:
 - **🗒️ HTML** shows the example's markup.
 - **🎨 CSS** shows its styles when the example has them.
 - **⚙️ JS** shows its JavaScript when the example has it.
+- **📦 Assets** shows sample data and supporting code used by the example but
+  outside the feature being demonstrated.
 - **👁️ Preview** runs the example in an isolated, sandboxed frame.
 - **📝 Notes** gives guidance specific to that example.
 
 Link to an example's default tab with its anchor, or add a tab name after a
 colon to open that tab directly—for example, `#example-simple_number:preview`
-or `#example-simple_number:html`. The available suffixes are `html`, `css`,
-`js`, `preview`, and `notes`. A deep link is also a real anchor, so the browser
+or `#example-simple_number:assets`. The available suffixes are `html`, `css`,
+`js`, `assets`, `preview`, and `notes`. A deep link is also a real anchor, so the browser
 scrolls directly to the tab row. Clicking a tab updates the fragment without
 scrolling or adding a browser-history stop; **Back** returns to the previous
 page rather than stepping through every tab.
+
+### The Assets tab
+
+The Assets tab keeps the demonstrated feature in focus by collecting supporting
+code that would otherwise distract from the example's HTML or JavaScript. It can
+contain:
+
+- **Sample data** — a copyable, syntax-highlighted JSON script that preloads the
+  preview with realistic values, so readers can explore a working form without
+  filling every field first. The same script is injected into the preview.
+- **Supporting assets** — additional source needed by the example but not central
+  to its lesson, such as a script that loads a touch drag-and-drop polyfill.
+
+For example, the [Showcase Kanban's Assets tab]({{ "/showcase_examples/showcase" | relative_url }}#example-kanban:assets)
+shows the preview-only DragDropTouch import. The [Kanban notes]({{ "/showcase_examples/showcase" | relative_url }}#example-kanban:notes)
+explain why the Showcase page preloads the module for its iframe and enables it
+only on touch-capable devices.
+
+Choose **✏️ Edit** to edit the sample data and any supporting assets alongside
+the HTML, CSS, and JavaScript. **▶️ Run** applies those sources to the preview.
 
 Add `_fs` to the end of a tab fragment to open the example maximized, such as
 `#example-simple_number:preview_fs`. The bare `#example-simple_number_fs` form

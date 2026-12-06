@@ -827,22 +827,77 @@ document.addEventListener('DOMContentLoaded', function() {
             } catch (_error) {
                 return;
             }
-            var scriptFor = function(payload) {
-                var json = JSON.stringify(payload, null, 2)
+            var jsonFor = function(payload) {
+                return JSON.stringify(payload, null, 2)
                     .replace(/</g, '\\u003c')
                     .replace(/>/g, '\\u003e')
                     .replace(/&/g, '\\u0026');
+            };
+            var scriptFor = function(payload) {
+                var json = jsonFor(payload);
                 return '<script id="demo-data" type="application/json">\n'
                     + json + '\n</' + 'script>';
+            };
+            var highlightJson = function(json) {
+                var output = '';
+                var append = function(className, value) {
+                    output += '<span class="' + className + '">'
+                        + smarkformEscapeHtml(value) + '</span>';
+                };
+                for (var index = 0; index < json.length;) {
+                    var character = json[index];
+                    if (/\s/.test(character)) {
+                        output += character;
+                        index++;
+                    } else if (character === '"') {
+                        var end = index + 1;
+                        while (end < json.length) {
+                            if (json[end] === '\\') { end += 2; continue; }
+                            if (json[end] === '"') { end++; break; }
+                            end++;
+                        }
+                        append('s2', json.slice(index, end));
+                        index = end;
+                    } else if (/[{}[\],:]/.test(character)) {
+                        append('p', character);
+                        index++;
+                    } else {
+                        var number = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/.exec(json.slice(index));
+                        if (number) {
+                            var numberClass = /[.eE]/.test(number[0]) ? 'mf' : 'mi';
+                            append(numberClass, number[0]);
+                            index += number[0].length;
+                            continue;
+                        }
+                        var keyword = /^(?:true|false|null)/.exec(json.slice(index));
+                        if (keyword) {
+                            append('kc', keyword[0]);
+                            index += keyword[0].length;
+                            continue;
+                        }
+                        output += smarkformEscapeHtml(character);
+                        index++;
+                    }
+                }
+                return output;
+            };
+            var highlightedScriptFor = function(payload) {
+                return '<span class="nt">&lt;script </span>'
+                    + '<span class="na">id=</span><span class="s">"demo-data"</span> '
+                    + '<span class="na">type=</span><span class="s">"application/json"</span>'
+                    + '<span class="nt">&gt;</span>\n'
+                    + highlightJson(jsonFor(payload))
+                    + '\n<span class="nt">&lt;/script&gt;</span>';
             };
             data.demoDataScript = scriptFor(value);
             data.demoDataScriptWithEditor = scriptFor({demo: value});
             container.querySelectorAll('.smarkform-demo-data-variant').forEach(function(variant) {
                 var code = variant.querySelector('pre code');
                 if (!code) return;
-                code.textContent = variant.dataset.demoDataMode === 'editor'
-                    ? data.demoDataScriptWithEditor
-                    : data.demoDataScript;
+                var payload = variant.dataset.demoDataMode === 'editor'
+                    ? {demo: value}
+                    : value;
+                code.innerHTML = highlightedScriptFor(payload);
             });
         };
         formatDemoDataScripts();

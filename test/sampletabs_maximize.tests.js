@@ -211,7 +211,7 @@ test('sampletab hash links select tabs with or without the _fs fullscreen suffix
 });
 
 test('demoValue appears in the Assets tab and embeds the JSON script in preview and editor modes', async ({ page }) => {
-    const demoValue = {catalog: {products: [{name: 'Canvas $$ Bag'}]}};
+    const demoValue = {catalog: {products: [{name: 'Canvas $$ Bag', stock: 12, featured: true, note: null}]}};
     const json = JSON.stringify(demoValue, null, 2);
     const wrappedJson = JSON.stringify({demo: demoValue}, null, 2);
     const prettyScriptText = value => `\n${value}\n`;
@@ -240,7 +240,12 @@ test('demoValue appears in the Assets tab and embeds the JSON script in preview 
     await expect(assetsTab).toHaveClass(/tab-label-active/);
     const assetsPanel = container.locator('.tab-content-assets');
     await expect(assetsPanel).toBeVisible();
-    await expect(assetsPanel.locator('[data-demo-data-mode="plain"] pre')).toContainText(demoDataScript);
+    const plainSampleCode = assetsPanel.locator('.smarkform-assets-data-source [data-demo-data-mode="plain"] code');
+    await expect(plainSampleCode).toContainText(demoDataScript);
+    await expect(plainSampleCode.locator('.nt').first()).toContainText('<script');
+    await expect(plainSampleCode.locator('.s2').first()).toHaveText('"catalog"');
+    await expect(plainSampleCode.locator('.mi')).toHaveText(['12']);
+    await expect(plainSampleCode.locator('.kc')).toHaveText(['true', 'null']);
     await expect(assetsPanel.locator('[data-demo-data-mode="editor"]')).toBeHidden();
 
     const frame = page.frameLocator('.smarkform-preview-frame');
