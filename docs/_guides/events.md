@@ -449,8 +449,8 @@ myForm.onAll("beforeRemoval", (ev) => {
 });
 ```
 
-Custom-action `teardown` callbacks use this cleanup phase. See [The SmarkForm
-Constructor]({{ "/advanced_topics/the_smarkform_constructor" | relative_url }}#smarkformregistercustomactionname-handler-setup-teardown).
+Custom-action `teardown` callbacks use this cleanup phase. See
+[Custom Actions]({{ "/advanced_topics/custom_actions" | relative_url }}#setup-and-teardown).
 
 ## Practical Example: Animated Task List
 

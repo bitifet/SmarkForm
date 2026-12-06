@@ -176,8 +176,9 @@ root once, finish list bookkeeping, and report collected failures afterward.
 - Implementation: `src/lib/custom_actions.js`, `src/lib/component.js`,
   `src/lib/events.js`, `src/main.js`, `src/types/trigger.type.js`,
   `src/types/list.type.js`
-- User documentation: the constructor, trigger, events, error-code reference,
-  cheatsheet, and FAQ pages;
+- User documentation: `docs/_advanced_topics/custom_actions.md` (main guide),
+  the constructor, trigger, events, error-code reference, cheatsheet, and FAQ
+  pages;
   the Product Catalog custom-action example is in
   `docs/_showcase_examples/examples.md`
 

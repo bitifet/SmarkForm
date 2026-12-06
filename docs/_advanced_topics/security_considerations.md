@@ -3,7 +3,7 @@ title: "Security Considerations"
 layout: chapter
 description: "Review SmarkForm security defaults for external mixins, template scripts, file inputs and content loaded from untrusted sources."
 permalink: "/advanced_topics/security_considerations"
-nav_order: 2
+nav_order: 98
 redirect_from:
   - "/advanced_concepts/security_considerations"
 ---

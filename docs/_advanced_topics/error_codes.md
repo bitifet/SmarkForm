@@ -3,7 +3,7 @@ title: "Error Codes"
 layout: chapter
 description: "Reference SmarkForm's named errors, their causes and recovery guidance for rendering, imports, mixins, media and actions."
 permalink: "/advanced_topics/error_codes"
-nav_order: 3
+nav_order: 99
 redirect_from:
   - "/advanced_concepts/error_codes"
 ---
@@ -59,7 +59,9 @@ custom-action scopes initialized for that component are torn down before the
 render error is handled.
 
 **Fix:** Check the setup callback and return a state object, `false` to decline
-that registration for the component, or `undefined` for an empty state.
+that registration for the component, or `undefined` for an empty state. See
+[Custom Actions]({{ "/advanced_topics/custom_actions" | relative_url }}#setup-and-teardown)
+for the callback contract and cleanup behavior.
 
 ---
 

@@ -900,31 +900,10 @@ See the [Event Handling]({{ "/guides/events" | relative_url }}) page for the ful
 
 ### How do I add custom actions?
 
-Register a type-qualified custom action before constructing forms that use it.
-The qualifier is a component type or `*`; namespaced custom actions are separate
-from built-in action names:
-
-```javascript
-SmarkForm.registerCustomAction("form:catalog.toggleDialog", function(data, options) {
-    console.log("Custom action context:", options.context);
-    console.log("Trigger:", options.origin);
-    console.log("Component state:", this.component);
-});
-
-const myForm = new SmarkForm(document.getElementById("myForm"));
-```
-
-```html
-<button data-smark-action="form:catalog.toggleDialog">Edit</button>
-```
-
-`setup` and `teardown` are optional. Setup runs per eligible component and
-provides separate `global`, `root`, and `component` state scopes; teardown can
-release resources while the component DOM is still connected. A `*:` registration
-is a wildcard fallback only for a `*:` trigger. Built-in `BeforeAction_*` and
-`AfterAction_*` events are not emitted for custom handlers. See [The SmarkForm
-Constructor]({{ "/advanced_topics/the_smarkform_constructor" | relative_url }})
-and [Trigger custom-action resolution]({{ "/component_reference/trigger" | relative_url }}#typed-custom-actions).
+Register a qualified action with `SmarkForm.registerCustomAction()` before
+constructing forms that use it, then reference it from a trigger. The
+[Custom Actions]({{ "/advanced_topics/custom_actions" | relative_url }}) page
+covers registration, wildcard matching, callback scopes, and cleanup lifecycle.
 
 
 ### How do I add keyboard shortcuts (hotkeys)?
