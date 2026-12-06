@@ -91,6 +91,7 @@ export default [
             copy({
                 targets: copyTargets,
                 copySync: true,
+                hook: 'writeBundle',
             }),
         ]
     },
@@ -122,6 +123,7 @@ export default [
             copy({
                 targets: copyTargets,
                 copySync: true,
+                hook: 'writeBundle',
             }),
         ]
     },

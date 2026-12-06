@@ -565,6 +565,8 @@ scripts/livebuild_dev_smarkform.sh
 - Minification via Terser
 - Cleanup plugin for code formatting
 - Generates computed metadata (bundle size, last updated)
+- Copies root `dist/*` into `docs/resources/dist/` from Rollup's `writeBundle`
+  hook so the ESM and UMD outputs are synchronized after each build.
 - The Examples page is authored with Jekyll sampletabs and collected by
   `scripts/collect-docs-examples.js`; there is no standalone Pug/Sass examples
   build. The original generated HTML and CSS are preserved in
