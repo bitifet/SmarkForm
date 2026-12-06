@@ -77,6 +77,9 @@ tabs in the overlay; Restore, Escape, or a non-fullscreen deep link removes it.
 
 Use **👁️ Preview** to edit fields and interact with the form. The **📋 Show
 playground editor** checkbox shows or hides a JSON editor alongside the form.
+The preview frame follows its rendered content and readjusts when content grows
+or shrinks—for example, when you add or remove list items. Tall examples can make
+the documentation page longer; use **🗖 Maximize** when you want to focus on one.
 
 The playground controls operate on the form data:
 

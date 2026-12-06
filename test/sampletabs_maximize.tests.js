@@ -210,6 +210,41 @@ test('sampletab hash links select tabs with or without the _fs fullscreen suffix
     await expect(container).not.toHaveClass(/smarkform-maximized/);
 });
 
+test('preview iframe tracks rendered content and viewport changes', async ({ page }) => {
+    await page.setViewportSize({width:1280, height:800});
+    await page.setContent(sampletabsFixture(
+        '<div id="myForm$$"><p>Short preview</p></div>',
+        {showEditor:false}
+    ).html);
+
+    const frame = page.locator('.smarkform-preview-frame');
+    await expect.poll(() => frame.evaluate(node => node.dataset.smarkformAutosized)).toBe('1');
+    const originalHeight = await frame.evaluate(node => node.clientHeight);
+    await frame.evaluate(node => {
+        const content = node.contentDocument.createElement('div');
+        content.id = 'dynamic-content';
+        content.style.height = '320px';
+        node.contentDocument.querySelector('#myForm').appendChild(content);
+    });
+    await expect.poll(() => frame.evaluate(node => node.clientHeight)).toBeGreaterThan(originalHeight + 260);
+    const expandedHeight = await frame.evaluate(node => node.clientHeight);
+
+    await frame.evaluate(node => node.contentDocument.getElementById('dynamic-content').remove());
+    await expect.poll(() => frame.evaluate(node => node.clientHeight)).toBeLessThan(expandedHeight - 260);
+
+    await frame.evaluate(node => {
+        node.contentDocument.querySelector('p').textContent =
+            'SmarkForm preview sizing follows its content. '.repeat(50);
+    });
+    await expect.poll(() => frame.evaluate(node => node.clientHeight)).toBeGreaterThan(originalHeight + 80);
+    const wideHeight = await frame.evaluate(node => node.clientHeight);
+    await page.setViewportSize({width:390, height:844});
+    await expect.poll(() => frame.evaluate(node => node.clientHeight)).toBeGreaterThan(wideHeight + 40);
+    const narrowHeight = await frame.evaluate(node => node.clientHeight);
+    await page.setViewportSize({width:1280, height:800});
+    await expect.poll(() => frame.evaluate(node => node.clientHeight)).toBeLessThan(narrowHeight - 40);
+});
+
 test('demoValue appears in the Assets tab and embeds the JSON script in preview and editor modes', async ({ page }) => {
     const demoValue = {catalog: {products: [{name: 'Canvas $$ Bag', stock: 12, featured: true, note: null}]}};
     const json = JSON.stringify(demoValue, null, 2);

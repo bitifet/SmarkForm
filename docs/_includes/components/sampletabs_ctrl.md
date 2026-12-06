@@ -24,11 +24,6 @@ var SMARKFORM_MIN_HEIGHT_PX = 75;
    this range. */
 var SMARKFORM_HEIGHT_PCT_MIN = 25;
 var SMARKFORM_HEIGHT_PCT_MAX = 90;
-/* Upper bound for the auto-sized iframe height (percentage of the viewport).
-   The iframe shrinks/grows to its content on the first render but never exceeds
-   this value, so a very tall example cannot push the page's tabs or controls
-   out of view. */
-var SMARKFORM_AUTOSIZE_MAX_PCT = 90;
 /* Breathing room added to the measured content height. */
 var SMARKFORM_AUTOSIZE_SLACK = 20;
 /* After the first measurement the content is re-sampled a few times within a
@@ -233,11 +228,9 @@ function smarkformSetMaximized(container, maximized, restoreFocus, syncHash) {
     if (syncHash !== false) smarkformSyncMaximizedHash(container, false);
     if (SMARKFORM_MAXIMIZED_CONTAINER === container) SMARKFORM_MAXIMIZED_CONTAINER = null;
     var iframe = container.querySelector('.smarkform-preview-frame');
-    if (
-        iframe
-        && iframe.__smarkformData
-        && iframe.dataset.smarkformAutosized !== '1'
-    ) smarkformAutosize(iframe, iframe.__smarkformData);
+    if (iframe && iframe.__smarkformData) {
+        smarkformAutosize(iframe, iframe.__smarkformData, false, true);
+    }
     var savedScroll = SMARKFORM_MAXIMIZED_SCROLL;
     SMARKFORM_MAXIMIZED_SCROLL = null;
     window.requestAnimationFrame(function() {
@@ -360,38 +353,69 @@ function smarkformMeasureContent(iframe) {
     iframe.style.height = prevH;
     return h;
 }
-/* Apply a measured natural height to the iframe:
-   finalHeight = max(minHeight, min(naturalH + slack, ceiling)) where minHeight is
-   the explicit floor (see smarkformMinHeightPx), optionally raised to retain a
-   user-resized height, and the ceiling is SMARKFORM_AUTOSIZE_MAX_PCT. */
+/* Apply a measured natural height to the iframe. `minHeight` is a floor (see
+   smarkformMinHeightPx), optionally raised to retain a user-resized height;
+   tall examples may extend beyond the viewport and grow the outer page. */
 function smarkformApplySize(iframe, data, naturalH, minHeightOverride) {
     var minH = Math.max(smarkformMinHeightPx(data), minHeightOverride || 0);
-    var maxH = Math.round(window.innerHeight * SMARKFORM_AUTOSIZE_MAX_PCT / 100);
-    iframe.style.height = Math.max(minH, Math.min(naturalH + SMARKFORM_AUTOSIZE_SLACK, maxH)) + 'px';
+    iframe.style.height = Math.max(minH, naturalH + SMARKFORM_AUTOSIZE_SLACK) + 'px';
 }
-/* Auto-size the iframe to its measured content height, at most once per mode.
-   Runs on the first render (and on the initial preview-tab activation). Source
-   edits keep the established height, but including/removing the playground
-   editor changes the content layout and must be measured again so the demo
-   cannot collapse underneath a taller JSON textarea. A manual resize is kept
-   as a lower bound during those editor-mode changes.
-   The height is committed immediately from the first measurement, then re-sampled
-   a few times (async examples grow right after load) keeping the largest value,
-   and finally locked in by setting smarkformAutosized. */
-function smarkformAutosize(iframe, data, editorModeChanged = false) {
+/* Observe preview DOM changes so list additions, disclosure toggles, and other
+   content changes resize the iframe after the initial render as well. */
+function smarkformWatchContent(iframe) {
+    var doc = iframe.contentDocument;
+    if (!doc || !doc.body || typeof MutationObserver === 'undefined') return;
+    if (iframe.__smarkformContentObserver) iframe.__smarkformContentObserver.disconnect();
+    if (iframe.__smarkformContentResizeTimer) clearTimeout(iframe.__smarkformContentResizeTimer);
+    var observer = new MutationObserver(function(records) {
+        var relevant = records.some(function(record) {
+            var target = record.target;
+            if (target === doc.documentElement || target === doc.body) return false;
+            if (record.type === 'attributes' && target.nodeType === 1
+                && (target.id === 'myForm'
+                    || target.classList.contains('smarkform-editor-stack')
+                    || target.classList.contains('smarkform-editor-demo'))) return false;
+            return record.type === 'childList' || record.type === 'characterData'
+                || record.type === 'attributes';
+        });
+        if (!relevant) return;
+        if (iframe.__smarkformContentResizeTimer) clearTimeout(iframe.__smarkformContentResizeTimer);
+        iframe.__smarkformContentResizeTimer = setTimeout(function() {
+            iframe.__smarkformContentResizeTimer = null;
+            if (!iframe.isConnected || iframe.contentDocument !== doc) return;
+            smarkformAutosize(iframe, iframe.__smarkformData, false, true);
+        }, 120);
+    });
+    observer.observe(doc.body, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['class', 'style', 'hidden', 'open']
+    });
+    iframe.__smarkformContentObserver = observer;
+}
+/* Auto-size to measured content. The initial render is sampled a few times,
+   keeping the largest value while async examples settle. Later DOM changes are
+   remeasured at their current height so removing/collapsing content also removes
+   excess space. A user-resized height remains a lower bound. */
+function smarkformAutosize(iframe, data, editorModeChanged = false, contentChanged = false) {
     if (
         iframe.contentDocument
         && iframe.contentDocument.body
         && iframe.contentDocument.body.classList.contains('smarkform-maximized')
     ) return;
     if (
-        (!editorModeChanged && iframe.dataset.smarkformAutosized === '1')
+        (!editorModeChanged && !contentChanged && iframe.dataset.smarkformAutosized === '1')
         || (iframe.__smarkformSizing && !editorModeChanged)
-    ) return;
+    ) {
+        if (contentChanged && iframe.__smarkformSizing) iframe.__smarkformPendingResize = true;
+        return;
+    }
     var sizeToken = (iframe.__smarkformSizeToken || 0) + 1;
     iframe.__smarkformSizeToken = sizeToken;
     var minHeightOverride = (
-        editorModeChanged && iframe.dataset.smarkformManualResize === '1'
+        iframe.dataset.smarkformManualResize === '1'
         ? iframe.clientHeight
         : 0
     );
@@ -399,6 +423,27 @@ function smarkformAutosize(iframe, data, editorModeChanged = false) {
     if (naturalH <= 0) return; /* document not rendered yet — onload or the Preview tab will retry */
     iframe.__smarkformSizing = true;
     smarkformApplySize(iframe, data, naturalH, minHeightOverride);
+    if (contentChanged) {
+        var updatesRemaining = SMARKFORM_AUTOSIZE_RETRIES;
+        (function settleContentChange() {
+            setTimeout(function() {
+                if (iframe.__smarkformSizeToken !== sizeToken) return;
+                var currentH = smarkformMeasureContent(iframe);
+                if (currentH > 0) {
+                    naturalH = currentH;
+                    smarkformApplySize(iframe, data, naturalH, minHeightOverride);
+                }
+                if (--updatesRemaining > 0) { settleContentChange(); return; }
+                iframe.dataset.smarkformAutosized = '1';
+                iframe.__smarkformSizing = false;
+                if (iframe.__smarkformPendingResize) {
+                    iframe.__smarkformPendingResize = false;
+                    smarkformAutosize(iframe, data, false, true);
+                }
+            }, SMARKFORM_AUTOSIZE_RETRY_DELAY);
+        })();
+        return;
+    }
     var remaining = SMARKFORM_AUTOSIZE_RETRIES;
     (function settle() {
         setTimeout(function() {
@@ -409,10 +454,26 @@ function smarkformAutosize(iframe, data, editorModeChanged = false) {
             else {
                 iframe.dataset.smarkformAutosized = '1';
                 iframe.__smarkformSizing = false;
+                if (iframe.__smarkformPendingResize) {
+                    iframe.__smarkformPendingResize = false;
+                    smarkformAutosize(iframe, data, false, true);
+                }
             }
         }, SMARKFORM_AUTOSIZE_RETRY_DELAY);
     })();
 }
+var SMARKFORM_VIEWPORT_RESIZE_TIMER = null;
+window.addEventListener('resize', function() {
+    if (SMARKFORM_VIEWPORT_RESIZE_TIMER) clearTimeout(SMARKFORM_VIEWPORT_RESIZE_TIMER);
+    SMARKFORM_VIEWPORT_RESIZE_TIMER = setTimeout(function() {
+        SMARKFORM_VIEWPORT_RESIZE_TIMER = null;
+        document.querySelectorAll('.smarkform-preview-frame').forEach(function(iframe) {
+            if (iframe.dataset.smarkformAutosized === '1' && iframe.__smarkformData) {
+                smarkformAutosize(iframe, iframe.__smarkformData, false, true);
+            }
+        });
+    }, 120);
+});
 /* Extract the opening tag, inner content, closing tag, and any sibling elements
    that follow the root element (e.g. <template> nodes for mixin examples).
    The root element is expected to be a <div id="myForm..."> or <form id="myForm..."> */
@@ -525,6 +586,18 @@ function smarkformBuildEditorHtml(htmlSrc, hasDemoValue) {
 function smarkformRenderIframe(iframe, data, srcs, done) {
     var hasEditor = !!srcs.hasEditor;
     var previousHasEditor = iframe.dataset.hasEditor;
+    if (iframe.__smarkformContentObserver) {
+        iframe.__smarkformContentObserver.disconnect();
+        iframe.__smarkformContentObserver = null;
+    }
+    if (iframe.__smarkformContentResizeTimer) {
+        clearTimeout(iframe.__smarkformContentResizeTimer);
+        iframe.__smarkformContentResizeTimer = null;
+    }
+    iframe.__smarkformSizeToken = (iframe.__smarkformSizeToken || 0) + 1;
+    iframe.__smarkformSizing = false;
+    iframe.__smarkformPendingResize = false;
+    iframe.dataset.smarkformAutosized = '';
     iframe.__smarkformEditorModeChanged = (
         previousHasEditor !== undefined
         && previousHasEditor !== (hasEditor ? '1' : '')
@@ -602,12 +675,12 @@ function smarkformRenderIframe(iframe, data, srcs, done) {
                 });
             }
         } catch(e) {}
-        /* Auto-size on the first render (see smarkformAutosize). Source edits keep
-           the established height. Adding/removing the JSON editor is a layout
-           change, so remeasure then; retain a manual resize as a floor. */
+        /* Auto-size this render to current content. The content observer keeps
+           the frame in sync afterward; a manual resize remains a lower bound. */
         try {
             var editorModeChanged = !!this.__smarkformEditorModeChanged;
             this.__smarkformEditorModeChanged = false;
+            smarkformWatchContent(this);
             smarkformAutosize(this, data, editorModeChanged);
         } catch(e) {}
         if (done) done();
@@ -732,13 +805,11 @@ document.addEventListener('DOMContentLoaded', function() {
             var frame = contents[index].querySelector('.smarkform-preview-frame');
             if (frame) {
                 smarkformRenderScheduler.activate(frame);
-                /* Auto-size only if the first render hasn't sized it yet. Once
-                   smarkformAutosized is set the established height is final; the
-                   iframe's onload handles this when the render is still pending
-                   (autosize bails on a blank document and lets onload retry). */
+                /* Remeasure when Preview becomes visible, then keep it synced
+                   with content changes and viewport reflow. */
                 try {
-                    if (frame.dataset.smarkformAutosized !== '1' && frame.__smarkformData) {
-                        smarkformAutosize(frame, frame.__smarkformData);
+                    if (frame.__smarkformData) {
+                        smarkformAutosize(frame, frame.__smarkformData, false, true);
                     }
                 } catch(e) {}
             }
