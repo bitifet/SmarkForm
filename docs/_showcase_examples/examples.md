@@ -1533,6 +1533,649 @@ export default async ({ expect, root, readField, writeField, page }) => {
     minHeight=65
 %}
 
+## Adventure Tracking Planner
+
+Plan an excursion from its origin to its destination, add route stops, and list
+the organizers and participants. This is a planning form only: it does not
+collect live GPS locations or provide emergency dispatch.
+
+{% raw %}<!-- examples_adventure_html {{{ -->{% endraw %}
+{% capture examples_adventure_html -%}
+<div id="myForm$$">
+  <main class="adventure-app" data-smark='{"type":"form","name":"trip"}'>
+    <header class="adventure-heading">
+      <p class="adventure-kicker">FIELD PLAN · OUTDOOR TEAM</p>
+      <h2>Alpine Lake Circuit</h2>
+      <p>Plan the route and keep the trip details together before setting out.</p>
+    </header>
+
+    <details class="activity-fields" data-smark='{"type":"form","name":"activity"}'>
+      <summary><strong>Activity</strong><input data-smark name="title" type="text" aria-label="Trip name" placeholder="Name this excursion"></summary>
+      <label data-smark>Plan notes<textarea data-smark name="description" rows="2" placeholder="Route notes, equipment, and meeting details"></textarea></label>
+    </details>
+
+    <div class="route-grid" data-smark='{"type":"form","name":"route"}'>
+      <details class="route-card route-point" data-smark='{"type":"form","name":"origin"}'>
+        <summary><strong>Origin</strong><input data-smark name="place" type="text" aria-label="Trailhead" placeholder="Starting place"></summary>
+        <label data-smark>Start date<input data-smark name="date" type="date"></label>
+        <label data-smark>City or area<input data-smark name="city" type="text"></label>
+        <label data-smark>Coordinates<input data-smark name="coordinates" type="text" placeholder="Lat, Lng"></label>
+        <label data-smark>Start time<input data-smark name="time" type="time"></label>
+      </details>
+
+      <details class="route-card route-stops" data-smark='{"type":"form","name":"stops_panel"}'>
+        <summary><strong>Route stops</strong><span>Checkpoints · drag to reorder</span></summary>
+        <ul class="adventure-stop-list" data-smark='{"type":"list","name":"stops","of":"form","sortable":true,"min_items":0,"max_items":8,"export_empties":false}'>
+          <li class="adventure-stop" data-smark='{"type":"form","role":"item"}'>
+            <span class="stop-position" data-smark-action="position"></span>
+            <label data-smark>Place<input data-smark name="place" type="text" placeholder="Checkpoint"></label>
+            <label data-smark>City<input data-smark name="city" type="text"></label>
+            <label data-smark>Coordinates<input data-smark name="coordinates" type="text" placeholder="Lat, Lng"></label>
+            <div class="stop-time-row">
+              <label data-smark>Arrival date<input data-smark name="date" type="date"></label>
+              <label data-smark>Time<input data-smark name="time" type="time"></label>
+            </div>
+            <button type="button" class="stop-remove" data-smark-action="removeItem" title="Remove stop" aria-label="Remove stop">×</button>
+          </li>
+          <li class="adventure-empty" data-smark-role="empty_list">No stops added yet.</li>
+        </ul>
+        <button type="button" data-smark='{"action":"addItem","context":"stops"}'>＋ Add stop</button>
+      </details>
+
+      <details class="route-card route-point" data-smark='{"type":"form","name":"destination"}'>
+        <summary><strong>Destination</strong><input data-smark name="place" type="text" aria-label="Destination" placeholder="End point"></summary>
+        <label data-smark>Arrival date<input data-smark name="date" type="date"></label>
+        <label data-smark>City or area<input data-smark name="city" type="text"></label>
+        <label data-smark>Coordinates<input data-smark name="coordinates" type="text" placeholder="Lat, Lng"></label>
+        <label data-smark>Arrival time<input data-smark name="time" type="time"></label>
+      </details>
+    </div>
+
+    <details class="team-card" data-smark='{"type":"form","name":"team"}'>
+      <summary><span><strong>Trip team</strong><small>Organizers and participants</small></span></summary>
+      <ul class="adventure-team-list" data-smark='{"type":"list","name":"members","of":"form","min_items":0,"max_items":12,"export_empties":false}'>
+        <li class="team-member" data-smark='{"type":"form","role":"item"}'>
+          <span class="team-position" data-smark-action="position"></span>
+          <label data-smark>Name<input data-smark name="name" type="text" placeholder="Full name"></label>
+          <label data-smark>Role<select data-smark name="role"><option value="participant">Participant</option><option value="organizer">Organizer</option></select></label>
+          <label data-smark>Phone<input data-smark name="phone" type="tel" placeholder="Contact number"></label>
+          <button type="button" data-smark-action="removeItem" title="Remove person" aria-label="Remove person">×</button>
+        </li>
+        <li class="adventure-empty" data-smark-role="empty_list">Add an organizer or participant.</li>
+      </ul>
+      <button type="button" data-smark='{"action":"addItem","context":"members"}'>＋ Add person</button>
+    </details>
+  </main>
+</div>{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% raw %}<!-- examples_adventure_css {{{ -->{% endraw %}
+{% capture examples_adventure_css -%}
+{{""}}#myForm$$ { max-width: 76rem; margin: 0 auto; color: #183346; font: 1rem/1.45 system-ui, sans-serif; }
+{{""}}#myForm$$ *, #myForm$$ *::before, #myForm$$ *::after { box-sizing: border-box; }
+{{""}}#myForm$$ .adventure-app { display: grid; gap: .45rem; padding: .6rem; border: 1px solid #cbd9dc; border-radius: 1.2rem; background: linear-gradient(145deg, #f5fbf8, #fff 60%, #eef6fa); }
+{{""}}#myForm$$ .adventure-heading { padding: .5rem .75rem; border-radius: .8rem; color: #fff; background: linear-gradient(110deg, #173f4e, #26735f); }
+{{""}}#myForm$$ .adventure-heading h2 { margin: .1rem 0 .2rem; font-size: 1.25rem; }
+{{""}}#myForm$$ .adventure-heading p:last-child { margin: 0; color: #e2f5ee; }
+{{""}}#myForm$$ .adventure-kicker { margin: 0; font-size: .72rem; font-weight: 800; letter-spacing: .12em; opacity: .8; }
+{{""}}#myForm$$ .activity-fields, #myForm$$ .route-card, #myForm$$ .team-card { min-width: 0; padding: .55rem; border: 1px solid #d5e0e1; border-radius: .8rem; background: #ffffffd9; }
+{{""}}#myForm$$ h3 { margin: 0 0 .65rem; font-size: 1.08rem; }
+{{""}}#myForm$$ .activity-fields > summary { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .55rem; cursor: pointer; }
+{{""}}#myForm$$ .activity-fields > summary strong { color: #26735f; }
+{{""}}#myForm$$ .activity-fields[open] > summary { margin-bottom: .5rem; }
+{{""}}#myForm$$ label { display: grid; gap: .25rem; min-width: 0; color: #536b75; font-size: .82rem; font-weight: 650; }
+{{""}}#myForm$$ input, #myForm$$ select, #myForm$$ textarea { width: 100%; min-width: 0; padding: .5rem .6rem; border: 1px solid #bdcdd0; border-radius: .45rem; color: #183346; background: white; font: inherit; }
+{{""}}#myForm$$ textarea { resize: vertical; }
+{{""}}#myForm$$ .route-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 1.2fr) minmax(0, 1fr); align-items: start; gap: .5rem; }
+{{""}}#myForm$$ .route-point { display: block; }
+{{""}}#myForm$$ .route-point > summary { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(7rem, .65fr); align-items: center; gap: .45rem; cursor: pointer; list-style: none; }
+{{""}}#myForm$$ .route-point > summary::-webkit-details-marker { display: none; }
+{{""}}#myForm$$ .route-point[open] > summary { margin-bottom: .55rem; }
+{{""}}#myForm$$ .route-point > summary strong { color: #26735f; }
+{{""}}#myForm$$ .route-point > label { margin-bottom: .45rem; }
+{{""}}#myForm$$ .route-stops > summary, #myForm$$ .team-card > summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; cursor: pointer; }
+{{""}}#myForm$$ .route-stops > summary { color: #26735f; font-weight: 750; }
+{{""}}#myForm$$ .route-stops > summary span, #myForm$$ .team-card > summary small { color: #647a80; font-size: .82rem; font-weight: 500; }
+{{""}}#myForm$$ .team-card > summary { display: block; }
+{{""}}#myForm$$ .team-card > summary span { display: grid; }
+{{""}}#myForm$$ .route-stops[open] > summary, #myForm$$ .team-card[open] > summary { margin-bottom: .65rem; }
+{{""}}#myForm$$ .adventure-stop-list, #myForm$$ .adventure-team-list { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+{{""}}#myForm$$ .adventure-stop, #myForm$$ .team-member { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: .45rem; padding: .6rem; border: 1px solid #dce5e5; border-radius: .6rem; background: #fbfdfc; }
+{{""}}#myForm$$ .adventure-stop { grid-template-columns: 1.4rem minmax(0, 1fr) auto; }
+{{""}}#myForm$$ .stop-time-row { display: grid; grid-column: 2 / -1; grid-template-columns: 1fr 1fr; gap: .45rem; }
+{{""}}#myForm$$ .team-member { grid-template-columns: 1.4rem minmax(0, 1.3fr) minmax(7rem, .8fr) minmax(0, 1fr) auto; }
+{{""}}#myForm$$ .stop-position, #myForm$$ .team-position { align-self: center; color: #26735f; font-weight: 800; }
+{{""}}#myForm$$ button { min-height: 2.3rem; padding: .4rem .7rem; border: 1px solid #b7cfca; border-radius: .5rem; color: #174e43; background: #eef8f3; font: inherit; font-weight: 650; cursor: pointer; }
+{{""}}#myForm$$ button:hover { border-color: #26735f; background: #e0f2e9; }
+{{""}}#myForm$$ .stop-remove, #myForm$$ .team-member > button { min-width: 2.2rem; padding: .2rem; color: #9e3b39; background: #fff2f0; }
+{{""}}#myForm$$ .team-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .6rem; }
+{{""}}#myForm$$ .team-heading h3 { margin: .1rem 0 0; }
+{{""}}#myForm$$ .adventure-empty { color: #71858a; font-size: .85rem; }
+{{""}}#myForm$$ button:focus-visible, #myForm$$ input:focus-visible, #myForm$$ select:focus-visible, #myForm$$ textarea:focus-visible { outline: 3px solid #68aa91; outline-offset: 2px; }
+{{""}}@media (max-width: 58rem) { #myForm$$ .route-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } #myForm$$ .route-stops { grid-column: 1 / -1; grid-row: 2; } }
+{{""}}@media (max-width: 38rem) { #myForm$$ .activity-fields, #myForm$$ .route-grid { grid-template-columns: minmax(0, 1fr); } #myForm$$ .activity-fields h3, #myForm$$ .route-stops { grid-column: auto; grid-row: auto; } #myForm$$ .team-member { grid-template-columns: 1.2rem minmax(0, 1fr) minmax(0, 1fr) auto; } #myForm$$ .team-member label:nth-of-type(3) { grid-column: 2 / 4; } }
+{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% raw %}<!-- examples_adventure_js {{{ -->{% endraw %}
+{% capture examples_adventure_js -%}
+// The route, stops, and team are declarative nested SmarkForm components.
+{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% raw %}<!-- examples_adventure_notes {{{ -->{% endraw %}
+{% capture examples_adventure_notes -%}
+**Try it:** Expand an endpoint for its coordinates, city, and time. Open
+**Activity** to add planning notes, then open **Route stops** and **Trip team**
+to add checkpoints, reorder them with the ⠿ handle, or add people. The plan
+stores itinerary data; it does not track participants or dispatch help in real
+time.
+{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% raw %}<!-- examples_adventure_demoValue {{{ -->{% endraw %}
+{% capture examples_adventure_demoValue -%}
+{
+  "trip": {
+    "activity": {
+      "title": "Alpine Lake Circuit",
+      "description": "A moderate day hike with a lunch stop beside the lake."
+    },
+    "route": {
+      "origin": {
+        "place": "Pine Creek Trailhead",
+        "city": "Boulder",
+        "coordinates": "40.0562, -105.6154",
+        "date": "2026-09-12",
+        "time": "07:30:00"
+      },
+      "stops_panel": {
+        "stops": [
+          {
+            "place": "Aspen Ridge Lookout",
+            "city": "Boulder County",
+            "coordinates": "40.0731, -105.6402",
+            "date": "2026-09-12",
+            "time": "09:15:00"
+          },
+          {
+            "place": "Blue Lake",
+            "city": "Boulder County",
+            "coordinates": "40.0893, -105.6721",
+            "date": "2026-09-12",
+            "time": "11:45:00"
+          }
+        ]
+      },
+      "destination": {
+        "place": "Pine Creek Trailhead",
+        "city": "Boulder",
+        "coordinates": "40.0562, -105.6154",
+        "date": "2026-09-12",
+        "time": "15:30:00"
+      }
+    },
+    "team": {
+      "members": [
+        {"name": "Jordan Lee", "role": "organizer", "phone": "+1 555 0140"},
+        {"name": "Sam Rivera", "role": "participant", "phone": "+1 555 0141"}
+      ]
+    }
+  }
+}
+{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% raw %}<!-- examples_adventure_tests {{{ -->{% endraw %}
+{% capture examples_adventure_tests -%}
+export default async ({ expect, root, readField }) => {
+    await expect(root).toBeVisible();
+    await expect(root.locator('.route-stops')).not.toHaveAttribute('open', '');
+    await expect(root.locator('.team-card')).not.toHaveAttribute('open', '');
+    await root.locator('.route-stops').evaluate(details => { details.open = true; });
+    await root.locator('.team-card').evaluate(details => { details.open = true; });
+    const stops = root.locator('.adventure-stop-list > .adventure-stop');
+    await expect(stops).toHaveCount(0);
+    await root.getByRole('button', {name:'Add stop'}).click();
+    await stops.first().locator('input[name="place"]').fill('Aspen Ridge Lookout');
+    await root.getByRole('button', {name:'Add stop'}).click();
+    await stops.nth(1).locator('input[name="place"]').fill('Blue Lake');
+    expect(await readField('/trip/route/stops_panel/stops')).toHaveLength(2);
+    await stops.nth(1).getByTitle('Remove stop').click();
+    await expect(stops).toHaveCount(1);
+    expect((await readField('/trip/route/stops_panel/stops'))[0].place).toBe('Aspen Ridge Lookout');
+
+    await root.getByRole('button', {name:'Add person'}).click();
+    const team = root.locator('.adventure-team-list > .team-member');
+    await team.first().locator('input[name="name"]').fill('Casey Morgan');
+    await team.first().locator('select[name="role"]').selectOption('organizer');
+    expect((await readField('/trip/team/members'))[0]).toMatchObject({
+        name: 'Casey Morgan',
+        role: 'organizer',
+    });
+};
+{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% include components/sampletabs_tpl.md
+    formId="examples_adventure_tracking"
+    title="Plan an outdoor excursion"
+    htmlSource=examples_adventure_html
+    cssSource=examples_adventure_css
+    jsSource=examples_adventure_js
+    notes=examples_adventure_notes
+    demoValue=examples_adventure_demoValue
+    tests=examples_adventure_tests
+    showEditor=true
+    selected="preview"
+%}
+
+## Beach Safety Schedule
+
+Plan seasonal beach patrols, boat coverage, and observation posts. Each service
+period owns its own schedule and staff list, so the exported value follows the
+same nested structure as the plan.
+
+{% raw %}<!-- examples_beach_html {{{ -->{% endraw %}
+{% capture examples_beach_html -%}
+<div id="myForm$$">
+  <main class="beach-app" data-smark='{"type":"form","name":"beach"}'>
+    <header class="beach-heading">
+      <p class="beach-kicker">COASTAL OPERATIONS · SEASON PLAN</p>
+      <h2>North Shore Beach</h2>
+      <p>Plan patrols, boat coverage, and observation posts for summer.</p>
+    </header>
+
+    <section class="beach-profile" data-smark='{"type":"form","name":"profile"}'>
+      <label data-smark>Beach name<input data-smark name="name" type="text" placeholder="Beach or coastline"></label>
+      <label data-smark>Municipality<input data-smark name="municipality" type="text"></label>
+      <label data-smark>Coordinates<input data-smark name="coordinates" type="text" placeholder="Lat, Lng"></label>
+      <label data-smark>Risk level<select data-smark name="risk"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+    </section>
+
+    <section class="beach-operations" data-smark='{"type":"form","name":"operations"}'>
+      <div class="periods-heading">
+        <div><p class="beach-kicker">SEASONAL COVERAGE</p><h3 data-smark="label">Service periods</h3></div>
+        <button type="button" data-smark='{"action":"addItem","context":"periods"}'>＋ Add period</button>
+      </div>
+      <ul class="beach-period-list" data-smark='{"type":"list","name":"periods","of":"form","min_items":1,"max_items":4,"sortable":true,"export_empties":false}'>
+        <li class="beach-period" data-smark='{"type":"form","role":"item"}'>
+      <details class="period-fold">
+            <summary>
+              <span class="period-number" data-smark-action="position"></span>
+              <input data-smark class="period-name" name="name" type="text" placeholder="Period name" aria-label="Period name">
+              <span class="period-date-range" data-smark='{"type":"form","name":"dates"}'>
+                <input data-smark name="start_date" type="date" aria-label="Starts">
+                <input data-smark name="end_date" type="date" aria-label="Ends">
+              </span>
+            </summary>
+            <p class="period-instruction">Expand to edit service hours and observation posts.</p>
+            <div class="period-services" data-smark='{"type":"form","name":"services"}'>
+              <section class="service-panel">
+                <h4>Beach patrol shifts</h4>
+                <ul class="inline-shifts" data-smark='{"type":"list","name":"patrol_shifts","of":"form","min_items":0,"max_items":3}'>
+                  <li class="shift-time" data-smark='{"type":"form","role":"item"}'>
+                    <input data-smark name="start" type="time" aria-label="Patrol start">
+                    <span aria-hidden="true">–</span>
+                    <input data-smark name="end" type="time" aria-label="Patrol end">
+                    <button type="button" data-smark-action="removeItem" title="Remove patrol interval" aria-label="Remove patrol interval">×</button>
+                  </li>
+                  <li class="shift-empty" data-smark-role="empty_list">No patrol shifts</li>
+                  <li class="shift-separator" data-smark-role="separator">, </li>
+                  <li class="shift-last-separator" data-smark-role="last_separator"> and </li>
+                </ul>
+                <button type="button" class="add-patrol-shift" data-smark='{"action":"addItem","context":"patrol_shifts"}'>＋ Add patrol interval</button>
+              </section>
+              <section class="service-panel">
+                <h4>Rescue boat shifts</h4>
+                <ul class="inline-shifts" data-smark='{"type":"list","name":"boat_shifts","of":"form","min_items":0,"max_items":3}'>
+                  <li class="shift-time" data-smark='{"type":"form","role":"item"}'>
+                    <input data-smark name="start" type="time" aria-label="Boat start">
+                    <span aria-hidden="true">–</span>
+                    <input data-smark name="end" type="time" aria-label="Boat end">
+                    <button type="button" data-smark-action="removeItem" title="Remove boat interval" aria-label="Remove boat interval">×</button>
+                  </li>
+                  <li class="shift-empty" data-smark-role="empty_list">No boat shifts</li>
+                  <li class="shift-separator" data-smark-role="separator">, </li>
+                  <li class="shift-last-separator" data-smark-role="last_separator"> and </li>
+                </ul>
+                <button type="button" data-smark='{"action":"addItem","context":"boat_shifts"}'>＋ Add boat interval</button>
+              </section>
+            </div>
+            <div class="period-observations" data-smark='{"type":"form","name":"observations"}'>
+              <h4 data-smark="label">Observation posts</h4>
+              <ul class="observation-list" data-smark='{"type":"list","name":"posts","of":"form","min_items":0,"max_items":6,"sortable":true,"export_empties":false}'>
+                <li class="observation-post" data-smark='{"type":"form","role":"item"}'>
+                  <span class="post-number" data-smark-action="position"></span>
+                  <label data-smark>Post name<input data-smark name="name" type="text" placeholder="North tower"></label>
+                  <label data-smark>Post type<select data-smark name="type"><option value="tower">Tower</option><option value="station">Lifeguard station</option><option value="roving">Roving patrol</option></select></label>
+                  <label data-smark>Location<input data-smark name="position" type="text" placeholder="Area or coordinates"></label>
+                  <span data-smark='{"type":"color","name":"color"}' class="post-color"><input data-smark aria-label="Post marker color"></span>
+                  <button type="button" data-smark-action="removeItem" title="Remove post" aria-label="Remove post">×</button>
+                </li>
+                <li class="observation-empty" data-smark-role="empty_list">No observation posts</li>
+              </ul>
+              <button type="button" data-smark='{"action":"addItem","context":"posts"}'>＋ Add observation post</button>
+            </div>
+          </details>
+          <button type="button" class="period-remove" data-smark-action="removeItem" title="Remove period" aria-label="Remove period">×</button>
+        </li>
+      </ul>
+    </section>
+  </main>
+</div>{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% raw %}<!-- examples_beach_css {{{ -->{% endraw %}
+{% capture examples_beach_css -%}
+{{""}}#myForm$$ { max-width: 76rem; margin: 0 auto; color: #173a43; font: 1rem/1.45 system-ui, sans-serif; }
+{{""}}#myForm$$ *, #myForm$$ *::before, #myForm$$ *::after { box-sizing: border-box; }
+{{""}}#myForm$$ .beach-app { display: grid; gap: 1rem; padding: clamp(1rem, 3vw, 2rem); border: 1px solid #c9d8d5; border-radius: 1.2rem; background: linear-gradient(145deg, #f1f8f6, #fff 58%, #edf6fa); }
+{{""}}#myForm$$ .beach-heading { padding: .5rem .75rem; border-radius: .85rem; color: #fff; background: linear-gradient(110deg, #145267, #197b72); }
+{{""}}#myForm$$ .beach-heading h2 { margin: .05rem 0 .1rem; font-size: 1.1rem; }
+{{""}}#myForm$$ .beach-heading p:last-child { margin: 0; color: #e2f5ef; }
+{{""}}#myForm$$ .beach-kicker { margin: 0; color: #278071; font-size: .7rem; font-weight: 800; letter-spacing: .12em; }
+{{""}}#myForm$$ .beach-heading .beach-kicker { color: #d3eee7; }
+{{""}}#myForm$$ .beach-profile, #myForm$$ .beach-operations { padding: .5rem; border: 1px solid #d5e0df; border-radius: .85rem; background: #ffffffdc; }
+{{""}}#myForm$$ .beach-profile { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; }
+{{""}}#myForm$$ label { display: grid; gap: .25rem; min-width: 0; color: #526b70; font-size: .82rem; font-weight: 650; }
+{{""}}#myForm$$ .beach-profile label { grid-template-columns: minmax(4.5rem, auto) minmax(0, 1fr); align-items: center; gap: .25rem; white-space: nowrap; }
+{{""}}#myForm$$ input, #myForm$$ select { box-sizing: border-box; width: 100%; min-width: 0; padding: .5rem .6rem; border: 1px solid #c0d0ce; border-radius: .45rem; color: #173a43; background: white; font: inherit; }
+{{""}}#myForm$$ button { min-height: 2.25rem; padding: .4rem .7rem; border: 1px solid #b7cfca; border-radius: .5rem; color: #175c58; background: #eef8f3; font: inherit; font-weight: 650; cursor: pointer; }
+{{""}}#myForm$$ button:hover { border-color: #278071; background: #e1f3eb; }
+{{""}}#myForm$$ .periods-heading, #myForm$$ .team-heading { display: flex; align-items: center; justify-content: space-between; gap: .4rem; margin-bottom: .25rem; }
+{{""}}#myForm$$ .periods-heading h3 { margin: .1rem 0 0; }
+{{""}}#myForm$$ .periods-heading > div { flex: 1; min-width: 0; }
+{{""}}#myForm$$ .periods-heading button { flex: 0 0 auto; padding-inline: .5rem; white-space: nowrap; }
+{{""}}#myForm$$ .beach-period-list, #myForm$$ .observation-list { display: grid; gap: .3rem; margin: 0; padding: 0; list-style: none; }
+{{""}}#myForm$$ .beach-period { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .25rem; padding: .3rem; border: 1px solid #dae4e2; border-radius: .75rem; background: #fbfdfc; }
+{{""}}#myForm$$ .period-fold { min-width: 0; }
+{{""}}#myForm$$ .period-fold > summary { display: grid; grid-template-columns: 1.5rem minmax(0, 1.3fr) minmax(0, 1.4fr); align-items: center; gap: .4rem; cursor: pointer; list-style: none; }
+{{""}}#myForm$$ .period-fold > summary::-webkit-details-marker { display: none; }
+{{""}}#myForm$$ .period-fold[open] > summary { margin-bottom: .65rem; }
+{{""}}#myForm$$ .period-fold > summary input { padding: .35rem .45rem; font-size: .85rem; }
+{{""}}#myForm$$ .period-fold > summary .period-name { font-weight: 700; }
+{{""}}#myForm$$ .period-date-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; min-width: 0; }
+{{""}}#myForm$$ .period-number { align-self: center; color: #278071; font-size: 1.2rem; font-weight: 850; }
+{{""}}#myForm$$ .beach-period > .period-remove { grid-column: 2; grid-row: 1; min-width: 2rem; padding: .2rem; color: #9c3d3b; background: #fff1ef; }
+{{""}}#myForm$$ .period-services { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+{{""}}#myForm$$ .service-panel { min-width: 0; padding: .7rem; border: 1px solid #e0e9e7; border-radius: .65rem; background: #f5faf8; }
+{{""}}#myForm$$ h4 { margin: 0 0 .5rem; font-size: .95rem; }
+{{""}}#myForm$$ .inline-shifts { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem; margin: 0 0 .5rem; padding: 0; list-style: none; }
+{{""}}#myForm$$ .shift-time { display: inline-flex; align-items: center; gap: .25rem; }
+{{""}}#myForm$$ .shift-time input { width: 7.3rem; padding: .3rem; font-size: .9rem; }
+{{""}}#myForm$$ .shift-time button { min-height: 1.8rem; padding: .1rem .35rem; color: #9c3d3b; background: #fff1ef; }
+{{""}}#myForm$$ .shift-empty { color: #758b8e; font-size: .85rem; }
+{{""}}#myForm$$ .shift-separator, #myForm$$ .shift-last-separator { white-space: pre; color: #647a7c; }
+{{""}}#myForm$$ .period-observations { display: grid; gap: .5rem; padding-top: .2rem; }
+{{""}}#myForm$$ .observation-post { display: grid; grid-template-columns: 1.3rem minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 2.5rem auto; align-items: end; gap: .45rem; padding: .6rem; border: 1px solid #e1e9e8; border-radius: .6rem; background: white; }
+{{""}}#myForm$$ .post-number { align-self: center; color: #278071; font-weight: 750; }
+{{""}}#myForm$$ .post-color { display: grid; gap: .25rem; }
+{{""}}#myForm$$ .post-color input { height: 2.4rem; padding: .2rem; }
+{{""}}#myForm$$ .observation-post > button { min-width: 2.1rem; padding: .2rem; color: #9c3d3b; background: #fff1ef; }
+{{""}}#myForm$$ .observation-empty { color: #758b8e; font-size: .85rem; }
+{{""}}#myForm$$ .beach-period-list > .adventure-empty { color: #758b8e; }
+{{""}}#myForm$$ button:focus-visible, #myForm$$ input:focus-visible, #myForm$$ select:focus-visible { outline: 3px solid #70b49e; outline-offset: 2px; }
+{{""}}@media (max-width: 48rem) { #myForm$$ .period-services { grid-template-columns: minmax(0, 1fr); } #myForm$$ .observation-post { grid-template-columns: 1.3rem minmax(0, 1fr) minmax(0, 1fr) auto; } #myForm$$ .observation-post label:nth-of-type(3) { grid-column: 2 / 4; } #myForm$$ .post-color { grid-column: 2; } }
+{{""}}@media (max-width: 42rem) { #myForm$$ .beach-profile { grid-template-columns: repeat(2, minmax(0, 1fr)); } #myForm$$ .period-fold > summary { grid-template-columns: 1.3rem minmax(0, 1fr); } #myForm$$ .period-fold > summary .period-name { grid-column: 2; } #myForm$$ .period-date-range { grid-column: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); } #myForm$$ .period-services { grid-template-columns: minmax(0, 1fr); } #myForm$$ .observation-post { grid-template-columns: 1.3rem minmax(0, 1fr) minmax(0, 1fr) auto; } #myForm$$ .observation-post label:nth-of-type(3) { grid-column: 2 / 4; } #myForm$$ .post-color { grid-column: 2; } }
+{{""}}@media (max-width: 32rem) { #myForm$$ .beach-profile { grid-template-columns: minmax(0, 1fr); } #myForm$$ .period-fold > summary { grid-template-columns: 1.2rem minmax(0, 1fr); } #myForm$$ .period-fold > summary .period-name, #myForm$$ .period-date-range { grid-column: 2; } #myForm$$ .period-services { grid-template-columns: minmax(0, 1fr); } #myForm$$ .observation-post { grid-template-columns: 1.2rem minmax(0, 1fr) auto; } #myForm$$ .observation-post label:nth-of-type(2), #myForm$$ .observation-post label:nth-of-type(3) { grid-column: 2 / -1; } #myForm$$ .post-color { grid-column: 2; } }
+{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% raw %}<!-- examples_beach_js {{{ -->{% endraw %}
+{% capture examples_beach_js -%}
+// Periods, time intervals, and observation posts use nested SmarkForm lists.
+{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% raw %}<!-- examples_beach_notes {{{ -->{% endraw %}
+{% capture examples_beach_notes -%}
+**Try it:** Expand a period, then add a beach patrol interval, a boat interval,
+or an observation post. Each period owns its schedule and staff. The form
+records a plan; it does not dispatch staff or monitor live locations.
+{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% raw %}<!-- examples_beach_demoValue {{{ -->{% endraw %}
+{% capture examples_beach_demoValue -%}
+{
+  "beach": {
+    "profile": {
+      "name": "North Shore Beach",
+      "municipality": "Seabrook",
+      "coordinates": "47.7630, -122.4410",
+      "risk": "medium"
+    },
+    "operations": {
+      "periods": [
+        {
+          "name": "Early summer",
+          "dates": {"start_date": "2026-06-01", "end_date": "2026-07-14"},
+          "services": {
+            "patrol_shifts": [
+              {"start": "09:00:00", "end": "13:00:00"},
+              {"start": "13:30:00", "end": "18:00:00"}
+            ],
+            "boat_shifts": [{"start": "10:00:00", "end": "16:00:00"}]
+          },
+          "observations": {
+            "posts": [
+              {"name": "North tower", "type": "tower", "position": "North access", "color": "#e45b52"},
+              {"name": "Harbor station", "type": "station", "position": "Boat launch", "color": "#3478b9"}
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
+{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% raw %}<!-- examples_beach_tests {{{ -->{% endraw %}
+{% capture examples_beach_tests -%}
+export default async ({ expect, root, readField }) => {
+    await expect(root).toBeVisible();
+    const periods = root.locator('.beach-period-list > .beach-period');
+    await expect(periods).toHaveCount(1);
+    const periodFold = periods.first().locator('.period-fold');
+    await expect(periodFold).not.toHaveAttribute('open', '');
+    await periodFold.evaluate(details => { details.open = true; });
+    const patrolList = periods.first().locator('.inline-shifts').first();
+    const addPatrol = periods.first().getByRole('button', {name:'＋ Add patrol interval'});
+    await addPatrol.click();
+    await patrolList.locator('input[name="start"]').nth(0).fill('09:00');
+    await patrolList.locator('input[name="end"]').nth(0).fill('12:00');
+    await addPatrol.click();
+    await patrolList.locator('input[name="start"]').nth(1).fill('13:00');
+    await patrolList.locator('input[name="end"]').nth(1).fill('17:00');
+    await expect(patrolList.locator('.shift-time')).toHaveCount(2);
+    expect(await readField('/beach/operations/periods/0/services/patrol_shifts')).toEqual([
+        {start:'09:00:00', end:'12:00:00'},
+        {start:'13:00:00', end:'17:00:00'},
+    ]);
+    await patrolList.getByTitle('Remove patrol interval').first().click();
+    await expect(patrolList.locator('.shift-time')).toHaveCount(1);
+    expect(await readField('/beach/operations/periods/0/services/patrol_shifts')).toEqual([
+        {start:'13:00:00', end:'17:00:00'},
+    ]);
+
+    await root.getByRole('button', {name:'＋ Add period'}).click();
+    await expect(periods).toHaveCount(2);
+    await periods.nth(1).locator('input[name="name"]').fill('Late summer');
+    expect((await readField('/beach/operations/periods'))[1].name).toBe('Late summer');
+};
+{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% include components/sampletabs_tpl.md
+    formId="examples_beach_safety"
+    title="Plan beach patrols and observation posts"
+    htmlSource=examples_beach_html
+    cssSource=examples_beach_css
+    jsSource=examples_beach_js
+    notes=examples_beach_notes
+    demoValue=examples_beach_demoValue
+    tests=examples_beach_tests
+    showEditor=true
+    selected="preview"
+%}
+
+## Personal TODO List
+
+A personal checklist is a classic task-management example. This version stays
+focused on a single list: each task has a completion flag, priority, due date,
+notes, and its own checklist. Unlike the Showcase Kanban, it does not organize
+tasks into workflow columns.
+
+{% raw %}<!-- examples_todo_html {{{ -->{% endraw %}
+{% capture examples_todo_html -%}
+<div id="myForm$$">
+  <main class="todo-app" data-smark='{"type":"form","name":"planner"}'>
+    <header class="todo-header">
+      <div><p class="todo-kicker">PERSONAL PLANNER</p><h2>Today and next</h2></div>
+      <span class="todo-date">Week 38 · September</span>
+    </header>
+    <section class="todo-board" data-smark='{"type":"form","name":"board"}'>
+      <div class="todo-list-heading">
+        <h3 data-smark="label">Tasks</h3>
+        <strong><span data-smark='{"action":"count","context":"tasks"}'></span> items</strong>
+        <button type="button" data-smark='{"action":"addItem","context":"tasks"}'>＋ Add task</button>
+      </div>
+      <ul class="todo-list" data-smark='{"type":"list","name":"tasks","of":"form","min_items":0,"max_items":20,"sortable":true,"export_empties":false}'>
+        <li class="todo-item" data-smark='{"type":"form","role":"item"}'>
+          <span class="todo-position" data-smark-action="position"></span>
+          <label class="todo-complete"><input data-smark name="completed" type="checkbox" aria-label="Mark task complete"></label>
+          <label class="todo-title">Task<input data-smark name="title" type="text" placeholder="What needs doing?"></label>
+          <button type="button" class="todo-remove" data-smark-action="removeItem" title="Remove task" aria-label="Remove task">×</button>
+          <details class="todo-details">
+            <summary>Details and checklist</summary>
+            <label class="todo-priority">Priority<select data-smark name="priority"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label>
+            <label class="todo-due">Due date<input data-smark name="due_date" type="date"></label>
+            <label class="todo-notes">Notes<textarea data-smark name="notes" rows="2" placeholder="Useful context"></textarea></label>
+            <div class="todo-checklist" data-smark='{"type":"form","name":"checklist"}'>
+              <h4>Checklist</h4>
+              <ul class="todo-steps" data-smark='{"type":"list","name":"steps","of":"input","min_items":0,"max_items":8,"export_empties":false}'>
+                <li data-smark='{"type":"input","name":"step"}'>
+                  <input data-smark type="text" placeholder="Checklist step">
+                  <button type="button" data-smark-action="removeItem" title="Remove checklist step" aria-label="Remove checklist step">−</button>
+                </li>
+                <li class="todo-empty-step" data-smark-role="empty_list">No checklist steps</li>
+              </ul>
+              <button type="button" data-smark='{"action":"addItem","context":"steps"}'>＋ Add step</button>
+            </div>
+          </details>
+        </li>
+        <li class="todo-empty" data-smark-role="empty_list">Your task list is clear. Add a task to get started.</li>
+      </ul>
+    </section>
+  </main>
+</div>{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% raw %}<!-- examples_todo_css {{{ -->{% endraw %}
+{% capture examples_todo_css -%}
+{{""}}#myForm$$ { max-width: 62rem; margin: 0 auto; color: #28334d; font: 1rem/1.45 system-ui, sans-serif; }
+{{""}}#myForm$$ *, #myForm$$ *::before, #myForm$$ *::after { box-sizing: border-box; }
+{{""}}#myForm$$ .todo-app { display: grid; gap: .6rem; padding: .8rem; border: 1px solid #d5d9e3; border-radius: 1rem; background: linear-gradient(145deg, #f8f8fc, #fff 58%, #f2f6ff); }
+{{""}}#myForm$$ .todo-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem .95rem; border-radius: .8rem; color: #fff; background: linear-gradient(110deg, #313d68, #596ba4); }
+{{""}}#myForm$$ .todo-header h2 { margin: .15rem 0 0; }
+{{""}}#myForm$$ .todo-kicker { margin: 0; color: #dce5ff; font-size: .7rem; font-weight: 800; letter-spacing: .12em; }
+{{""}}#myForm$$ .todo-date { padding: .35rem .65rem; border: 1px solid #ffffff55; border-radius: 2rem; white-space: nowrap; }
+{{""}}#myForm$$ .todo-board { padding: .65rem; border: 1px solid #dce0e8; border-radius: .8rem; background: #ffffffd9; }
+{{""}}#myForm$$ .todo-list-heading { display: flex; align-items: center; gap: .7rem; margin-bottom: .7rem; }
+{{""}}#myForm$$ .todo-list-heading h3 { margin: 0; }
+{{""}}#myForm$$ .todo-list-heading strong { margin-right: auto; color: #6c7898; font-size: .85rem; }
+{{""}}#myForm$$ .todo-list, #myForm$$ .todo-steps { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+{{""}}#myForm$$ .todo-item { display: grid; grid-template-columns: 1.4rem 1.5rem minmax(0, 1fr) auto; align-items: center; gap: .55rem; padding: .65rem .75rem; border: 1px solid #dfe3eb; border-radius: .7rem; background: #fff; }
+{{""}}#myForm$$ .todo-position { color: #7783a0; font-size: .8rem; font-weight: 750; }
+{{""}}#myForm$$ .todo-complete { display: flex; place-content: center; }
+{{""}}#myForm$$ .todo-complete input { width: 1.1rem; height: 1.1rem; accent-color: #497a62; }
+{{""}}#myForm$$ .todo-item label { display: grid; gap: .2rem; min-width: 0; color: #6a7184; font-size: .78rem; font-weight: 650; }
+{{""}}#myForm$$ .todo-item input[type="text"], #myForm$$ .todo-item input[type="date"], #myForm$$ .todo-item select, #myForm$$ .todo-item textarea { width: 100%; min-width: 0; padding: .4rem .5rem; border: 1px solid #cfd5df; border-radius: .4rem; color: #28334d; background: #fff; font: inherit; }
+{{""}}#myForm$$ .todo-title { grid-column: 3; grid-row: 1; }
+{{""}}#myForm$$ .todo-title input { font-size: 1rem !important; font-weight: 700; }
+{{""}}#myForm$$ .todo-remove { grid-column: 4; grid-row: 1; min-width: 2.2rem; padding: .2rem; color: #a34040; background: #fff1ef; }
+{{""}}#myForm$$ .todo-details { display: grid; grid-column: 2 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; min-width: 0; }
+{{""}}#myForm$$ .todo-details > summary { grid-column: 1 / -1; color: #53658f; font-size: .82rem; font-weight: 700; cursor: pointer; }
+{{""}}#myForm$$ .todo-notes { grid-column: 1 / -1; }
+{{""}}#myForm$$ .todo-checklist { display: grid; grid-column: 1 / -1; gap: .45rem; min-width: 0; padding: .65rem; border-radius: .5rem; background: #f5f7fb; }
+{{""}}#myForm$$ .todo-checklist h4 { margin: 0; font-size: .85rem; }
+{{""}}#myForm$$ .todo-steps { gap: .3rem; }
+{{""}}#myForm$$ .todo-steps > li[data-smark] { display: flex; align-items: center; gap: .35rem; }
+{{""}}#myForm$$ .todo-steps input { flex: 1; }
+{{""}}#myForm$$ .todo-steps button { padding: .15rem .4rem; color: #a34040; background: #fff1ef; }
+{{""}}#myForm$$ .todo-empty, #myForm$$ .todo-empty-step { color: #7783a0; font-size: .85rem; }
+{{""}}#myForm$$ button { min-height: 2.2rem; padding: .4rem .7rem; border: 1px solid #c3ccdd; border-radius: .5rem; color: #34446f; background: #f5f7fd; font: inherit; font-weight: 650; cursor: pointer; }
+{{""}}#myForm$$ button:hover { border-color: #596ba4; background: #edf1fc; }
+{{""}}#myForm$$ button:focus-visible, #myForm$$ input:focus-visible, #myForm$$ select:focus-visible, #myForm$$ textarea:focus-visible { outline: 3px solid #8396cf; outline-offset: 2px; }
+{{""}}@media (max-width: 42rem) { #myForm$$ .todo-item { grid-template-columns: 1.2rem 1.4rem minmax(0, 1fr) auto; } #myForm$$ .todo-details { grid-column: 2 / 5; } }
+{{""}}@media (max-width: 25rem) { #myForm$$ .todo-header { align-items: flex-start; flex-direction: column; } #myForm$$ .todo-list-heading { flex-wrap: wrap; } #myForm$$ .todo-details { grid-template-columns: minmax(0, 1fr); } #myForm$$ .todo-details > summary, #myForm$$ .todo-notes, #myForm$$ .todo-checklist { grid-column: 1; } }
+{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% raw %}<!-- examples_todo_js {{{ -->{% endraw %}
+{% capture examples_todo_js -%}
+// Tasks and their checklist steps are nested declarative lists.
+{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% raw %}<!-- examples_todo_notes {{{ -->{% endraw %}
+{% capture examples_todo_notes -%}
+**Try it:** Mark a task complete. Expand its details to change priority, set a
+due date, add notes, and manage checklist steps. Drag the ⠿ position number to
+reorder tasks. This is a personal checklist with nested steps. For a multi-column
+team workflow, see the
+[Project Kanban]({{ "/showcase_examples/examples" | relative_url }}#project-kanban).
+{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% raw %}<!-- examples_todo_demoValue {{{ -->{% endraw %}
+{% capture examples_todo_demoValue -%}
+{
+  "planner": {
+    "board": {
+      "tasks": [
+        {
+          "completed": false,
+          "title": "Confirm the picnic site",
+          "priority": "high",
+          "due_date": "2026-09-10",
+          "notes": "Check the covered area in case of rain.",
+          "checklist": {"steps": ["Call the park office", "Confirm the reservation"]}
+        }
+      ]
+    }
+  }
+}
+{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% raw %}<!-- examples_todo_tests {{{ -->{% endraw %}
+{% capture examples_todo_tests -%}
+export default async ({ expect, root, readField }) => {
+    await expect(root).toBeVisible();
+    const tasks = root.locator('.todo-list > .todo-item');
+    await expect(tasks).toHaveCount(0);
+    await root.getByRole('button', {name:'＋ Add task'}).click();
+    await expect(tasks).toHaveCount(1);
+    await tasks.first().locator('input[name="title"]').fill('Prepare the gear list');
+    await tasks.first().locator('details').evaluate(details => { details.open = true; });
+    await tasks.first().locator('select[name="priority"]').selectOption('high');
+    await tasks.first().locator('input[name="completed"]').check();
+    const addStep = tasks.first().getByRole('button', {name:'＋ Add step'});
+    await addStep.click();
+    await tasks.first().locator('.todo-steps input[type="text"]').fill('Pack the first-aid kit');
+    expect(await readField('/planner/board/tasks/0')).toMatchObject({
+        title:'Prepare the gear list',
+        priority:'high',
+        completed:true,
+        checklist:{steps:['Pack the first-aid kit']},
+    });
+    await root.getByRole('button', {name:'＋ Add task'}).click();
+    await tasks.nth(1).locator('input[name="title"]').fill('Pick up water');
+    await tasks.nth(1).getByTitle('Remove task').click();
+    await expect(tasks).toHaveCount(1);
+    expect((await readField('/planner/board/tasks'))[0].title).toBe('Prepare the gear list');
+};
+{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% include components/sampletabs_tpl.md
+    formId="examples_personal_todo"
+    title="A personal TODO list with nested checklists"
+    htmlSource=examples_todo_html
+    cssSource=examples_todo_css
+    jsSource=examples_todo_js
+    notes=examples_todo_notes
+    demoValue=examples_todo_demoValue
+    tests=examples_todo_tests
+    showEditor=true
+    selected="preview"
+%}
+
 {: .hint }
 > The earlier standalone forms are preserved in the
 > [Legacy Examples archive]({{ "/showcase_examples/legacy_examples" | relative_url }}).

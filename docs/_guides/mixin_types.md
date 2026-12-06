@@ -585,7 +585,7 @@ export default async ({ expect, root, readField, writeField }) => {
     showEditor=true
     selected="preview"
     tests=mixin_nested_composition_tests
-    minHeight=75
+    minHeight=60
 %}
 
 ## Mixin Templates and Lists

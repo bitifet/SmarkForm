@@ -1089,5 +1089,5 @@ export default async ({ page, expect, id, root, readField, writeField }) => {
     demoValue=collapsible_sections_demoValue
     selected="preview"
     tests=collapsible_sections_tests
-    minHeight=40
+    minHeight=30
 %}
