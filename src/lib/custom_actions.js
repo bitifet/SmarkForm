@@ -12,7 +12,7 @@ export function parseCustomActionName(name) {
     return {type, action};
 };
 
-export function registerCustomAction(name, handler, setup, teardown, isKnownType) {
+export function registerCustomAction(name, handler, options, isKnownType) {
     const parsed = parseCustomActionName(name);
     if (!parsed || (parsed.type !== '*' && !isKnownType(parsed.type))) {
         throw new Error(
@@ -23,11 +23,18 @@ export function registerCustomAction(name, handler, setup, teardown, isKnownType
     if (typeof handler !== 'function') throw new Error(
         'SmarkForm.registerCustomAction: handler must be a function.'
     );
+    if (
+        options !== undefined
+        && (!options || typeof options !== 'object' || Array.isArray(options))
+    ) throw new Error(
+        'SmarkForm.registerCustomAction: options must be an object or undefined.'
+    );
+    const {setup, teardown, allowedPaths} = options || {};
     if (setup !== undefined && typeof setup !== 'function') throw new Error(
-        'SmarkForm.registerCustomAction: setup must be a function or undefined.'
+        'SmarkForm.registerCustomAction: options.setup must be a function or undefined.'
     );
     if (teardown !== undefined && typeof teardown !== 'function') throw new Error(
-        'SmarkForm.registerCustomAction: teardown must be a function or undefined.'
+        'SmarkForm.registerCustomAction: options.teardown must be a function or undefined.'
     );
     if (registrations.has(name)) throw new Error(
         `SmarkForm.registerCustomAction: duplicate registration for "${name}".`
@@ -40,6 +47,7 @@ export function registerCustomAction(name, handler, setup, teardown, isKnownType
         handler,
         setup,
         teardown,
+        allowedPaths,
         globalState: {},
     };
     registrations.set(name, registration);

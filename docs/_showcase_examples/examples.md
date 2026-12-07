@@ -1295,8 +1295,10 @@ function teardownProductDialog(state) {
 SmarkForm.registerCustomAction(
     "form:catalog.toggleDialog",
     toggleProductDialog,
-    setupProductDialog,
-    teardownProductDialog
+    {
+        setup: setupProductDialog,
+        teardown: teardownProductDialog
+    }
 );
 
 const value = JSON.parse(document.getElementById("demo-data").textContent);

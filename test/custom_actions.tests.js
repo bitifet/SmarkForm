@@ -59,12 +59,13 @@ test.describe('typed custom action registry and dispatch', () => {
                         catch (error) { window.registrationErrors.push(name); }
                     }
                     window.invalidCallbacks = [];
-                    for (const [name, handler, setup, teardown] of [
+                    for (const [name, handler, options] of [
                         ['form:acme.badHandler', null],
-                        ['form:acme.badSetup', () => {}, null],
-                        ['form:acme.badTeardown', () => {}, undefined, null],
+                        ['form:acme.badOptions', () => {}, null],
+                        ['form:acme.badSetup', () => {}, {setup: null}],
+                        ['form:acme.badTeardown', () => {}, {teardown: null}],
                     ]) {
-                        try { SmarkForm.registerCustomAction(name, handler, setup, teardown); }
+                        try { SmarkForm.registerCustomAction(name, handler, options); }
                         catch (error) { window.invalidCallbacks.push(name); }
                     }
                     SmarkForm.registerCustomAction('form:acme.run', () => {});
@@ -80,6 +81,7 @@ test.describe('typed custom action registry and dispatch', () => {
             expect(result.registrationErrors).toEqual(['', 'run', 'missing:run', 'form:', 'form:a:b']);
             expect(result.invalidCallbacks).toEqual([
                 'form:acme.badHandler',
+                'form:acme.badOptions',
                 'form:acme.badSetup',
                 'form:acme.badTeardown',
             ]);
@@ -269,13 +271,13 @@ button#export(data-smark={action:"export"}) Export`,
                                 rootMatches: this.rootForm === this.context.root,
                             });
                         },
-                        async function ({root}) {
+                        {setup: async function ({root}) {
                             await Promise.resolve();
                             this.global.count = (this.global.count || 0) + 1;
                             this.root.count = (this.root.count || 0) + 1;
                             window.scopesByRoot.set(root.targetNode.id, this);
                             return {marker: this.global.count};
-                        }
+                        }}
                     );
                 `,
                 afterInit: `
@@ -321,7 +323,7 @@ button#typed(data-smark={action:"form:acme.decline"}) Typed`,
                     SmarkForm.registerCustomAction(
                         'form:acme.decline',
                         () => window.actionLog.push('exact-handler'),
-                        () => false
+                        {setup: () => false}
                     );
                     SmarkForm.registerCustomAction(
                         '*:acme.decline',
@@ -351,27 +353,28 @@ button#typed(data-smark={action:"form:acme.decline"}) Typed`,
                     SmarkForm.registerCustomAction(
                         'form:acme.lifecycle',
                         () => {},
-                        () => ({ready: true}),
-                        function (state) {
+                        {
+                            setup: () => ({ready: true}),
+                            teardown: function (state) {
                             window.actionLog.push({
                                 type: 'teardown',
                                 path: this.context.getPath(),
                                 sameState: state === this.component,
                                 connected: this.context.targetNode.isConnected,
                             });
+                            }
                         }
                     );
                     SmarkForm.registerCustomAction(
                         'form:acme.noSetup',
                         () => {},
-                        undefined,
-                        function (state) {
+                        {teardown: function (state) {
                             window.actionLog.push({
                                 type: 'empty-state teardown',
                                 empty: Object.keys(state).length === 0,
                                 connected: this.context.targetNode.isConnected,
                             });
-                        }
+                        }}
                     );
                 `,
             });
@@ -413,13 +416,15 @@ button#typed(data-smark={action:"form:acme.decline"}) Typed`,
                     SmarkForm.registerCustomAction(
                         'form:acme.prior',
                         () => {},
-                        () => { window.actionLog.push('prior setup'); return {}; },
-                        () => { window.actionLog.push('prior rollback'); }
+                        {
+                            setup: () => { window.actionLog.push('prior setup'); return {}; },
+                            teardown: () => { window.actionLog.push('prior rollback'); },
+                        }
                     );
                     SmarkForm.registerCustomAction(
                         'form:acme.broken',
                         () => {},
-                        () => { throw new Error('setup exploded'); }
+                        {setup: () => { throw new Error('setup exploded'); }}
                     );
                 `,
             });
@@ -444,14 +449,14 @@ button#typed(data-smark={action:"form:acme.decline"}) Typed`,
                 body: `ul(data-smark={type:"list", name:"items", min_items:0, of:"form"})
     li`,
                 setup: `
-                    SmarkForm.registerCustomAction('form:acme.failTeardown', () => {},
-                        () => ({}),
-                        () => { window.actionLog.push('failed teardown'); throw new Error('teardown exploded'); }
-                    );
-                    SmarkForm.registerCustomAction('form:acme.keepTeardown', () => {},
-                        () => ({}),
-                        () => { window.actionLog.push('continued teardown'); }
-                    );
+                    SmarkForm.registerCustomAction('form:acme.failTeardown', () => {}, {
+                        setup: () => ({}),
+                        teardown: () => { window.actionLog.push('failed teardown'); throw new Error('teardown exploded'); },
+                    });
+                    SmarkForm.registerCustomAction('form:acme.keepTeardown', () => {}, {
+                        setup: () => ({}),
+                        teardown: () => { window.actionLog.push('continued teardown'); },
+                    });
                 `,
             });
             const result = await page.evaluate(async () => {

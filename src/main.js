@@ -126,12 +126,11 @@ SmarkForm.registerMask = function(name, factory) {
 };
 
 // --- Custom Actions API ---
-SmarkForm.registerCustomAction = function(name, handler, setup, teardown) {
+SmarkForm.registerCustomAction = function(name, handler, options) {
     return registerCustomAction(
         name,
         handler,
-        setup,
-        teardown,
+        options,
         hasComponentType,
     );
 };

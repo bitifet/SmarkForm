@@ -38,6 +38,10 @@ registered SmarkForm component type, or `*` for a wildcard action. For example,
 Names must be qualified; duplicate registrations are rejected. The former
 `customActions` constructor option is not supported.
 
+The API is `SmarkForm.registerCustomAction(name, handler, options?)`. The
+optional `options` object may contain any combination of `setup`, `teardown`, and
+`allowedPaths`.
+
 ```javascript
 SmarkForm.registerCustomAction("form:catalog.inspect", function (data, options) {
     console.log("Custom action context:", options.context);
@@ -87,9 +91,8 @@ general context and target path rules.
 
 ## Setup and teardown
 
-`setup` and `teardown` are optional callbacks passed after the handler to
-`SmarkForm.registerCustomAction(name, handler, setup?, teardown?)`.
-They may be asynchronous; SmarkForm awaits them.
+The optional `options` object may contain `setup` and `teardown` callbacks.
+Each is independent, and either may be asynchronous; SmarkForm awaits them.
 
 SmarkForm runs and awaits `setup` once for each eligible component after that
 component and its children have rendered. It receives `{action, context, root}`.
@@ -121,13 +124,15 @@ SmarkForm.registerCustomAction(
         this.component.returnFocus = options.origin.targetNode;
         dialog.showModal();
     },
-    function ({context}) {
-        const dialog = context.targetNode.querySelector("dialog");
-        if (!dialog) return false;
-        return {dialog, returnFocus: null};
-    },
-    function (state) {
-        if (state.dialog.open) state.dialog.close();
+    {
+        setup({context}) {
+            const dialog = context.targetNode.querySelector("dialog");
+            if (!dialog) return false;
+            return {dialog, returnFocus: null};
+        },
+        teardown(state) {
+            if (state.dialog.open) state.dialog.close();
+        },
     }
 );
 
