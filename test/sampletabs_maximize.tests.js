@@ -65,16 +65,16 @@ function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content<
         : '';
     const labels = hasAssetsTab
          ? `<a class="tab-label" href="#example-max:html" data-tab="html">HTML</a>
-            ${assetsTab}
             ${jsTab}
+            ${assetsTab}
             <a class="tab-label tab-active" href="#example-max:preview" data-tab="preview">Preview</a>`
          : `<a class="tab-label tab-label-active" href="#example-max:preview" data-tab="preview">Preview</a>
             <a class="tab-label" href="#example-max:html" data-tab="html">HTML</a>
             ${jsTab}`;
     const contents = hasAssetsTab
          ? `<div class="tab-content tab-content-html tab-code"><pre>Example source</pre></div>
-            ${assetsContent}
             ${jsContent}
+            ${assetsContent}
             <div class="tab-content tab-content-preview tab-active">
              <div class="smarkform_example" style="overflow:auto">
                <div class="smarkform-preview-spinner"></div>
@@ -276,7 +276,7 @@ test('playground implementation code runs in the preview without appearing in th
     await expect.poll(() => frame.locator('body').evaluate(body =>
         body.ownerDocument.defaultView.sampletabInternalCodeLoaded
     )).toBe(true);
-    await expect(frame.locator('[data-smark-role="editor-demo"]')).toBeVisible();
+    await expect(frame.locator('[data-smark-name="demo"]')).toBeVisible();
 
     await page.locator('.tab-label[data-tab="js"]').click();
     const visibleJs = page.locator('.tab-content-js');
@@ -291,7 +291,7 @@ test('editor preview scopes authored root CSS to example content', async ({ page
     ).html);
 
     const frame = page.frameLocator('.smarkform-preview-frame');
-    await expect(frame.locator('[data-smark-role="editor-demo"]')).toBeVisible();
+    await expect(frame.locator('[data-smark-name="demo"]')).toBeVisible();
     await expect(frame.locator('.smarkform-editor-demo')).toHaveCount(0);
     const demoColor = await frame.locator('.demo-action').evaluate(button => getComputedStyle(button).color);
     const editorButtonColor = await frame.locator('.smarkform-editor-actions button').first()
@@ -344,7 +344,7 @@ test('demoValue appears in the Assets tab and embeds the JSON script in preview 
         body.ownerDocument.defaultView.previewDemoValue
     )).toEqual({demo: demoValue});
     await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', prettyScriptText(wrappedJson));
-    await expect(frame.locator('[data-smark-role="editor-demo"]')).toBeVisible();
+    await expect(frame.locator('[data-smark-name="demo"]')).toBeVisible();
 
     await container.locator('.smarkform-show-editor-toggle').uncheck();
     await expect.poll(() => frame.locator('body').evaluate(body =>
@@ -369,7 +369,7 @@ test('demoValue appears in the Assets tab and embeds the JSON script in preview 
     await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', prettyScriptText(wrappedJson));
     await expect(sampleDataEditor).toHaveJSProperty('textContent', demoDataScriptWithEditor);
     await previewTab.click();
-    await expect(frame.locator('[data-smark-role="editor-demo"]')).toBeVisible();
+    await expect(frame.locator('[data-smark-name="demo"]')).toBeVisible();
     const editedValue = {catalog: {products: [{name: 'Updated from Assets tab'}]}};
     const editedScript = `<script id="demo-data" type="application/json">${JSON.stringify({demo: editedValue})}</script>`;
     await assetsTab.click();
@@ -460,7 +460,7 @@ test('sampletabs keeps the editor stacked in a maximized portrait preview', asyn
     await expect.poll(() => frame.locator('.smarkform-editor-actions').evaluate(node => getComputedStyle(node).transform)).toBe('none');
     const portraitEditorLayout = await frame.locator('body').evaluate(body => {
         const editor = body.querySelector('.smarkform-json-editor');
-        const demo = body.querySelector('[data-smark-role="editor-demo"]');
+        const demo = body.querySelector('[data-smark-name="demo"]');
         return {
             viewportHeight: document.documentElement.clientHeight,
             editorHeight: editor.getBoundingClientRect().height,
