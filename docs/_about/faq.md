@@ -902,7 +902,7 @@ See the [Event Handling]({{ "/guides/events" | relative_url }}) page for the ful
 
 Register a qualified action with `SmarkForm.registerCustomAction()` before
 constructing forms that use it, then reference it from a trigger. Its optional
-third argument is an options object for `setup` and `teardown` callbacks. The
+third argument is an options object for `setup`, `teardown`, and `allowedPaths`. The
 [Custom Actions]({{ "/advanced_topics/custom_actions" | relative_url }}) page
 covers registration, wildcard matching, callback scopes, and cleanup lifecycle.
 

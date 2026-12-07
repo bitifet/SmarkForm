@@ -89,6 +89,34 @@ registering `form:catalog.export` does not replace the built-in `export` action.
 See [Triggers]({{ "/component_reference/trigger" | relative_url }}) for the
 general context and target path rules.
 
+## Restrict trigger paths
+
+By default, a registration is eligible wherever its type and action name match.
+Use `allowedPaths` to limit where its trigger may appear:
+
+```javascript
+SmarkForm.registerCustomAction("form:catalog.inspect", inspectCatalog, {
+    allowedPaths: ["/foo/bar", "baz/qux"]
+});
+```
+
+Paths are matched against the trigger's enclosing component path (the path
+available as `options.origin.getPath()` in the handler):
+
+- An absolute entry, beginning with `/`, must match the full path exactly. In
+  this example, `/foo/bar` allows only a trigger inside that component path.
+- A relative entry matches a suffix of the path by complete component segments.
+  `baz/qux` allows `/baz/qux` and `/foo/baz/qux`, but not `/foo/notbaz/qux`.
+- Path entries are literal; `*`, `?`, `.` and `..` path segments are rejected.
+- Omitting `allowedPaths` allows any path. An empty array allows none.
+
+A path-ineligible registration is skipped during normal resolution. SmarkForm
+may select another eligible registration according to the type and wildcard
+rules above. If no registration remains for a typed trigger or single resolved
+context, activation raises `UNKNOWN_ACTION`. For an explicit wildcard `context`
+that resolves to multiple components, disallowed matches are skipped and the
+trigger is a no-op if none remain.
+
 ## Setup and teardown
 
 The optional `options` object may contain `setup` and `teardown` callbacks.

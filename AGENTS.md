@@ -163,7 +163,9 @@ resolver.
 
 Register through `SmarkForm.registerCustomAction(name, handler, options?)`.
 `setup` and `teardown` are optional properties of the third-argument options
-object; lifecycle callbacks are no longer positional arguments.
+object; lifecycle callbacks are no longer positional arguments. `allowedPaths`,
+when supplied, matches absolute trigger paths exactly and relative paths as
+component-segment suffixes; do not conflate this with trigger `context` paths.
 
 `setupCustomActions()` runs after a component and its children finish rendering.
 It stores one scope per component/registration; root and registration-global

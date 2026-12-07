@@ -52,7 +52,7 @@ This is a quick selection of common root options, not the full constructor
 option list. List options such as `export_empties` inherit through the component
 tree; see the detailed references for their complete behavior.
 
-Register qualified custom actions with `SmarkForm.registerCustomAction("form:namespace.action", handler, options?)` before constructing forms that use them. The optional options object accepts `setup` and `teardown` callbacks. This is not a constructor option; see [Custom Actions]({{ "/advanced_topics/custom_actions" | relative_url }}).
+Register qualified custom actions with `SmarkForm.registerCustomAction("form:namespace.action", handler, options?)` before constructing forms that use them. The optional options object accepts `setup`, `teardown`, and `allowedPaths`. This is not a constructor option; see [Custom Actions]({{ "/advanced_topics/custom_actions" | relative_url }}).
 
 ---
 

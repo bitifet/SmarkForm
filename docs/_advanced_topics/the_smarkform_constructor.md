@@ -136,7 +136,8 @@ Masks can also be registered declaratively via `<script type="smark-mask">` elem
 
 `SmarkForm.registerCustomAction(name, handler, options?)` registers
 application-specific trigger behavior; the optional options object holds
-lifecycle callbacks. It is a static registry API, not a constructor option. See
+lifecycle callbacks and optional trigger-path restrictions. It is a static
+registry API, not a constructor option. See
 [Custom Actions]({{ "/advanced_topics/custom_actions" | relative_url }}) for
 registration names, dispatch rules, callback scopes, and setup/teardown
 lifecycle.

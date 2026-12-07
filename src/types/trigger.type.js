@@ -13,7 +13,12 @@ function customActionOptions(triggerComponent, action, qualifier, customName, co
     const eligible = candidate => {
         if (!candidate) return null;
         if (qualifier !== '*' && candidate.options.type !== qualifier) return null;
-        const registration = resolveCustomAction(candidate, qualifier, customName);
+        const registration = resolveCustomAction(
+            candidate,
+            qualifier,
+            customName,
+            triggerComponent,
+        );
         return registration ? {context: candidate, registration} : null;
     };
     const targetFor = context => (

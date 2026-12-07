@@ -62,8 +62,12 @@ test.describe('typed custom action registry and dispatch', () => {
                     for (const [name, handler, options] of [
                         ['form:acme.badHandler', null],
                         ['form:acme.badOptions', () => {}, null],
+                        ['form:acme.badLegacySignature', () => {}, () => {}],
                         ['form:acme.badSetup', () => {}, {setup: null}],
                         ['form:acme.badTeardown', () => {}, {teardown: null}],
+                        ['form:acme.badAllowedPaths', () => {}, {allowedPaths: 'foo/bar'}],
+                        ['form:acme.badAllowedPathEntry', () => {}, {allowedPaths: ['/foo', '']}],
+                        ['form:acme.badAllowedPathPattern', () => {}, {allowedPaths: ['/foo/*']}],
                     ]) {
                         try { SmarkForm.registerCustomAction(name, handler, options); }
                         catch (error) { window.invalidCallbacks.push(name); }
@@ -82,8 +86,12 @@ test.describe('typed custom action registry and dispatch', () => {
             expect(result.invalidCallbacks).toEqual([
                 'form:acme.badHandler',
                 'form:acme.badOptions',
+                'form:acme.badLegacySignature',
                 'form:acme.badSetup',
                 'form:acme.badTeardown',
+                'form:acme.badAllowedPaths',
+                'form:acme.badAllowedPathEntry',
+                'form:acme.badAllowedPathPattern',
             ]);
             expect(result.duplicateRejected).toBe(true);
         } finally {
@@ -112,6 +120,50 @@ test.describe('typed custom action registry and dispatch', () => {
             await page.locator('#wildcard').click();
             const result = await page.evaluate(() => ({actionLog, actionErrors}));
             expect(result.actionLog).toEqual(['/outer/inner']);
+            expect(result.actionErrors).toContain('UNKNOWN_ACTION');
+        } finally {
+            if (onClosed) await onClosed();
+        }
+    });
+
+    test('allowedPaths matches absolute paths exactly and relative paths as trigger-path suffixes', async ({page}) => {
+        let onClosed;
+        try {
+            onClosed = await setupPage(page, {
+                body: `div(data-smark={type:"form", name:"foo"})
+    div(data-smark={type:"form", name:"bar"})
+        button#absolute(data-smark={action:"form:acme.path"}) Absolute
+    div(data-smark={type:"form", name:"baz"})
+        div(data-smark={type:"form", name:"qux"})
+            button#nestedSuffix(data-smark={action:"form:acme.path"}) Nested suffix
+    div(data-smark={type:"form", name:"blocked"})
+        button#blocked(data-smark={action:"form:acme.path"}) Blocked
+        button#wildcardFallback(data-smark={action:"*:acme.path"}) Wildcard fallback
+div(data-smark={type:"form", name:"baz"})
+    div(data-smark={type:"form", name:"qux"})
+        button#rootSuffix(data-smark={action:"form:acme.path"}) Root suffix`,
+                setup: `
+                    SmarkForm.registerCustomAction('form:acme.path', (data, options) => {
+                        window.actionLog.push('typed:' + options.origin.getPath());
+                    }, {allowedPaths: ['/foo/bar', 'baz/qux']});
+                    SmarkForm.registerCustomAction('*:acme.path', (data, options) => {
+                        window.actionLog.push('wildcard:' + options.origin.getPath());
+                    });
+                `,
+            });
+            await page.locator('#absolute').click();
+            await page.locator('#nestedSuffix').click();
+            await page.locator('#rootSuffix').click();
+            await page.locator('#wildcardFallback').click();
+            await page.locator('#blocked').click();
+            await page.waitForTimeout(20);
+            const result = await page.evaluate(() => ({actionLog, actionErrors}));
+            expect(result.actionLog).toEqual([
+                'typed:/foo/bar',
+                'typed:/foo/baz/qux',
+                'typed:/baz/qux',
+                'wildcard:/foo/blocked',
+            ]);
             expect(result.actionErrors).toContain('UNKNOWN_ACTION');
         } finally {
             if (onClosed) await onClosed();

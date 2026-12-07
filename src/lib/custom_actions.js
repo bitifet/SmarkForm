@@ -12,6 +12,49 @@ export function parseCustomActionName(name) {
     return {type, action};
 };
 
+function parseAllowedPath(path, index) {
+    if (typeof path !== 'string' || path.length === 0) {
+        throw new Error(
+            `SmarkForm.registerCustomAction: options.allowedPaths[${index}] must be a non-empty path string.`
+        );
+    }
+    const absolute = path.startsWith('/');
+    const segments = path.split('/').filter(Boolean);
+    if (!segments.length && !absolute) {
+        throw new Error(
+            `SmarkForm.registerCustomAction: options.allowedPaths[${index}] must name a path.`
+        );
+    }
+    if (segments.some(segment => (
+        segment === '.' || segment === '..' || /[*?]/.test(segment)
+    ))) {
+        throw new Error(
+            `SmarkForm.registerCustomAction: options.allowedPaths[${index}] must use literal path segments.`
+        );
+    }
+    return {path, absolute, segments};
+};
+
+function normalizeAllowedPaths(allowedPaths) {
+    if (allowedPaths === undefined) return undefined;
+    if (!Array.isArray(allowedPaths)) throw new Error(
+        'SmarkForm.registerCustomAction: options.allowedPaths must be an array of path strings.'
+    );
+    return allowedPaths.map(parseAllowedPath);
+};
+
+function isAllowedAtTriggerPath(registration, origin) {
+    if (registration.allowedPaths === undefined) return true;
+    if (!origin || typeof origin.getPath !== 'function') return false;
+    const actualSegments = origin.getPath().split('/').filter(Boolean);
+    return registration.allowedPaths.some(({absolute, segments}) => {
+        if (segments.length > actualSegments.length) return false;
+        const offset = actualSegments.length - segments.length;
+        if (absolute && offset !== 0) return false;
+        return segments.every((segment, index) => actualSegments[offset + index] === segment);
+    });
+};
+
 export function registerCustomAction(name, handler, options, isKnownType) {
     const parsed = parseCustomActionName(name);
     if (!parsed || (parsed.type !== '*' && !isKnownType(parsed.type))) {
@@ -29,7 +72,8 @@ export function registerCustomAction(name, handler, options, isKnownType) {
     ) throw new Error(
         'SmarkForm.registerCustomAction: options must be an object or undefined.'
     );
-    const {setup, teardown, allowedPaths} = options || {};
+    const {setup, teardown} = options || {};
+    const allowedPaths = normalizeAllowedPaths(options?.allowedPaths);
     if (setup !== undefined && typeof setup !== 'function') throw new Error(
         'SmarkForm.registerCustomAction: options.setup must be a function or undefined.'
     );
@@ -130,16 +174,22 @@ export async function teardownCustomActions(component) {
     return errors;
 };
 
-export function resolveCustomAction(component, type, action) {
+export function resolveCustomAction(component, type, action, origin) {
     const exact = type === '*'
         ? getCustomAction(`${component.options.type}:${action}`)
         : getCustomAction(`${type}:${action}`);
-    if (exact && component._customActionScopes?.has(exact)) {
+    if (
+        exact
+        && component._customActionScopes?.has(exact)
+        && isAllowedAtTriggerPath(exact, origin)
+    ) {
         return exact;
     }
     if (type !== '*') return null;
     const generic = getCustomAction(`*:${action}`);
-    return generic && component._customActionScopes?.has(generic)
+    return generic
+        && component._customActionScopes?.has(generic)
+        && isAllowedAtTriggerPath(generic, origin)
         ? generic
         : null;
 };
