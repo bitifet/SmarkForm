@@ -56,19 +56,12 @@ For further details, please refer to the following documentation files:
 {% comment %} ### ################################# ### {% endcomment %}
 
 {% capture no_reset_editor_hack -%}
-// JSON playground editor hack:
-// To avoid the reset button resetting the editor along with the form, we did two things:
-//   1. We left the "editor" property undefined in the default value (so it fills with its own default value).
-//   2. Import its own contents on every change to keep its default value updated.
-// ...this preserves user edits when the "reset" button is clicked.
-myForm.rendered.then(function() {
+if (typeof myForm !== 'undefined' && myForm.rendered) myForm.rendered.then(function() {
     const editor = myForm.find('/editor');
     if (!editor) return; // No playground editor is included in this preview.
     editor.on('change', async function() {
         // Import its own value to set it as default:
-        await this.import(
-            await this.export()
-        );
+        await this.import(await this.export());
     });
 });
 {%- endcapture %}
@@ -91,23 +84,19 @@ myForm.rendered.then(function() {
 const myForm = new SmarkForm(document.getElementById("myForm$$"), {{ sf_opts_base }},
     value
 });
-{{ no_reset_editor_hack }}
 {%- endcapture %}
     {% capture default_jsHead_display_with_editor %}const value = JSON.parse(document.getElementById("demo-data").textContent);
 const myForm = new SmarkForm(document.getElementById("myForm$$"), {{ sf_opts_base }},
     value
 });
-{{ no_reset_editor_hack }}
 {%- endcapture %}
   {% else %}
     {% assign default_jsHead = 'const myForm = new SmarkForm(document.getElementById("myForm$$"));' %}
     {% capture default_jsHead_display %}const value = JSON.parse(document.getElementById("demo-data").textContent);
 const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});
-{{ no_reset_editor_hack }}
 {%- endcapture %}
     {% capture default_jsHead_display_with_editor %}const value = JSON.parse(document.getElementById("demo-data").textContent);
 const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});
-{{ no_reset_editor_hack }}
 {%- endcapture %}
   {% endif %}
 {% else %}
@@ -120,6 +109,9 @@ const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});
   {% assign default_jsHead_display_with_editor = default_jsHead %}
 {% endif %}
 {% assign default_jsHidden = '-' %}
+{% if include.demoValue and include.demoValue != '-' %}
+  {% assign default_jsHidden = no_reset_editor_hack %}
+{% endif %}
 {% assign default_jsSource = '-' %}
 {% assign default_notes = '-' %}
 {% assign default_formOptions = '-' %}

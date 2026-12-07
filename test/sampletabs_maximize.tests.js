@@ -24,6 +24,7 @@ function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content<
     };
     const hasDemoData = options.demoValue !== undefined;
     const hasCustomAssets = typeof options.assetsSource === 'string' && options.assetsSource.length > 0;
+    const hasJavaScript = !!(options.jsHead || options.jsHeadDisplay || options.jsSource);
     const hasAssetsTab = hasDemoData || hasCustomAssets;
     const demoDataScript = options.demoDataScript || (
         hasDemoData
@@ -40,6 +41,16 @@ function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content<
     const escapedAssetsSource = hasCustomAssets
         ? options.assetsSource.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         : '';
+    const visibleJavaScript = [options.jsHeadDisplay || options.jsHead, options.jsSource]
+        .filter(Boolean)
+        .join('\n');
+    const escapedJavaScript = visibleJavaScript.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const jsTab = hasJavaScript
+        ? '<a class="tab-label" href="#example-max:js" data-tab="js">JS</a>'
+        : '';
+    const jsContent = hasJavaScript
+        ? `<div class="tab-content tab-content-js tab-code"><pre><code>${escapedJavaScript}</code></pre></div>`
+        : '';
     const assetsTab = hasAssetsTab
         ? '<a class="tab-label" href="#example-max:assets" data-tab="assets">📦 Assets</a>'
         : '';
@@ -53,39 +64,43 @@ function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content<
            </div>`
         : '';
     const labels = hasAssetsTab
-        ? `<a class="tab-label" href="#example-max:html" data-tab="html">HTML</a>
-           ${assetsTab}
-           <a class="tab-label tab-active" href="#example-max:preview" data-tab="preview">Preview</a>`
-        : `<a class="tab-label tab-label-active" href="#example-max:preview" data-tab="preview">Preview</a>
-           <a class="tab-label" href="#example-max:html" data-tab="html">HTML</a>`;
+         ? `<a class="tab-label" href="#example-max:html" data-tab="html">HTML</a>
+            ${assetsTab}
+            ${jsTab}
+            <a class="tab-label tab-active" href="#example-max:preview" data-tab="preview">Preview</a>`
+         : `<a class="tab-label tab-label-active" href="#example-max:preview" data-tab="preview">Preview</a>
+            <a class="tab-label" href="#example-max:html" data-tab="html">HTML</a>
+            ${jsTab}`;
     const contents = hasAssetsTab
-        ? `<div class="tab-content tab-content-html tab-code"><pre>Example source</pre></div>
-           ${assetsContent}
-           <div class="tab-content tab-content-preview tab-active">
+         ? `<div class="tab-content tab-content-html tab-code"><pre>Example source</pre></div>
+            ${assetsContent}
+            ${jsContent}
+            <div class="tab-content tab-content-preview tab-active">
              <div class="smarkform_example" style="overflow:auto">
                <div class="smarkform-preview-spinner"></div>
                <iframe class="smarkform-preview-frame" style="width:100%;border:none;display:none"></iframe>
                <div class="smarkform-resize-handle"></div>
              </div>
            </div>`
-        : `<div class="tab-content tab-content-preview tab-active">
+         : `<div class="tab-content tab-content-preview tab-active">
              <div class="smarkform_example" style="overflow:auto">
                <div class="smarkform-preview-spinner"></div>
                <iframe class="smarkform-preview-frame" style="width:100%;border:none;display:none"></iframe>
                <div class="smarkform-resize-handle"></div>
              </div>
-           </div>
-           <div class="tab-content tab-content-html tab-code"><pre>Example source</pre></div>`;
+            </div>
+            <div class="tab-content tab-content-html tab-code"><pre>Example source</pre></div>
+            ${jsContent}`;
     const data = {
         html: exampleHtml,
         htmlSource: exampleHtml,
-        css: '-',
-        cssHidden: '-',
+        css: options.css || '-',
+        cssHidden: options.cssHidden || '-',
         jsHead: options.jsHead || '-',
         jsHeadDisplay: options.jsHeadDisplay || options.jsHead || '-',
         jsHeadDisplayWithEditor: options.jsHeadDisplayWithEditor || options.jsHead || options.jsHeadDisplay || '-',
-        jsHidden: '-',
-        jsSource: '-',
+        jsHidden: options.jsHidden || '-',
+        jsSource: options.jsSource || '-',
         demoValue: hasDemoData ? options.demoValue : '-',
         assetsSource: hasCustomAssets ? options.assetsSource : '-',
         demoDataScript,
@@ -245,6 +260,46 @@ test('preview iframe tracks rendered content and viewport changes', async ({ pag
     await expect.poll(() => frame.evaluate(node => node.clientHeight)).toBeLessThan(narrowHeight - 40);
 });
 
+test('playground implementation code runs in the preview without appearing in the JS tab', async ({ page }) => {
+    const visibleCode = 'window.exampleSetupLoaded = true;';
+    const hiddenCode = 'window.sampletabInternalCodeLoaded = true;';
+    await page.setContent(sampletabsFixture(
+        '<div id="myForm$$"><p>Preview</p></div>',
+        {
+            jsHead: visibleCode,
+            jsHeadDisplay: visibleCode,
+            jsHidden: hiddenCode,
+        }
+    ).html);
+
+    const frame = page.frameLocator('.smarkform-preview-frame');
+    await expect.poll(() => frame.locator('body').evaluate(body =>
+        body.ownerDocument.defaultView.sampletabInternalCodeLoaded
+    )).toBe(true);
+    await expect(frame.locator('[data-smark-role="editor-demo"]')).toBeVisible();
+
+    await page.locator('.tab-label[data-tab="js"]').click();
+    const visibleJs = page.locator('.tab-content-js');
+    await expect(visibleJs).toContainText(visibleCode);
+    await expect(visibleJs).not.toContainText(hiddenCode);
+});
+
+test('editor preview scopes authored root CSS to example content', async ({ page }) => {
+    await page.setContent(sampletabsFixture(
+        '<div id="myForm$$"><button class="demo-action">Example action</button></div>',
+        {css: '#myForm button { color: rgb(255, 0, 0) !important; }'}
+    ).html);
+
+    const frame = page.frameLocator('.smarkform-preview-frame');
+    await expect(frame.locator('[data-smark-role="editor-demo"]')).toBeVisible();
+    await expect(frame.locator('.smarkform-editor-demo')).toHaveCount(0);
+    const demoColor = await frame.locator('.demo-action').evaluate(button => getComputedStyle(button).color);
+    const editorButtonColor = await frame.locator('.smarkform-editor-actions button').first()
+        .evaluate(button => getComputedStyle(button).color);
+    expect(demoColor).toBe('rgb(255, 0, 0)');
+    expect(editorButtonColor).not.toBe(demoColor);
+});
+
 test('demoValue appears in the Assets tab and embeds the JSON script in preview and editor modes', async ({ page }) => {
     const demoValue = {catalog: {products: [{name: 'Canvas $$ Bag', stock: 12, featured: true, note: null}]}};
     const json = JSON.stringify(demoValue, null, 2);
@@ -289,7 +344,7 @@ test('demoValue appears in the Assets tab and embeds the JSON script in preview 
         body.ownerDocument.defaultView.previewDemoValue
     )).toEqual({demo: demoValue});
     await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', prettyScriptText(wrappedJson));
-    await expect(frame.locator('.smarkform-editor-demo')).toBeVisible();
+    await expect(frame.locator('[data-smark-role="editor-demo"]')).toBeVisible();
 
     await container.locator('.smarkform-show-editor-toggle').uncheck();
     await expect.poll(() => frame.locator('body').evaluate(body =>
@@ -314,7 +369,7 @@ test('demoValue appears in the Assets tab and embeds the JSON script in preview 
     await expect(frame.locator('#demo-data')).toHaveJSProperty('textContent', prettyScriptText(wrappedJson));
     await expect(sampleDataEditor).toHaveJSProperty('textContent', demoDataScriptWithEditor);
     await previewTab.click();
-    await expect(frame.locator('.smarkform-editor-demo')).toBeVisible();
+    await expect(frame.locator('[data-smark-role="editor-demo"]')).toBeVisible();
     const editedValue = {catalog: {products: [{name: 'Updated from Assets tab'}]}};
     const editedScript = `<script id="demo-data" type="application/json">${JSON.stringify({demo: editedValue})}</script>`;
     await assetsTab.click();
@@ -405,7 +460,7 @@ test('sampletabs keeps the editor stacked in a maximized portrait preview', asyn
     await expect.poll(() => frame.locator('.smarkform-editor-actions').evaluate(node => getComputedStyle(node).transform)).toBe('none');
     const portraitEditorLayout = await frame.locator('body').evaluate(body => {
         const editor = body.querySelector('.smarkform-json-editor');
-        const demo = body.querySelector('.smarkform-editor-demo');
+        const demo = body.querySelector('[data-smark-role="editor-demo"]');
         return {
             viewportHeight: document.documentElement.clientHeight,
             editorHeight: editor.getBoundingClientRect().height,
