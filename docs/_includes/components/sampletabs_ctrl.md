@@ -311,6 +311,18 @@ function smarkformMinHeightPx(data) {
     }
     return SMARKFORM_MIN_HEIGHT_PX;
 }
+/* Preserve the reader's document position while the preview iframe is measured
+   or resized. Browsers can apply outer-page scroll anchoring to intermediate
+   iframe-height changes, moving the page away from a focused field inside it. */
+function smarkformRestoreOuterScroll(x, y) {
+    function restore() {
+        if (window.scrollX !== x || window.scrollY !== y) {
+            window.scrollTo({left: x, top: y, behavior: 'instant'});
+        }
+    }
+    restore();
+    window.requestAnimationFrame(restore);
+}
 /* Measure the true rendered content height of the example document.
    The iframe is temporarily collapsed to 0px so scrollHeight reflects the content
    itself and not the iframe's own height (html/body would otherwise stretch to
@@ -323,6 +335,7 @@ function smarkformMinHeightPx(data) {
 function smarkformMeasureContent(iframe) {
     var doc = iframe.contentDocument;
     if (!doc || !doc.documentElement) return -1;
+    var outerScrollX = window.scrollX, outerScrollY = window.scrollY;
     var prevH = iframe.style.height;
     iframe.style.height = '0';
     var h = -1;
@@ -351,14 +364,17 @@ function smarkformMeasureContent(iframe) {
         }
     } catch (e) { h = -1; }
     iframe.style.height = prevH;
+    smarkformRestoreOuterScroll(outerScrollX, outerScrollY);
     return h;
 }
 /* Apply a measured natural height to the iframe. `minHeight` is a floor (see
    smarkformMinHeightPx); tall examples may extend beyond the viewport and grow
    the outer page. */
 function smarkformApplySize(iframe, data, naturalH) {
+    var outerScrollX = window.scrollX, outerScrollY = window.scrollY;
     var minH = smarkformMinHeightPx(data);
     iframe.style.height = Math.max(minH, naturalH + SMARKFORM_AUTOSIZE_SLACK) + 'px';
+    smarkformRestoreOuterScroll(outerScrollX, outerScrollY);
 }
 /* Observe preview DOM changes so list additions, disclosure toggles, and other
    content changes resize the iframe after the initial render as well. */

@@ -49,6 +49,28 @@ let _crossListDrop = {
     position: "after",  // "before" or "after" relative to `to`
 };
 
+function snapshotDisclosureState(itemNode) {//{{{
+    if (! itemNode) return null;
+    const details = [
+        ...(itemNode.tagName === "DETAILS" ? [itemNode] : []),
+        ...itemNode.querySelectorAll("details"),
+    ];
+    return details.map(node => node.open);
+};//}}}
+
+function restoreDisclosureState(itemNode, state) {//{{{
+    if (! itemNode || ! Array.isArray(state)) return;
+    const details = [
+        ...(itemNode.tagName === "DETAILS" ? [itemNode] : []),
+        ...itemNode.querySelectorAll("details"),
+    ];
+    // Same-list moves clone the same template and import the same data. If a
+    // custom render changes its disclosure structure during import, avoid
+    // applying unrelated states by position.
+    if (details.length !== state.length) return;
+    details.forEach((node, index) => { node.open = state[index]; });
+};//}}}
+
 export const sortable = function list_sortable_decorator(target, {kind}) {
     if (kind == "class") {
         return class sortableTarget extends target {
@@ -259,6 +281,9 @@ export const sortable = function list_sortable_decorator(target, {kind}) {
                 if (to && Number(from.name) === Number(to.name) && (!target_list || target_list === me)) return;
 
                 const destList = target_list || me;
+                const disclosureState = destList === me
+                    ? snapshotDisclosureState(from.targetNode)
+                    : null;
 
                 // Same-list: only allowed when sortable is enabled
                 if (destList === me && !me.sortable) return;
@@ -333,6 +358,10 @@ export const sortable = function list_sortable_decorator(target, {kind}) {
                     // an import failure removes the partial destination row
                     // and reinstates the original source item.
                     await newItem.import(data, {silent: true, set_default: false});
+                    // Same-list reordering recreates the item from its
+                    // template, so keep native disclosure UI state alongside
+                    // the data that the SmarkForm export/import preserves.
+                    restoreDisclosureState(newItem.targetNode, disclosureState);
                 } catch (error) {
                     if (newItem) await destList.removeItem(null, {
                         target: newItem,

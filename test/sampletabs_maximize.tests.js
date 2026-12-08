@@ -259,6 +259,42 @@ test('preview iframe tracks rendered content and viewport changes', async ({ pag
     await expect.poll(() => frame.evaluate(node => node.clientHeight)).toBeLessThan(narrowHeight - 40);
 });
 
+test('iframe content resizing preserves the outer scroll after child focus', async ({ page }) => {
+    await page.setViewportSize({width:1280, height:800});
+    await page.setContent(sampletabsFixture(
+        `<div id="myForm$$" data-smark='{"type":"form","name":"plan"}'>
+           <button type="button" data-smark='{"action":"addItem","context":"rows","silent":true}'>Add row</button>
+           <details>
+             <summary>Rows</summary>
+             <div style="height:650px"></div>
+             <ul data-smark='{"type":"list","name":"rows","of":"form","min_items":0}'>
+               <li data-smark='{"type":"form","role":"item"}'><input data-smark name="value"></li>
+             </ul>
+           </details>
+         </div>`,
+        {pageCss:'#background-content{height:600px}'}
+    ).html);
+
+    const container = page.locator('#example-max');
+    const frame = container.locator('.smarkform-preview-frame');
+    await expect.poll(() => frame.evaluate(node => node.dataset.smarkformAutosized)).toBe('1');
+    const addRow = page.frameLocator('.smarkform-preview-frame').getByRole('button', {name:'Add row'});
+    const originalHeight = await frame.evaluate(node => node.clientHeight);
+    await addRow.click();
+    await frame.evaluate(node => {
+        const doc = node.contentDocument;
+        doc.querySelector('details').open = true;
+        doc.querySelector('input[name="value"]').focus();
+    });
+    await page.waitForTimeout(25);
+    const focusedFieldScrollY = await page.evaluate(() => window.scrollY);
+    await expect.poll(() => frame.evaluate(node => node.clientHeight))
+        .toBeGreaterThan(originalHeight + 500);
+    await page.waitForTimeout(300);
+    const finalScrollY = await page.evaluate(() => window.scrollY);
+    expect(finalScrollY).toBe(focusedFieldScrollY);
+});
+
 test('playground implementation code runs in the preview without appearing in the JS tab', async ({ page }) => {
     const visibleCode = 'window.exampleSetupLoaded = true;';
     const hiddenCode = 'window.sampletabInternalCodeLoaded = true;';

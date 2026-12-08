@@ -1019,11 +1019,12 @@ export default async ({ expect, root, readField, writeField, page }) => {
 ## Product Catalog Back Office
 
 This compact catalog editor keeps product records in a sortable SmarkForm list.
-Its product grid grows with its contents; tiles reflow and stay square-ish, with
-a 27rem maximum height. Intrinsic content can still request more room. Product
-photos fill their tiles; a pencil opens the
-product count, name, price, description, stock, and removal controls in a native
-edit dialog. Drag any tile to reorder the catalog. This is a product picker UI,
+Its viewport-sized product frame stays bounded as the catalog changes. Tiles
+reflow into square-ish cells, shrink to fit both the available width and height,
+and grow with the grid up to a 27rem maximum. Product photos fill their tiles.
+A pencil opens a native dialog to edit the product count, name, price,
+description, stock, or remove the product. Drag any tile to reorder the catalog.
+This is a product picker UI,
 not a POS backend, inventory service, or order/payment system.
 
 {% raw %}<!-- examples_catalog_html {{{ -->{% endraw %}
@@ -1045,8 +1046,10 @@ not a POS backend, inventory service, or order/payment system.
         <button type="button" class="product-remove" data-smark='{"action":"removeItem","preserve_non_empty":true}' aria-label="Remove product" title="Prefer empty products; otherwise remove the last product">− Remove product</button>
       </div>
       <article class="product-card" data-smark='{"type":"form","role":"item"}'>
-        <img class="product-photo" data-smark name="image" width="640" height="400" alt="Product image. Drag this tile to rearrange it; select the pencil to edit details.">
-        <button type="button" class="product-edit-trigger" data-smark-action="form:catalog.toggleDialog" aria-label="Edit product details" title="Edit product details">✏️</button>
+        <div class="product-square">
+          <img class="product-photo" data-smark name="image" width="640" height="400" alt="Product image. Drag this tile to rearrange it; select the pencil to edit details.">
+          <button type="button" class="product-edit-trigger" data-smark-action="form:catalog.toggleDialog" aria-label="Edit product details" title="Edit product details">✏️</button>
+        </div>
 
         <dialog class="product-dialog" aria-label="Edit product details">
           <form method="dialog" class="dialog-header">
@@ -1131,13 +1134,13 @@ not a POS backend, inventory service, or order/payment system.
 {{""}}#myForm$$ .catalog-products {
 {{""}}  display: grid;
 {{""}}  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-{{""}}  grid-auto-rows: auto;
+{{""}}  grid-auto-rows: minmax(0, 1fr);
 {{""}}  gap: .75rem;
-{{""}}  min-height: clamp(22rem, 68vh, 48rem);
-{{""}}  max-height: none;
+{{""}}  height: clamp(22rem, 68vh, 48rem);
+{{""}}  max-height: clamp(22rem, 68vh, 48rem);
 {{""}}  position: relative;
 {{""}}  min-width: 0;
-{{""}}  overflow: visible;
+{{""}}  overflow: hidden;
 {{""}}  padding: 3.5rem .25rem .75rem .1rem;
 {{""}}}
 {{""}}#myForm$$ .catalog-toolbar {
@@ -1171,15 +1174,24 @@ not a POS backend, inventory service, or order/payment system.
 {{""}}#myForm$$ textarea:focus-visible { outline: 3px solid #75a88a; outline-offset: 2px; }
 {{""}}#myForm$$ .product-card {
 {{""}}  position: relative;
-{{""}}  display: block;
+{{""}}  display: grid;
+{{""}}  place-items: center;
 {{""}}  width: 100%;
-{{""}}  height: auto;
+{{""}}  height: 100%;
+{{""}}  min-width: 0;
+{{""}}  min-height: 0;
+{{""}}  container-type: size;
+{{""}}  padding: 0;
+{{""}}  overflow: visible;
+{{""}}  cursor: grab;
+{{""}}}
+{{""}}#myForm$$ .product-square {
+{{""}}  position: relative;
+{{""}}  width: min(100cqw, 100cqh, 27rem);
+{{""}}  height: min(100cqw, 100cqh, 27rem);
 {{""}}  max-width: 27rem;
 {{""}}  max-height: 27rem;
 {{""}}  aspect-ratio: 1 / 1;
-{{""}}  align-self: center;
-{{""}}  justify-self: center;
-{{""}}  padding: 0;
 {{""}}  overflow: hidden;
 {{""}}  border: 1px solid var(--catalog-line);
 {{""}}  border-radius: .85rem;
@@ -1197,7 +1209,7 @@ not a POS backend, inventory service, or order/payment system.
 {{""}}  object-fit: cover;
 {{""}}  cursor: grab;
 {{""}}}
-{{""}}#myForm$$ .product-card:active { cursor: grabbing; }
+{{""}}#myForm$$ .product-card:active .product-square { cursor: grabbing; }
 {{""}}#myForm$$ .product-edit-trigger {
 {{""}}  position: absolute;
 {{""}}  right: .7rem;
@@ -1256,7 +1268,7 @@ not a POS backend, inventory service, or order/payment system.
 {{""}}  #myForm$$ { padding: .5rem; }
 {{""}}  #myForm$$ .catalog-heading { align-items: flex-start; padding: .9rem; }
 {{""}}  #myForm$$ .catalog-badge { display: none; }
-{{""}}  #myForm$$ .catalog-products { min-height: clamp(20rem, 68vh, 48rem); }
+{{""}}  #myForm$$ .catalog-products { height: clamp(20rem, 68vh, 48rem); max-height: clamp(20rem, 68vh, 48rem); }
 {{""}}  #myForm$$ .catalog-toolbar { gap: .4rem; }
 {{""}}  #myForm$$ .catalog-toolbar button { min-height: 2.2rem; padding: .35rem .4rem; font-size: .84rem; }
 {{""}}}
@@ -1388,10 +1400,11 @@ export default async ({ expect, root, readField, writeField, page }) => {
     ]);
 
     const cards = root.locator('.product-card');
+    const tiles = root.locator('.product-square');
     const productsFrame = root.locator('.catalog-products');
     await expect(cards).toHaveCount(3);
     const expectSquareCards = async () => {
-        const sizes = await cards.evaluateAll(nodes => nodes.map(node => {
+        const sizes = await tiles.evaluateAll(nodes => nodes.map(node => {
             const rect = node.getBoundingClientRect();
             return {width: rect.width, height: rect.height};
         }));
@@ -1515,6 +1528,7 @@ export default async ({ expect, root, readField, writeField, page }) => {
         {name:'Linen Market Tote Mini', price:30.5, description:'A compact linen tote.', stock:12},
     ]);
 
+    const sparseTile = await tiles.first().boundingBox();
     await writeField('/catalog/products', Array.from({length:12}, (_, index) => ({
         name: `Product ${index + 1}`,
         price: index + 10,
@@ -1523,8 +1537,10 @@ export default async ({ expect, root, readField, writeField, page }) => {
     })));
     await expect(cards).toHaveCount(12);
     await expectSquareCards();
-    const denseFrameHeight = await productsFrame.evaluate(node => node.getBoundingClientRect().height);
-    expect(denseFrameHeight).toBeGreaterThan(originalFrameHeight);
+    const denseTile = await tiles.first().boundingBox();
+    expect(denseTile.height).toBeLessThan(sparseTile.height);
+    expect(await productsFrame.evaluate(node => node.getBoundingClientRect().height))
+        .toBeCloseTo(originalFrameHeight, 0);
 
     const columnCount = async width => {
         await page.setViewportSize({width, height:844});
@@ -1716,11 +1732,12 @@ collect live GPS locations or provide emergency dispatch.
 {{""}}#myForm$$ .route-stop-row > .stop-remove { grid-column: 2; grid-row: 1; min-width: 2.2rem; padding: .2rem; color: #9e3b39; background: #fff2f0; }
 {{""}}#myForm$$ .team-card { display: grid; gap: .7rem; }
 {{""}}#myForm$$ .team-section { min-width: 0; padding: .65rem; }
-{{""}}#myForm$$ .participants-fold { display: grid; flex: 1 1 auto; gap: .45rem; min-width: 0; }
-{{""}}#myForm$$ .participants-fold > summary { justify-content: flex-start; }
+{{""}}#myForm$$ .participants-fold { position: relative; display: block; flex: 1 1 auto; width: 100%; min-width: 0; }
+{{""}}#myForm$$ .participants-fold > summary { justify-content: flex-start; padding-right: 10.5rem; }
 {{""}}#myForm$$ .participants-fold > summary > span { display: grid; }
 {{""}}#myForm$$ .participants-fold > summary small { color: #647a80; font-size: .78rem; font-weight: 500; }
-{{""}}#myForm$$ .participants-fold[open] .adventure-team-list { padding: 0 0 .2rem; }
+{{""}}#myForm$$ .participants-fold > button { position: absolute; top: -.3rem; right: 0; white-space: nowrap; }
+{{""}}#myForm$$ .participants-fold[open] .adventure-team-list { width: 100%; margin-top: .45rem; padding: 0 0 .2rem; }
 {{""}}#myForm$$ .team-member { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: .45rem; padding: .55rem; border: 1px solid #dce5e5; border-radius: .6rem; background: #fbfdfc; }
 {{""}}#myForm$$ .team-member > button { min-width: 2.2rem; padding: .2rem; color: #9e3b39; background: #fff2f0; }
 {{""}}#myForm$$ button { min-height: 2.3rem; padding: .4rem .7rem; border: 1px solid #b7cfca; border-radius: .5rem; color: #174e43; background: #eef8f3; font: inherit; font-weight: 650; cursor: pointer; }
@@ -1729,7 +1746,7 @@ collect live GPS locations or provide emergency dispatch.
 {{""}}#myForm$$ .adventure-app button[data-hotkey] { position: relative; }
 {{""}}#myForm$$ .adventure-app button[data-hotkey]::after { position: absolute; z-index: 20; bottom: calc(100% + .15rem); left: 50%; transform: translateX(-50%); padding: .12rem .35rem; border-radius: .3rem; background: #243546; color: white; content: "Ctrl+" attr(data-hotkey); font-size: .65rem; line-height: 1.2; white-space: nowrap; pointer-events: none; }
 {{""}}#myForm$$ button:focus-visible, #myForm$$ input:focus-visible, #myForm$$ select:focus-visible, #myForm$$ textarea:focus-visible { outline: 3px solid #68aa91; outline-offset: 2px; }
-{{""}}@media (max-width: 38rem) { #myForm$$ .route-point-details { grid-template-columns: minmax(0, 1fr); } #myForm$$ .route-time-summary { flex-basis: 100%; margin-left: 1.4rem; } #myForm$$ .route-summary > strong { margin-right: auto; } #myForm$$ .route-stop-row { grid-template-columns: minmax(0, 1fr) auto; } #myForm$$ .team-member { grid-template-columns: 1.2rem minmax(0, 1fr) minmax(0, 1fr) auto; } }
+{{""}}@media (max-width: 38rem) { #myForm$$ .route-point-details { grid-template-columns: minmax(0, 1fr); } #myForm$$ .route-time-summary { flex-basis: 100%; margin-left: 1.4rem; } #myForm$$ .route-summary > strong { margin-right: auto; } #myForm$$ .route-stop-row { grid-template-columns: minmax(0, 1fr) auto; } #myForm$$ .participants-fold > summary { padding-right: 9.5rem; } #myForm$$ .participants-fold > button { min-height: 2rem; padding: .3rem .4rem; font-size: .82rem; } #myForm$$ .team-member { grid-template-columns: 1.2rem minmax(0, 1fr) minmax(0, 1fr) auto; } }
 {{""}}@media (max-width: 26rem) { #myForm$$ .route-stop-row, #myForm$$ .team-member { gap: .3rem; padding: .35rem; } #myForm$$ .team-member { grid-template-columns: 1.1rem minmax(0, 1fr) auto; } #myForm$$ .team-member label:nth-of-type(2) { grid-column: 2; grid-row: 2; } #myForm$$ .team-member > button { grid-column: 3; grid-row: 1; } }
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
@@ -1889,6 +1906,17 @@ export default async ({ expect, root, readField, page }) => {
     await addParticipant.click();
     const participants = root.locator('.participant-list > .team-member');
     await expect(participantsFold).toHaveAttribute('open', '');
+    const participantHeadingLayout = await participantsFold.evaluate(details => {
+        const title = details.querySelector(':scope > summary strong').getBoundingClientRect();
+        const add = details.querySelector(':scope > button').getBoundingClientRect();
+        const container = details.getBoundingClientRect();
+        return {
+            titleDelta: Math.abs((title.top + title.height / 2) - (add.top + add.height / 2)),
+            rightInset: container.right - add.right,
+        };
+    });
+    expect(participantHeadingLayout.titleDelta).toBeLessThan(3);
+    expect(Math.abs(participantHeadingLayout.rightInset)).toBeLessThan(2);
     await participants.first().locator('input[name="name"]').fill('Sam Rivera');
     expect((await readField('/trip/team/participants'))[0].name).toBe('Sam Rivera');
     await participants.first().locator('input[name="name"]').focus();

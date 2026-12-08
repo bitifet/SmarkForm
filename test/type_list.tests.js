@@ -608,6 +608,37 @@ block mainForm
     });
 });
 
+test('silent addItem triggers skip auto-opening and focus', async ({page}) => {
+    let onClosed;
+    try {
+        const rendered = await renderPug({
+            title: 'Silent List Addition',
+            src: `extends layout.pug
+block mainForm
+    div(data-smark={type:"form", name:"plan"})
+        button(type="button", data-smark={action:"addItem", context:"rows", silent:true}) Add row
+        details.fold
+            summary Rows
+            ul(data-smark={type:"list", name:"rows", of:"form", min_items:0})
+                li(data-smark={type:"form", role:"item"})
+                    input(data-smark, name="value")
+`,
+        });
+        onClosed = rendered.onClosed;
+        await page.goto(rendered.url);
+
+        const addButton = page.getByRole('button', {name:'Add row'});
+        await addButton.focus();
+        await addButton.click();
+
+        await expect(page.locator('details.fold')).not.toHaveAttribute('open', '');
+        await expect(page.locator('details.fold > ul > li')).toHaveCount(1);
+        await expect(addButton).toBeFocused();
+    } finally {
+        if (onClosed) await onClosed();
+    }
+});
+
 const interactiveDragHandlePugSrc = `extends layout.pug
 block mainForm
     ul(data-smark={type:"list", name:"items", sortable:true, min_items:0})

@@ -108,14 +108,18 @@ The same-mixin compatibility exception used by drag movement counts as one
 keyboard candidate step. Movement-action availability is refreshed across live
 peer lists when lists render or their contents change; do not move candidate
 rules back into `list.type.js` or the sortable drag decorator.
+Same-list drag reordering recreates items from their template; the sortable
+decorator snapshots and restores native `<details>.open` states after import so
+folded/unfolded UI survives the move.
 
 **Configuration file locations**:
-- Tests: `test/type_list_next_previous.tests.js`; documentation menu examples
+- Tests: `test/type_list_next_previous.tests.js`, `test/type_list.tests.js`;
+  documentation menu examples
   also have co-located coverage in `test/co_located_tests.tests.js`.
 - Implementation: `src/types/list.decorators/move_actions.deco.js` (actions,
   candidate discovery and trigger state), `src/types/list.decorators/move_options.js`
   (depth parsing), `src/types/list.decorators/sortable.deco.js` (shared
-  `siblingDistance()` and the transfer primitive), and
+  `siblingDistance()`, transfer primitive, and disclosure-state preservation), and
   `src/types/list.decorators/smartdisabling.deco.js` (refresh hook).
 - Documentation: List actions and the `deep_school_groups` /
   `cross_list_drag` examples in `docs/_component_reference/list.md`; Kanban

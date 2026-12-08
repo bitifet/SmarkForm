@@ -820,6 +820,9 @@ Sorting relies on the browser's native HTML drag-and-drop API.  Each list item
 becomes a drag source (or exposes drag handles — see below), and the list
 container is the drop target.
 
+Same-list reordering also preserves the open/closed state of native `<details>`
+disclosures inside the moved item.
+
 **Drag handles**
 
 SmarkForm chooses drag handles per list item:
@@ -1377,7 +1380,13 @@ minimum rows are reset to their own defaults.
   * **source:** (Path★  (absolute or relative **to the newly created item**).
     If provided, the matched component value (result of its *export* action)
     will be imported to the new item.
-  * **autoscroll:**,   = "elegant" / "self" / "parent" / *falsy*
+  * **silent:** (boolean) Suppresses `BeforeAction_addItem` / `AfterAction_addItem`;
+    for `addItem`, it also skips automatic `<details>` opening and focus on the
+    new item.
+  * **autoscroll:** (= "elegant" / "self" / "parent" / *falsy*). A falsy
+    value disables extra list-controlled scrolling; it does not prevent the
+    browser's normal scroll when a newly focused field is outside the visible
+    area. Use `silent:true` to skip automatic focus too.
   * **failback:** (= "none" / "throw" (default)) Avoid emitting the "LIST_MAX_ITEMS_REACHED" event when the maximum number of items is reached.
 
 #### (Async) removeItem (Action)
