@@ -800,6 +800,9 @@ export default async ({ expect, root, readField, writeField, page }) => {
 
     const firstCard = root.locator('.column-todo .task-card').first();
     const taskDetails = firstCard.locator('details');
+    expect(await taskDetails.locator('summary').evaluate(summary =>
+        getComputedStyle(summary, '::before').content
+    )).toBe('"▸"');
     const menuTrigger = firstCard.getByRole('button', {name: 'Task actions'});
     const menu = firstCard.locator('[data-card-menu]');
     await expect(taskDetails).not.toHaveAttribute('open', '');
@@ -1552,61 +1555,95 @@ collect live GPS locations or provide emergency dispatch.
     </header>
 
     <details class="activity-fields" data-smark='{"type":"form","name":"activity"}'>
-      <summary><strong>Activity</strong><input data-smark name="title" type="text" aria-label="Trip name" placeholder="Name this excursion"></summary>
+      <summary class="activity-summary"><strong>Activity</strong><input data-smark name="title" type="text" aria-label="Trip name" placeholder="Name this excursion"></summary>
       <label data-smark>Plan notes<textarea data-smark name="description" rows="2" placeholder="Route notes, equipment, and meeting details"></textarea></label>
     </details>
 
-    <div class="route-grid" data-smark='{"type":"form","name":"route"}'>
-      <details class="route-card route-point" data-smark='{"type":"form","name":"origin"}'>
-        <summary><strong>Origin</strong><input data-smark name="place" type="text" aria-label="Trailhead" placeholder="Starting place"></summary>
-        <label data-smark>Start date<input data-smark name="date" type="date"></label>
-        <label data-smark>City or area<input data-smark name="city" type="text"></label>
-        <label data-smark>Coordinates<input data-smark name="coordinates" type="text" placeholder="Lat, Lng"></label>
-        <label data-smark>Start time<input data-smark name="time" type="time"></label>
+    <div class="route-sequence" data-smark='{"type":"form","name":"route"}'>
+      <details class="route-point route-origin" data-smark='{"type":"form","name":"origin"}'>
+        <summary class="route-summary">
+          <strong>Origin</strong>
+          <input data-smark class="route-place" name="place" type="text" aria-label="Trailhead" placeholder="Starting place">
+          <span class="route-time-summary"><span>Depart</span><input data-smark name="departure" type="datetime-local" aria-label="Departure date and time"></span>
+        </summary>
+        <div class="route-point-details">
+          <label data-smark>City or area<input data-smark name="city" type="text"></label>
+          <label data-smark>Coordinates<input data-smark name="coordinates" type="text" placeholder="Lat, Lng"></label>
+        </div>
       </details>
 
-      <details class="route-card route-stops" data-smark='{"type":"form","name":"stops_panel"}'>
-        <summary><strong>Route stops</strong><span>Checkpoints · drag to reorder</span></summary>
+      <section class="route-stops">
+        <div class="route-list-heading">
+          <div><p class="adventure-kicker">ITINERARY</p><h3>Intermediate stops</h3></div>
+          <button type="button" data-smark='{"action":"addItem","context":"stops"}'>＋ Add stop</button>
+        </div>
         <ul class="adventure-stop-list" data-smark='{"type":"list","name":"stops","of":"form","sortable":true,"min_items":0,"max_items":8,"export_empties":false}'>
-          <li class="adventure-stop" data-smark='{"type":"form","role":"item"}'>
-            <span class="stop-position" data-smark-action="position"></span>
-            <label data-smark>Place<input data-smark name="place" type="text" placeholder="Checkpoint"></label>
-            <label data-smark>City<input data-smark name="city" type="text"></label>
-            <label data-smark>Coordinates<input data-smark name="coordinates" type="text" placeholder="Lat, Lng"></label>
-            <div class="stop-time-row">
-              <label data-smark>Arrival date<input data-smark name="date" type="date"></label>
-              <label data-smark>Time<input data-smark name="time" type="time"></label>
-            </div>
+          <li class="route-stop-row" data-smark='{"type":"form","role":"item"}'>
+            <details class="route-point route-stop-details">
+              <summary class="route-summary" data-smark-role="drag-handle" title="Drag this summary to reorder the stop">
+                <span class="stop-position" data-smark-action="position"></span>
+                <strong>Stop</strong>
+                <input data-smark class="route-place" name="place" type="text" aria-label="Stop place" placeholder="Checkpoint">
+                <span class="route-time-summary"><span>Arrive</span><input data-smark name="arrival" type="datetime-local" aria-label="Arrival date and time"></span>
+              </summary>
+              <div class="route-point-details">
+                <label data-smark>City<input data-smark name="city" type="text"></label>
+                <label data-smark>Coordinates<input data-smark name="coordinates" type="text" placeholder="Lat, Lng"></label>
+              </div>
+            </details>
             <button type="button" class="stop-remove" data-smark-action="removeItem" title="Remove stop" aria-label="Remove stop">×</button>
           </li>
           <li class="adventure-empty" data-smark-role="empty_list">No stops added yet.</li>
         </ul>
-        <button type="button" data-smark='{"action":"addItem","context":"stops"}'>＋ Add stop</button>
-      </details>
+      </section>
 
-      <details class="route-card route-point" data-smark='{"type":"form","name":"destination"}'>
-        <summary><strong>Destination</strong><input data-smark name="place" type="text" aria-label="Destination" placeholder="End point"></summary>
-        <label data-smark>Arrival date<input data-smark name="date" type="date"></label>
-        <label data-smark>City or area<input data-smark name="city" type="text"></label>
-        <label data-smark>Coordinates<input data-smark name="coordinates" type="text" placeholder="Lat, Lng"></label>
-        <label data-smark>Arrival time<input data-smark name="time" type="time"></label>
+      <details class="route-point route-destination" data-smark='{"type":"form","name":"destination"}'>
+        <summary class="route-summary">
+          <strong>Destination</strong>
+          <input data-smark class="route-place" name="place" type="text" aria-label="Destination" placeholder="End point">
+          <span class="route-time-summary"><span>Arrive</span><input data-smark name="arrival" type="datetime-local" aria-label="Arrival date and time"></span>
+        </summary>
+        <div class="route-point-details">
+          <label data-smark>City or area<input data-smark name="city" type="text"></label>
+          <label data-smark>Coordinates<input data-smark name="coordinates" type="text" placeholder="Lat, Lng"></label>
+        </div>
       </details>
     </div>
 
-    <details class="team-card" data-smark='{"type":"form","name":"team"}'>
-      <summary><span><strong>Trip team</strong><small>Organizers and participants</small></span></summary>
-      <ul class="adventure-team-list" data-smark='{"type":"list","name":"members","of":"form","min_items":0,"max_items":12,"export_empties":false}'>
-        <li class="team-member" data-smark='{"type":"form","role":"item"}'>
-          <span class="team-position" data-smark-action="position"></span>
-          <label data-smark>Name<input data-smark name="name" type="text" placeholder="Full name"></label>
-          <label data-smark>Role<select data-smark name="role"><option value="participant">Participant</option><option value="organizer">Organizer</option></select></label>
-          <label data-smark>Phone<input data-smark name="phone" type="tel" placeholder="Contact number"></label>
-          <button type="button" data-smark-action="removeItem" title="Remove person" aria-label="Remove person">×</button>
-        </li>
-        <li class="adventure-empty" data-smark-role="empty_list">Add an organizer or participant.</li>
-      </ul>
-      <button type="button" data-smark='{"action":"addItem","context":"members"}'>＋ Add person</button>
-    </details>
+      <section class="team-card" data-smark='{"type":"form","name":"team"}'>
+      <section class="team-section organizers-section">
+        <div class="team-heading">
+          <div><p class="adventure-kicker">RESPONSIBLE</p><h3>Organizers</h3></div>
+          <button type="button" data-smark='{"action":"addItem","context":"organizers"}'>＋ Add organizer</button>
+        </div>
+        <ul class="adventure-team-list organizer-list" data-smark='{"type":"list","name":"organizers","of":"form","role":"jump-boundary","min_items":1,"max_items":6,"export_empties":false}'>
+          <li class="team-member" data-smark='{"type":"form","role":"item"}'>
+            <span class="team-position" data-smark-action="position"></span>
+            <label data-smark>Name<input data-smark name="name" type="text" placeholder="Full name"></label>
+            <label data-smark>Phone<input data-smark name="phone" type="tel" placeholder="Contact number"></label>
+            <button type="button" data-smark-action="removeItem" title="Remove organizer" aria-label="Remove organizer">×</button>
+          </li>
+        </ul>
+      </section>
+
+      <section class="team-section participants-section">
+        <div class="team-heading">
+          <details class="participants-fold">
+            <summary><span><strong>Participants</strong><small>Optional attendees · <span data-smark='{"action":"count","context":"participants"}'></span></small></span></summary>
+            <ul class="adventure-team-list participant-list" data-smark='{"type":"list","name":"participants","of":"form","role":"jump-boundary","min_items":0,"max_items":12,"export_empties":false}'>
+              <li class="team-member" data-smark='{"type":"form","role":"item"}'>
+                <span class="team-position" data-smark-action="position"></span>
+                <label data-smark>Name<input data-smark name="name" type="text" placeholder="Full name"></label>
+                <label data-smark>Phone<input data-smark name="phone" type="tel" placeholder="Contact number"></label>
+                <button type="button" data-smark-action="removeItem" title="Remove participant" aria-label="Remove participant">×</button>
+              </li>
+              <li class="adventure-empty" data-smark-role="empty_list">No participants added.</li>
+            </ul>
+          </details>
+          <button type="button" data-smark='{"action":"addItem","context":"participants"}'>＋ Add participant</button>
+        </div>
+      </section>
+    </section>
   </main>
 </div>{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
@@ -1614,47 +1651,59 @@ collect live GPS locations or provide emergency dispatch.
 {% capture examples_adventure_css -%}
 {{""}}#myForm$$ { max-width: 76rem; margin: 0 auto; color: #183346; font: 1rem/1.45 system-ui, sans-serif; }
 {{""}}#myForm$$ *, #myForm$$ *::before, #myForm$$ *::after { box-sizing: border-box; }
-{{""}}#myForm$$ .adventure-app { display: grid; gap: .45rem; padding: .6rem; border: 1px solid #cbd9dc; border-radius: 1.2rem; background: linear-gradient(145deg, #f5fbf8, #fff 60%, #eef6fa); }
+{{""}}#myForm$$ .adventure-app { display: grid; gap: .55rem; padding: .7rem; border: 1px solid #cbd9dc; border-radius: 1.2rem; background: linear-gradient(145deg, #f5fbf8, #fff 60%, #eef6fa); }
 {{""}}#myForm$$ .adventure-heading { padding: .5rem .75rem; border-radius: .8rem; color: #fff; background: linear-gradient(110deg, #173f4e, #26735f); }
 {{""}}#myForm$$ .adventure-heading h2 { margin: .1rem 0 .2rem; font-size: 1.25rem; }
 {{""}}#myForm$$ .adventure-heading p:last-child { margin: 0; color: #e2f5ee; }
 {{""}}#myForm$$ .adventure-kicker { margin: 0; font-size: .72rem; font-weight: 800; letter-spacing: .12em; opacity: .8; }
-{{""}}#myForm$$ .activity-fields, #myForm$$ .route-card, #myForm$$ .team-card { min-width: 0; padding: .55rem; border: 1px solid #d5e0e1; border-radius: .8rem; background: #ffffffd9; }
-{{""}}#myForm$$ h3 { margin: 0 0 .65rem; font-size: 1.08rem; }
-{{""}}#myForm$$ .activity-fields > summary { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .55rem; cursor: pointer; }
-{{""}}#myForm$$ .activity-fields > summary strong { color: #26735f; }
+{{""}}#myForm$$ .activity-fields, #myForm$$ .route-point, #myForm$$ .route-stops, #myForm$$ .team-card, #myForm$$ .team-section { min-width: 0; padding: .6rem; border: 1px solid #d5e0e1; border-radius: .8rem; background: #ffffffd9; }
+{{""}}#myForm$$ h3 { margin: 0; font-size: 1.05rem; }
+{{""}}#myForm$$ .adventure-app details > summary { display: flex; align-items: center; gap: .45rem; cursor: pointer; list-style: none; user-select: none; }
+{{""}}#myForm$$ .adventure-app details > summary::-webkit-details-marker { display: none; }
+{{""}}#myForm$$ .adventure-app details > summary::before { content: "▸"; flex: 0 0 1rem; color: #26735f; font-size: 1.1rem; transition: transform .15s ease; }
+{{""}}#myForm$$ .adventure-app details[open] > summary::before { transform: rotate(90deg); }
+{{""}}#myForm$$ .activity-summary strong { flex: 0 0 auto; color: #26735f; }
+{{""}}#myForm$$ .activity-summary input { flex: 1 1 12rem; min-width: 0; }
 {{""}}#myForm$$ .activity-fields[open] > summary { margin-bottom: .5rem; }
 {{""}}#myForm$$ label { display: grid; gap: .25rem; min-width: 0; color: #536b75; font-size: .82rem; font-weight: 650; }
 {{""}}#myForm$$ input, #myForm$$ select, #myForm$$ textarea { width: 100%; min-width: 0; padding: .5rem .6rem; border: 1px solid #bdcdd0; border-radius: .45rem; color: #183346; background: white; font: inherit; }
 {{""}}#myForm$$ textarea { resize: vertical; }
-{{""}}#myForm$$ .route-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 1.2fr) minmax(0, 1fr); align-items: start; gap: .5rem; }
-{{""}}#myForm$$ .route-point { display: block; }
-{{""}}#myForm$$ .route-point > summary { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(7rem, .65fr); align-items: center; gap: .45rem; cursor: pointer; list-style: none; }
-{{""}}#myForm$$ .route-point > summary::-webkit-details-marker { display: none; }
-{{""}}#myForm$$ .route-point[open] > summary { margin-bottom: .55rem; }
-{{""}}#myForm$$ .route-point > summary strong { color: #26735f; }
-{{""}}#myForm$$ .route-point > label { margin-bottom: .45rem; }
-{{""}}#myForm$$ .route-stops > summary, #myForm$$ .team-card > summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; cursor: pointer; }
-{{""}}#myForm$$ .route-stops > summary { color: #26735f; font-weight: 750; }
-{{""}}#myForm$$ .route-stops > summary span, #myForm$$ .team-card > summary small { color: #647a80; font-size: .82rem; font-weight: 500; }
-{{""}}#myForm$$ .team-card > summary { display: block; }
-{{""}}#myForm$$ .team-card > summary span { display: grid; }
-{{""}}#myForm$$ .route-stops[open] > summary, #myForm$$ .team-card[open] > summary { margin-bottom: .65rem; }
-{{""}}#myForm$$ .adventure-stop-list, #myForm$$ .adventure-team-list { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
-{{""}}#myForm$$ .adventure-stop, #myForm$$ .team-member { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: .45rem; padding: .6rem; border: 1px solid #dce5e5; border-radius: .6rem; background: #fbfdfc; }
-{{""}}#myForm$$ .adventure-stop { grid-template-columns: 1.4rem minmax(0, 1fr) auto; }
-{{""}}#myForm$$ .stop-time-row { display: grid; grid-column: 2 / -1; grid-template-columns: 1fr 1fr; gap: .45rem; }
-{{""}}#myForm$$ .team-member { grid-template-columns: 1.4rem minmax(0, 1.3fr) minmax(7rem, .8fr) minmax(0, 1fr) auto; }
-{{""}}#myForm$$ .stop-position, #myForm$$ .team-position { align-self: center; color: #26735f; font-weight: 800; }
+{{""}}#myForm$$ .route-sequence { display: grid; gap: .45rem; }
+{{""}}#myForm$$ .route-summary { flex-wrap: wrap; padding: .1rem; }
+{{""}}#myForm$$ .route-summary > strong { flex: 0 0 auto; color: #26735f; }
+{{""}}#myForm$$ .route-place { flex: 1 1 11rem; min-width: 7rem; }
+{{""}}#myForm$$ .route-time-summary { display: flex; flex: 0 1 15rem; align-items: center; gap: .35rem; min-width: 11rem; color: #536b75; font-size: .78rem; font-weight: 700; }
+{{""}}#myForm$$ .route-time-summary input { flex: 1 1 auto; min-width: 0; padding: .35rem; font-size: .8rem; }
+{{""}}#myForm$$ .route-point[open] > summary { margin-bottom: .45rem; }
+{{""}}#myForm$$ .route-point-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; padding: .15rem 1.45rem .1rem; }
+{{""}}#myForm$$ .route-stops { padding: .65rem; }
+{{""}}#myForm$$ .route-list-heading, #myForm$$ .team-heading { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .5rem; }
+{{""}}#myForm$$ .route-list-heading > div, #myForm$$ .team-heading > div { min-width: 0; }
+{{""}}#myForm$$ .route-list-heading h3, #myForm$$ .team-heading h3 { margin-top: .1rem; }
+{{""}}#myForm$$ .route-list-heading button, #myForm$$ .team-heading > button { flex: 0 0 auto; white-space: nowrap; }
+{{""}}#myForm$$ .adventure-stop-list, #myForm$$ .adventure-team-list { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+{{""}}#myForm$$ .route-stop-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .35rem; }
+{{""}}#myForm$$ .route-stop-details { min-width: 0; padding: .6rem; }
+{{""}}#myForm$$ .route-stop-details > summary[data-smark-role="drag-handle"] { cursor: grab; }
+{{""}}#myForm$$ .stop-position, #myForm$$ .team-position { flex: 0 0 auto; color: #26735f; font-size: .8rem; font-weight: 800; }
+{{""}}#myForm$$ .route-stop-row > .stop-remove { grid-column: 2; grid-row: 1; min-width: 2.2rem; padding: .2rem; color: #9e3b39; background: #fff2f0; }
+{{""}}#myForm$$ .team-card { display: grid; gap: .7rem; }
+{{""}}#myForm$$ .team-section { min-width: 0; padding: .65rem; }
+{{""}}#myForm$$ .participants-fold { flex: 1 1 auto; min-width: 0; }
+{{""}}#myForm$$ .participants-fold > summary { justify-content: flex-start; }
+{{""}}#myForm$$ .participants-fold > summary > span { display: grid; }
+{{""}}#myForm$$ .participants-fold > summary small { color: #647a80; font-size: .78rem; font-weight: 500; }
+{{""}}#myForm$$ .participants-fold[open] > summary { margin-bottom: .5rem; }
+{{""}}#myForm$$ .participants-fold[open] .adventure-team-list { padding: 0 .1rem .2rem 1.45rem; }
+{{""}}#myForm$$ .team-member { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: .45rem; padding: .55rem; border: 1px solid #dce5e5; border-radius: .6rem; background: #fbfdfc; }
+{{""}}#myForm$$ .team-member > button { min-width: 2.2rem; padding: .2rem; color: #9e3b39; background: #fff2f0; }
 {{""}}#myForm$$ button { min-height: 2.3rem; padding: .4rem .7rem; border: 1px solid #b7cfca; border-radius: .5rem; color: #174e43; background: #eef8f3; font: inherit; font-weight: 650; cursor: pointer; }
 {{""}}#myForm$$ button:hover { border-color: #26735f; background: #e0f2e9; }
-{{""}}#myForm$$ .stop-remove, #myForm$$ .team-member > button { min-width: 2.2rem; padding: .2rem; color: #9e3b39; background: #fff2f0; }
-{{""}}#myForm$$ .team-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .6rem; }
-{{""}}#myForm$$ .team-heading h3 { margin: .1rem 0 0; }
 {{""}}#myForm$$ .adventure-empty { color: #71858a; font-size: .85rem; }
 {{""}}#myForm$$ button:focus-visible, #myForm$$ input:focus-visible, #myForm$$ select:focus-visible, #myForm$$ textarea:focus-visible { outline: 3px solid #68aa91; outline-offset: 2px; }
-{{""}}@media (max-width: 58rem) { #myForm$$ .route-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } #myForm$$ .route-stops { grid-column: 1 / -1; grid-row: 2; } }
-{{""}}@media (max-width: 38rem) { #myForm$$ .activity-fields, #myForm$$ .route-grid { grid-template-columns: minmax(0, 1fr); } #myForm$$ .activity-fields h3, #myForm$$ .route-stops { grid-column: auto; grid-row: auto; } #myForm$$ .team-member { grid-template-columns: 1.2rem minmax(0, 1fr) minmax(0, 1fr) auto; } #myForm$$ .team-member label:nth-of-type(3) { grid-column: 2 / 4; } }
+{{""}}@media (max-width: 38rem) { #myForm$$ .route-point-details { grid-template-columns: minmax(0, 1fr); } #myForm$$ .route-time-summary { flex-basis: 100%; margin-left: 1.4rem; } #myForm$$ .route-summary > strong { margin-right: auto; } #myForm$$ .route-stop-row { grid-template-columns: minmax(0, 1fr) auto; } #myForm$$ .team-member { grid-template-columns: 1.2rem minmax(0, 1fr) minmax(0, 1fr) auto; } }
+{{""}}@media (max-width: 38rem) { #myForm$$ .participants-section > .team-heading { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; } #myForm$$ .participants-fold { width: 100%; } #myForm$$ .participants-section > .team-heading > button { justify-self: start; } }
+{{""}}@media (max-width: 26rem) { #myForm$$ .route-stop-row, #myForm$$ .team-member { gap: .3rem; padding: .35rem; } #myForm$$ .team-member { grid-template-columns: 1.1rem minmax(0, 1fr) auto; } #myForm$$ .team-member label:nth-of-type(2) { grid-column: 2; grid-row: 2; } #myForm$$ .team-member > button { grid-column: 3; grid-row: 1; } }
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- examples_adventure_js {{{ -->{% endraw %}
@@ -1664,11 +1713,12 @@ collect live GPS locations or provide emergency dispatch.
 
 {% raw %}<!-- examples_adventure_notes {{{ -->{% endraw %}
 {% capture examples_adventure_notes -%}
-**Try it:** Expand an endpoint for its coordinates, city, and time. Open
-**Activity** to add planning notes, then open **Route stops** and **Trip team**
-to add checkpoints, reorder them with the ⠿ handle, or add people. The plan
-stores itinerary data; it does not track participants or dispatch help in real
-time.
+**Try it:** Read the route in order: origin, any intermediate stops, then
+destination. Each folded summary shows the place and planned date/time; expand
+one for city and coordinates. Organizers are required and separate from optional
+participants. Use <kbd>Ctrl</kbd>+<kbd>Enter</kbd> between those lists; it opens
+the folded participant list when needed. The plan does not track live locations
+or dispatch help.
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- examples_adventure_demoValue {{{ -->{% endraw %}
@@ -1684,39 +1734,34 @@ time.
         "place": "Pine Creek Trailhead",
         "city": "Boulder",
         "coordinates": "40.0562, -105.6154",
-        "date": "2026-09-12",
-        "time": "07:30:00"
+        "departure": "2026-09-12T07:30:00"
       },
-      "stops_panel": {
-        "stops": [
-          {
-            "place": "Aspen Ridge Lookout",
-            "city": "Boulder County",
-            "coordinates": "40.0731, -105.6402",
-            "date": "2026-09-12",
-            "time": "09:15:00"
-          },
-          {
-            "place": "Blue Lake",
-            "city": "Boulder County",
-            "coordinates": "40.0893, -105.6721",
-            "date": "2026-09-12",
-            "time": "11:45:00"
-          }
-        ]
-      },
+      "stops": [
+        {
+          "place": "Aspen Ridge Lookout",
+          "city": "Boulder County",
+          "coordinates": "40.0731, -105.6402",
+          "arrival": "2026-09-12T09:15:00"
+        },
+        {
+          "place": "Blue Lake",
+          "city": "Boulder County",
+          "coordinates": "40.0893, -105.6721",
+          "arrival": "2026-09-12T11:45:00"
+        }
+      ],
       "destination": {
         "place": "Pine Creek Trailhead",
         "city": "Boulder",
         "coordinates": "40.0562, -105.6154",
-        "date": "2026-09-12",
-        "time": "15:30:00"
+        "arrival": "2026-09-12T15:30:00"
       }
     },
     "team": {
-      "members": [
-        {"name": "Jordan Lee", "role": "organizer", "phone": "+1 555 0140"},
-        {"name": "Sam Rivera", "role": "participant", "phone": "+1 555 0141"}
+      "organizers": [{"name": "Jordan Lee", "phone": "+1 555 0140"}],
+      "participants": [
+        {"name": "Sam Rivera", "phone": "+1 555 0141"},
+        {"name": "Alex Chen", "phone": "+1 555 0142"}
       ]
     }
   }
@@ -1725,31 +1770,72 @@ time.
 
 {% raw %}<!-- examples_adventure_tests {{{ -->{% endraw %}
 {% capture examples_adventure_tests -%}
-export default async ({ expect, root, readField }) => {
+export default async ({ expect, root, readField, page }) => {
     await expect(root).toBeVisible();
-    await expect(root.locator('.route-stops')).not.toHaveAttribute('open', '');
-    await expect(root.locator('.team-card')).not.toHaveAttribute('open', '');
-    await root.locator('.route-stops').evaluate(details => { details.open = true; });
-    await root.locator('.team-card').evaluate(details => { details.open = true; });
-    const stops = root.locator('.adventure-stop-list > .adventure-stop');
+    const route = root.locator('.route-sequence');
+    const order = await route.locator(':scope > *').evaluateAll(nodes => nodes.map(node =>
+        node.classList.contains('route-origin') ? 'origin'
+        : node.classList.contains('route-stops') ? 'stops'
+        : node.classList.contains('route-destination') ? 'destination'
+        : 'unexpected'
+    ));
+    expect(order).toEqual(['origin', 'stops', 'destination']);
+    await expect(route.locator('.route-origin')).not.toHaveAttribute('open', '');
+    await expect(route.locator('.route-destination')).not.toHaveAttribute('open', '');
+    for (const disclosure of await root.locator('.adventure-app details').all()) {
+        expect(await disclosure.locator('summary').evaluate(summary =>
+            getComputedStyle(summary, '::before').content
+        )).toBe('"▸"');
+    }
+
+    const stops = root.locator('.adventure-stop-list > .route-stop-row');
     await expect(stops).toHaveCount(0);
     await root.getByRole('button', {name:'Add stop'}).click();
+    expect(await stops.first().locator('summary').evaluate(summary =>
+        getComputedStyle(summary, '::before').content
+    )).toBe('"▸"');
     await stops.first().locator('input[name="place"]').fill('Aspen Ridge Lookout');
+    await stops.first().locator('input[name="arrival"]').fill('2026-09-12T09:15');
     await root.getByRole('button', {name:'Add stop'}).click();
     await stops.nth(1).locator('input[name="place"]').fill('Blue Lake');
-    expect(await readField('/trip/route/stops_panel/stops')).toHaveLength(2);
+    await stops.nth(1).locator('input[name="arrival"]').fill('2026-09-12T11:45');
+    expect(await readField('/trip/route/stops')).toHaveLength(2);
     await stops.nth(1).getByTitle('Remove stop').click();
     await expect(stops).toHaveCount(1);
-    expect((await readField('/trip/route/stops_panel/stops'))[0].place).toBe('Aspen Ridge Lookout');
-
-    await root.getByRole('button', {name:'Add person'}).click();
-    const team = root.locator('.adventure-team-list > .team-member');
-    await team.first().locator('input[name="name"]').fill('Casey Morgan');
-    await team.first().locator('select[name="role"]').selectOption('organizer');
-    expect((await readField('/trip/team/members'))[0]).toMatchObject({
-        name: 'Casey Morgan',
-        role: 'organizer',
+    expect((await readField('/trip/route/stops'))[0]).toMatchObject({
+        place: 'Aspen Ridge Lookout',
+        arrival: '2026-09-12T09:15:00',
     });
+
+    const organizers = root.locator('.organizer-list > .team-member');
+    await expect(organizers).toHaveCount(1);
+    await expect(organizers.first().getByTitle('Remove organizer')).toBeDisabled();
+    await organizers.first().locator('input[name="name"]').fill('Jordan Lee');
+    await root.getByRole('button', {name:'Add organizer'}).click();
+    await organizers.nth(1).locator('input[name="name"]').fill('Casey Morgan');
+    expect(await readField('/trip/team/organizers')).toHaveLength(2);
+    await organizers.nth(1).getByTitle('Remove organizer').click();
+    await expect(organizers).toHaveCount(1);
+    await expect(organizers.first().getByTitle('Remove organizer')).toBeDisabled();
+
+    const participantsFold = root.locator('.participants-fold');
+    await expect(participantsFold).not.toHaveAttribute('open', '');
+    expect(await participantsFold.locator('summary').evaluate(summary =>
+        getComputedStyle(summary, '::before').content
+    )).toBe('"▸"');
+    await root.getByRole('button', {name:'Add participant'}).click();
+    const participants = root.locator('.participant-list > .team-member');
+    await expect(participantsFold).toHaveAttribute('open', '');
+    await participants.first().locator('input[name="name"]').fill('Sam Rivera');
+    expect((await readField('/trip/team/participants'))[0].name).toBe('Sam Rivera');
+
+    await participantsFold.evaluate(details => { details.open = false; });
+    const organizerPhone = organizers.first().locator('input[name="phone"]');
+    await organizerPhone.focus();
+    await page.waitForTimeout(25);
+    await page.keyboard.press('Control+Enter');
+    await expect(participantsFold).toHaveAttribute('open', '');
+    await expect(participants.first().locator('input[name="name"]')).toBeFocused();
 };
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
@@ -1843,11 +1929,11 @@ same nested structure as the plan.
               <ul class="observation-list" data-smark='{"type":"list","name":"posts","of":"form","min_items":0,"max_items":6,"sortable":true,"export_empties":false}'>
                 <li class="observation-post" data-smark='{"type":"form","role":"item"}'>
                   <span class="post-number" data-smark-action="position"></span>
-                  <label data-smark>Post name<input data-smark name="name" type="text" placeholder="North tower"></label>
-                  <label data-smark>Post type<select data-smark name="type"><option value="tower">Tower</option><option value="station">Lifeguard station</option><option value="roving">Roving patrol</option></select></label>
-                  <label data-smark>Location<input data-smark name="position" type="text" placeholder="Area or coordinates"></label>
+                  <label class="post-name" data-smark>Post name<input data-smark name="name" type="text" placeholder="North tower"></label>
+                  <label class="post-type" data-smark>Post type<select data-smark name="type"><option value="tower">Tower</option><option value="station">Lifeguard station</option><option value="roving">Roving patrol</option></select></label>
                   <span data-smark='{"type":"color","name":"color"}' class="post-color"><input data-smark aria-label="Post marker color"></span>
-                  <button type="button" data-smark-action="removeItem" title="Remove post" aria-label="Remove post">×</button>
+                  <label class="post-location" data-smark>Location<input data-smark name="position" type="text" placeholder="Area or coordinates"></label>
+                  <button class="post-remove" type="button" data-smark-action="removeItem" title="Remove post" aria-label="Remove post">×</button>
                 </li>
                 <li class="observation-empty" data-smark-role="empty_list">No observation posts</li>
               </ul>
@@ -1872,7 +1958,7 @@ same nested structure as the plan.
 {{""}}#myForm$$ .beach-kicker { margin: 0; color: #278071; font-size: .7rem; font-weight: 800; letter-spacing: .12em; }
 {{""}}#myForm$$ .beach-heading .beach-kicker { color: #d3eee7; }
 {{""}}#myForm$$ .beach-profile, #myForm$$ .beach-operations { padding: .5rem; border: 1px solid #d5e0df; border-radius: .85rem; background: #ffffffdc; }
-{{""}}#myForm$$ .beach-profile { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; }
+{{""}}#myForm$$ .beach-profile { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
 {{""}}#myForm$$ label { display: grid; gap: .25rem; min-width: 0; color: #526b70; font-size: .82rem; font-weight: 650; }
 {{""}}#myForm$$ .beach-profile label { grid-template-columns: minmax(4.5rem, auto) minmax(0, 1fr); align-items: center; gap: .25rem; white-space: nowrap; }
 {{""}}#myForm$$ input, #myForm$$ select { box-sizing: border-box; width: 100%; min-width: 0; padding: .5rem .6rem; border: 1px solid #c0d0ce; border-radius: .45rem; color: #173a43; background: white; font: inherit; }
@@ -1885,8 +1971,10 @@ same nested structure as the plan.
 {{""}}#myForm$$ .beach-period-list, #myForm$$ .observation-list { display: grid; gap: .3rem; margin: 0; padding: 0; list-style: none; }
 {{""}}#myForm$$ .beach-period { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .25rem; padding: .3rem; border: 1px solid #dae4e2; border-radius: .75rem; background: #fbfdfc; }
 {{""}}#myForm$$ .period-fold { min-width: 0; }
-{{""}}#myForm$$ .period-fold > summary { display: grid; grid-template-columns: 1.5rem minmax(0, 1.3fr) minmax(0, 1.4fr); align-items: center; gap: .4rem; cursor: pointer; list-style: none; }
+{{""}}#myForm$$ .period-fold > summary { display: grid; grid-template-columns: 1.1rem 1.5rem minmax(0, 1.3fr) minmax(0, 1.4fr); align-items: center; gap: .4rem; cursor: pointer; list-style: none; }
 {{""}}#myForm$$ .period-fold > summary::-webkit-details-marker { display: none; }
+{{""}}#myForm$$ .period-fold > summary::before { content: "▸"; color: #278071; font-size: 1.1rem; transition: transform .15s ease; }
+{{""}}#myForm$$ .period-fold[open] > summary::before { transform: rotate(90deg); }
 {{""}}#myForm$$ .period-fold[open] > summary { margin-bottom: .65rem; }
 {{""}}#myForm$$ .period-fold > summary input { padding: .35rem .45rem; font-size: .85rem; }
 {{""}}#myForm$$ .period-fold > summary .period-name { font-weight: 700; }
@@ -1903,17 +1991,22 @@ same nested structure as the plan.
 {{""}}#myForm$$ .shift-empty { color: #758b8e; font-size: .85rem; }
 {{""}}#myForm$$ .shift-separator, #myForm$$ .shift-last-separator { white-space: pre; color: #647a7c; }
 {{""}}#myForm$$ .period-observations { display: grid; gap: .5rem; padding-top: .2rem; }
-{{""}}#myForm$$ .observation-post { display: grid; grid-template-columns: 1.3rem minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 2.5rem auto; align-items: end; gap: .45rem; padding: .6rem; border: 1px solid #e1e9e8; border-radius: .6rem; background: white; }
+{{""}}#myForm$$ .observation-post { display: grid; grid-template-columns: 1.3rem minmax(0, 1.2fr) minmax(0, 1fr) 2.5rem; align-items: end; gap: .45rem; padding: .6rem; border: 1px solid #e1e9e8; border-radius: .6rem; background: white; }
 {{""}}#myForm$$ .post-number { align-self: center; color: #278071; font-weight: 750; }
+{{""}}#myForm$$ .post-name { grid-column: 2; grid-row: 1; }
+{{""}}#myForm$$ .post-type { grid-column: 3; grid-row: 1; }
+{{""}}#myForm$$ .post-color { grid-column: 4; grid-row: 1; }
+{{""}}#myForm$$ .post-location { grid-column: 2 / 5; grid-row: 2; }
+{{""}}#myForm$$ .post-remove { grid-column: 4; grid-row: 3; justify-self: end; }
 {{""}}#myForm$$ .post-color { display: grid; gap: .25rem; }
 {{""}}#myForm$$ .post-color input { height: 2.4rem; padding: .2rem; }
 {{""}}#myForm$$ .observation-post > button { min-width: 2.1rem; padding: .2rem; color: #9c3d3b; background: #fff1ef; }
 {{""}}#myForm$$ .observation-empty { color: #758b8e; font-size: .85rem; }
 {{""}}#myForm$$ .beach-period-list > .adventure-empty { color: #758b8e; }
 {{""}}#myForm$$ button:focus-visible, #myForm$$ input:focus-visible, #myForm$$ select:focus-visible { outline: 3px solid #70b49e; outline-offset: 2px; }
-{{""}}@media (max-width: 48rem) { #myForm$$ .period-services { grid-template-columns: minmax(0, 1fr); } #myForm$$ .observation-post { grid-template-columns: 1.3rem minmax(0, 1fr) minmax(0, 1fr) auto; } #myForm$$ .observation-post label:nth-of-type(3) { grid-column: 2 / 4; } #myForm$$ .post-color { grid-column: 2; } }
-{{""}}@media (max-width: 42rem) { #myForm$$ .beach-profile { grid-template-columns: repeat(2, minmax(0, 1fr)); } #myForm$$ .period-fold > summary { grid-template-columns: 1.3rem minmax(0, 1fr); } #myForm$$ .period-fold > summary .period-name { grid-column: 2; } #myForm$$ .period-date-range { grid-column: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); } #myForm$$ .period-services { grid-template-columns: minmax(0, 1fr); } #myForm$$ .observation-post { grid-template-columns: 1.3rem minmax(0, 1fr) minmax(0, 1fr) auto; } #myForm$$ .observation-post label:nth-of-type(3) { grid-column: 2 / 4; } #myForm$$ .post-color { grid-column: 2; } }
-{{""}}@media (max-width: 32rem) { #myForm$$ .beach-profile { grid-template-columns: minmax(0, 1fr); } #myForm$$ .period-fold > summary { grid-template-columns: 1.2rem minmax(0, 1fr); } #myForm$$ .period-fold > summary .period-name, #myForm$$ .period-date-range { grid-column: 2; } #myForm$$ .period-services { grid-template-columns: minmax(0, 1fr); } #myForm$$ .observation-post { grid-template-columns: 1.2rem minmax(0, 1fr) auto; } #myForm$$ .observation-post label:nth-of-type(2), #myForm$$ .observation-post label:nth-of-type(3) { grid-column: 2 / -1; } #myForm$$ .post-color { grid-column: 2; } }
+{{""}}@media (max-width: 48rem) { #myForm$$ .period-services { grid-template-columns: minmax(0, 1fr); } #myForm$$ .observation-post { grid-template-columns: 1.2rem minmax(0, 1.2fr) minmax(0, 1fr) 2.2rem; gap: .35rem; } #myForm$$ .post-color { grid-column: 4; } #myForm$$ .post-location { grid-column: 2 / 5; } #myForm$$ .post-remove { grid-column: 4; grid-row: 3; } }
+{{""}}@media (max-width: 42rem) { #myForm$$ .beach-profile { grid-template-columns: repeat(2, minmax(0, 1fr)); } #myForm$$ .period-fold > summary { grid-template-columns: 1.1rem minmax(0, 1fr); } #myForm$$ .period-fold > summary .period-number { grid-column: 2; grid-row: 1; } #myForm$$ .period-fold > summary .period-name { grid-column: 2; grid-row: 2; } #myForm$$ .period-date-range { grid-column: 2; grid-row: 3; grid-template-columns: repeat(2, minmax(0, 1fr)); } #myForm$$ .period-services { grid-template-columns: minmax(0, 1fr); } }
+{{""}}@media (max-width: 32rem) { #myForm$$ .beach-profile { grid-template-columns: minmax(0, 1fr); } #myForm$$ .period-fold > summary { grid-template-columns: 1.1rem minmax(0, 1fr); } #myForm$$ .period-fold > summary .period-number { grid-column: 2; grid-row: 1; } #myForm$$ .period-fold > summary .period-name { grid-column: 2; grid-row: 2; } #myForm$$ .period-date-range { grid-column: 2; grid-row: 3; grid-template-columns: repeat(2, minmax(0, 1fr)); } #myForm$$ .observation-post { grid-template-columns: 1.1rem minmax(0, 1fr) minmax(0, .8fr) 2rem; gap: .25rem; padding: .4rem; } #myForm$$ .post-color { grid-column: 4; } #myForm$$ .post-location { grid-column: 2 / 5; } #myForm$$ .post-remove { grid-column: 4; grid-row: 3; } }
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- examples_beach_js {{{ -->{% endraw %}
@@ -1971,7 +2064,29 @@ export default async ({ expect, root, readField }) => {
     await expect(periods).toHaveCount(1);
     const periodFold = periods.first().locator('.period-fold');
     await expect(periodFold).not.toHaveAttribute('open', '');
+    expect(await periodFold.locator('summary').evaluate(summary =>
+        getComputedStyle(summary, '::before').content
+    )).toBe('"▸"');
     await periodFold.evaluate(details => { details.open = true; });
+    await periods.first().getByRole('button', {name:'＋ Add observation post'}).click();
+    const postLayout = await periods.first().locator('.observation-post').first().evaluate(post => {
+        const gridPosition = selector => {
+            const style = getComputedStyle(post.querySelector(selector));
+            return [style.gridColumnStart, style.gridColumnEnd, style.gridRowStart];
+        };
+        return {
+            postType: gridPosition('.post-type'),
+            color: gridPosition('.post-color'),
+            location: gridPosition('.post-location'),
+            remove: gridPosition('.post-remove'),
+        };
+    });
+    expect(postLayout).toEqual({
+        postType: ['3', 'auto', '1'],
+        color: ['4', 'auto', '1'],
+        location: ['2', '5', '2'],
+        remove: ['4', 'auto', '3'],
+    });
     const patrolList = periods.first().locator('.inline-shifts').first();
     const addPatrol = periods.first().getByRole('button', {name:'＋ Add patrol interval'});
     await addPatrol.click();
@@ -2076,7 +2191,8 @@ tasks into workflow columns.
 {{""}}#myForm$$ .todo-list-heading h3 { margin: 0; }
 {{""}}#myForm$$ .todo-list-heading strong { margin-right: auto; color: #6c7898; font-size: .85rem; }
 {{""}}#myForm$$ .todo-list, #myForm$$ .todo-steps { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; }
-{{""}}#myForm$$ .todo-item { display: grid; grid-template-columns: 1.4rem 1.5rem minmax(0, 1fr) auto; align-items: center; gap: .55rem; padding: .65rem .75rem; border: 1px solid #dfe3eb; border-radius: .7rem; background: #fff; }
+{{""}}#myForm$$ .todo-list { grid-template-columns: minmax(0, 1fr); }
+{{""}}#myForm$$ .todo-item { display: grid; width: 100%; min-width: 0; grid-template-columns: 1.4rem 1.5rem minmax(0, 1fr) auto; align-items: center; gap: .55rem; padding: .65rem .75rem; border: 1px solid #dfe3eb; border-radius: .7rem; background: #fff; }
 {{""}}#myForm$$ .todo-position { color: #7783a0; font-size: .8rem; font-weight: 750; }
 {{""}}#myForm$$ .todo-complete { display: flex; place-content: center; }
 {{""}}#myForm$$ .todo-complete input { width: 1.1rem; height: 1.1rem; accent-color: #497a62; }
@@ -2086,7 +2202,10 @@ tasks into workflow columns.
 {{""}}#myForm$$ .todo-title input { font-size: 1rem !important; font-weight: 700; }
 {{""}}#myForm$$ .todo-remove { grid-column: 4; grid-row: 1; min-width: 2.2rem; padding: .2rem; color: #a34040; background: #fff1ef; }
 {{""}}#myForm$$ .todo-details { display: grid; grid-column: 2 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; min-width: 0; }
-{{""}}#myForm$$ .todo-details > summary { grid-column: 1 / -1; color: #53658f; font-size: .82rem; font-weight: 700; cursor: pointer; }
+{{""}}#myForm$$ .todo-details > summary { display: flex; grid-column: 1 / -1; align-items: center; gap: .4rem; color: #53658f; font-size: .82rem; font-weight: 700; cursor: pointer; list-style: none; }
+{{""}}#myForm$$ .todo-details > summary::-webkit-details-marker { display: none; }
+{{""}}#myForm$$ .todo-details > summary::before { content: "▸"; flex: 0 0 .9rem; color: #596ba4; font-size: 1rem; transition: transform .15s ease; }
+{{""}}#myForm$$ .todo-details[open] > summary::before { transform: rotate(90deg); }
 {{""}}#myForm$$ .todo-notes { grid-column: 1 / -1; }
 {{""}}#myForm$$ .todo-checklist { display: grid; grid-column: 1 / -1; gap: .45rem; min-width: 0; padding: .65rem; border-radius: .5rem; background: #f5f7fb; }
 {{""}}#myForm$$ .todo-checklist h4 { margin: 0; font-size: .85rem; }
@@ -2145,7 +2264,14 @@ export default async ({ expect, root, readField }) => {
     await root.getByRole('button', {name:'＋ Add task'}).click();
     await expect(tasks).toHaveCount(1);
     await tasks.first().locator('input[name="title"]').fill('Prepare the gear list');
-    await tasks.first().locator('details').evaluate(details => { details.open = true; });
+    const taskDetails = tasks.first().locator('.todo-details');
+    const collapsedWidth = await tasks.first().evaluate(node => node.getBoundingClientRect().width);
+    expect(await taskDetails.locator('summary').evaluate(summary =>
+        getComputedStyle(summary, '::before').content
+    )).toBe('"▸"');
+    await taskDetails.evaluate(details => { details.open = true; });
+    const expandedWidth = await tasks.first().evaluate(node => node.getBoundingClientRect().width);
+    expect(Math.abs(expandedWidth - collapsedWidth)).toBeLessThan(1);
     await tasks.first().locator('select[name="priority"]').selectOption('high');
     await tasks.first().locator('input[name="completed"]').check();
     const addStep = tasks.first().getByRole('button', {name:'＋ Add step'});

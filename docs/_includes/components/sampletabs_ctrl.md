@@ -354,10 +354,10 @@ function smarkformMeasureContent(iframe) {
     return h;
 }
 /* Apply a measured natural height to the iframe. `minHeight` is a floor (see
-   smarkformMinHeightPx), optionally raised to retain a user-resized height;
-   tall examples may extend beyond the viewport and grow the outer page. */
-function smarkformApplySize(iframe, data, naturalH, minHeightOverride) {
-    var minH = Math.max(smarkformMinHeightPx(data), minHeightOverride || 0);
+   smarkformMinHeightPx); tall examples may extend beyond the viewport and grow
+   the outer page. */
+function smarkformApplySize(iframe, data, naturalH) {
+    var minH = smarkformMinHeightPx(data);
     iframe.style.height = Math.max(minH, naturalH + SMARKFORM_AUTOSIZE_SLACK) + 'px';
 }
 /* Observe preview DOM changes so list additions, disclosure toggles, and other
@@ -398,7 +398,7 @@ function smarkformWatchContent(iframe) {
 /* Auto-size to measured content. The initial render is sampled a few times,
    keeping the largest value while async examples settle. Later DOM changes are
    remeasured at their current height so removing/collapsing content also removes
-   excess space. A user-resized height remains a lower bound. */
+   excess space. */
 function smarkformAutosize(iframe, data, editorModeChanged = false, contentChanged = false) {
     if (
         iframe.contentDocument
@@ -414,15 +414,10 @@ function smarkformAutosize(iframe, data, editorModeChanged = false, contentChang
     }
     var sizeToken = (iframe.__smarkformSizeToken || 0) + 1;
     iframe.__smarkformSizeToken = sizeToken;
-    var minHeightOverride = (
-        iframe.dataset.smarkformManualResize === '1'
-        ? iframe.clientHeight
-        : 0
-    );
     var naturalH = smarkformMeasureContent(iframe);
     if (naturalH <= 0) return; /* document not rendered yet — onload or the Preview tab will retry */
     iframe.__smarkformSizing = true;
-    smarkformApplySize(iframe, data, naturalH, minHeightOverride);
+    smarkformApplySize(iframe, data, naturalH);
     if (contentChanged) {
         var updatesRemaining = SMARKFORM_AUTOSIZE_RETRIES;
         (function settleContentChange() {
@@ -431,7 +426,7 @@ function smarkformAutosize(iframe, data, editorModeChanged = false, contentChang
                 var currentH = smarkformMeasureContent(iframe);
                 if (currentH > 0) {
                     naturalH = currentH;
-                    smarkformApplySize(iframe, data, naturalH, minHeightOverride);
+                    smarkformApplySize(iframe, data, naturalH);
                 }
                 if (--updatesRemaining > 0) { settleContentChange(); return; }
                 iframe.dataset.smarkformAutosized = '1';
@@ -449,7 +444,7 @@ function smarkformAutosize(iframe, data, editorModeChanged = false, contentChang
         setTimeout(function() {
             if (iframe.__smarkformSizeToken !== sizeToken) return;
             var nh = smarkformMeasureContent(iframe);
-            if (nh > naturalH) { naturalH = nh; smarkformApplySize(iframe, data, naturalH, minHeightOverride); }
+            if (nh > naturalH) { naturalH = nh; smarkformApplySize(iframe, data, naturalH); }
             if (--remaining > 0) { settle(); }
             else {
                 iframe.dataset.smarkformAutosized = '1';
@@ -676,7 +671,7 @@ function smarkformRenderIframe(iframe, data, srcs, done) {
             }
         } catch(e) {}
         /* Auto-size this render to current content. The content observer keeps
-           the frame in sync afterward; a manual resize remains a lower bound. */
+           the frame in sync afterward. */
         try {
             var editorModeChanged = !!this.__smarkformEditorModeChanged;
             this.__smarkformEditorModeChanged = false;
@@ -1085,26 +1080,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         };
         smarkformRenderScheduler.enqueue(renderTask);
-        /* --- Drag-to-resize preview handle --- */
-        var resizeHandle = container.querySelector('.smarkform-resize-handle');
-        if (resizeHandle) {
-          var rsDrag = false, rsStartY, rsStartH;
-          resizeHandle.addEventListener('pointerdown', function(e) {
-            this.setPointerCapture(e.pointerId);
-            rsDrag = true;
-            rsStartY = e.clientY;
-            rsStartH = iframe.offsetHeight;
-          });
-          resizeHandle.addEventListener('pointermove', function(e) {
-            if (!rsDrag) return;
-            iframe.dataset.smarkformManualResize = '1';
-            iframe.style.height = Math.max(75, rsStartH + (e.clientY - rsStartY)) + 'px';
-          });
-          resizeHandle.addEventListener('pointerup', function(e) {
-            rsDrag = false;
-            this.releasePointerCapture(e.pointerId);
-          });
-        }
         /* --- Controls --- */
         var editToggle   = container.querySelector('.smarkform-edit-toggle');
         var showEditorToggle = container.querySelector('.smarkform-show-editor-toggle');
@@ -1400,30 +1375,6 @@ button[data-smark] {
     min-height: 75px;
 }
 
-.tab-container:not(.smarkform-maximized) .smarkform-resize-handle {
-    height: 6px;
-    background: #dee2e6;
-    cursor: ns-resize;
-    position: relative;
-    opacity: 0;
-    transition: opacity 0.15s;
-}
-.tab-container:not(.smarkform-maximized) .smarkform_example:hover .smarkform-resize-handle,
-.tab-container:not(.smarkform-maximized) .smarkform_example:has(.smarkform-preview-frame:focus-within) .smarkform-resize-handle {
-    opacity: 1;
-}
-.tab-container:not(.smarkform-maximized) .smarkform-resize-handle::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    width: 24px;
-    height: 2px;
-    background: #999;
-    border-radius: 1px;
-}
-
 .tab-container:not(.smarkform-maximized) .smarkform-preview-spinner {
     display: flex;
     justify-content: center;
@@ -1452,8 +1403,7 @@ body.smarkform-has-maximized-sampletab {
   color: CanvasText;
 }
 
-.tab-container.smarkform-maximized .link-anchor,
-.tab-container.smarkform-maximized .smarkform-resize-handle {
+.tab-container.smarkform-maximized .link-anchor {
   display: none !important;
 }
 

@@ -9,6 +9,10 @@ const examplesPage = readFileSync(
     new URL('../docs/_showcase_examples/examples.md', import.meta.url),
     'utf8'
 );
+const homePage = readFileSync(
+    new URL('../docs/index.md', import.meta.url),
+    'utf8'
+);
 const legacyCapture = readFileSync(
     new URL('../docs/_showcase_examples/legacy_examples.capture.md', import.meta.url),
     'utf8'
@@ -34,6 +38,11 @@ test('New Examples page describes its full-sample scope and links the legacy arc
     expect(examplesPage).toContain('more realistic applications');
     expect(examplesPage).toContain('Legacy Examples archive');
     expect(examplesPage).toContain('formId="examples_project_kanban"');
+});
+
+test('homepage attendee disclosures show a clear fold indicator', () => {
+    expect(homePage).toContain('.ep-list ul li summary::before');
+    expect(homePage).toContain('.ep-list ul li details[open] > summary::before');
 });
 
 test('Legacy Examples are archived as static generated files', () => {

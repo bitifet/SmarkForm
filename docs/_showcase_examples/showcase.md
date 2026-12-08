@@ -1177,14 +1177,14 @@ input constraints; the example does not implement a race-distance business rule.
           </summary>
           <div class="emergency-phones">
             <span class="emergency-phones-label">Phones:</span>
-            <ul class="emergency-phone-list" data-smark='{"type":"list","name":"emergency_phones","of":"input","min_items":0,"max_items":3}' aria-label="Emergency contact phone numbers">
+            <ul class="emergency-phone-list" data-smark='{"type":"list","name":"emergency_phones","of":"input","max_items":3}' aria-label="Emergency contact phone numbers">
               <li data-smark='{"type":"input","name":"phone"}'>
                 <input data-smark type="tel" placeholder="000000" aria-label="Emergency contact phone">
-                <button type="button" data-smark-action="removeItem" title="Remove emergency phone" aria-label="Remove emergency phone">×</button>
+                <button type="button" data-smark='{"action":"removeItem","hotkey":"-"}' title="Remove emergency phone" aria-label="Remove emergency phone">×</button>
               </li>
               <span class="emergency-phone-separator" data-smark-role="separator">, </span>
             </ul>
-            <button type="button" data-smark='{"action":"addItem","context":"emergency_phones"}' title="Add emergency phone" aria-label="Add emergency phone">＋</button>
+            <button type="button" data-smark='{"action":"addItem","context":"emergency_phones","hotkey":"+"}' title="Add emergency phone" aria-label="Add emergency phone">＋</button>
           </div>
         </details>
         <div class="row">
@@ -1396,7 +1396,7 @@ input constraints; the example does not implement a race-distance business rule.
 
 👉 **✨ Duplicate.** The <em><strong>Duplicate</strong></em> button uses <code>source:".-1"</code> to copy the previous member's data, then you edit only what differs.
 
-👉 **Collapsible sections.** Emergency contact is in a <code>&lt;details&gt;</code> element, collapsed by default. <code>Alt</code>+<code>Enter</code> opens it and navigates into hidden fields. Add up to three phone numbers; each can be removed separately and the list displays inline with comma separators.
+👉 **Collapsible sections.** Emergency contact is in a <code>&lt;details&gt;</code> element, collapsed by default. <code>Alt</code>+<code>Enter</code> opens it and navigates into hidden fields. At least one of the maximum three phone numbers must remain; while focused in the list, use <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> to add and remove entries. The list displays inline with comma separators.
 
 👉 **Auto-numbered bibs.** <code>{"action":"position"}</code> numbers each member.
 
@@ -1473,6 +1473,9 @@ export default async ({ expect, root, readField, page }) => {
     expect(summarySizing.inputWidth).toBeGreaterThan(summarySizing.summaryWidth * 0.35);
     expect(summarySizing.inputRight).toBeLessThanOrEqual(summarySizing.summaryRight + 1);
     const emergencyDetails = root.locator('details').first();
+    expect(await emergencyDetails.locator('summary').evaluate(summary =>
+        getComputedStyle(summary, '::before').content
+    )).toBe('"▸"');
     await expect(emergencyDetails).not.toHaveAttribute('open', '');
     await emergencyDetails.evaluate(details => { details.open = true; });
 
@@ -1502,10 +1505,19 @@ export default async ({ expect, root, readField, page }) => {
 
     const emergencyPhoneList = root.locator('.emergency-phone-list').first();
     const addEmergencyPhone = root.getByRole('button', {name:'Add emergency phone'}).first();
-    await addEmergencyPhone.click();
+    const removeEmergencyPhone = emergencyPhoneList.getByTitle('Remove emergency phone').first();
+    await expect(emergencyPhoneList.locator(':scope > li')).toHaveCount(1);
+    await expect(removeEmergencyPhone).toBeDisabled();
     await emergencyPhoneList.locator('input[type="tel"]').nth(0).fill('000000');
     await addEmergencyPhone.click();
     await emergencyPhoneList.locator('input[type="tel"]').nth(1).fill('111111');
+    await expect(emergencyPhoneList.locator(':scope > li')).toHaveCount(2);
+    await expect(removeEmergencyPhone).toBeEnabled();
+    await page.keyboard.down('Control');
+    await expect(addEmergencyPhone).toHaveAttribute('data-hotkey', '+');
+    await expect(emergencyPhoneList.getByTitle('Remove emergency phone').nth(1))
+        .toHaveAttribute('data-hotkey', '-');
+    await page.keyboard.up('Control');
     await addEmergencyPhone.click();
     await emergencyPhoneList.locator('input[type="tel"]').nth(2).fill('222222');
     await expect(emergencyPhoneList.locator(':scope > li')).toHaveCount(3);
@@ -1822,7 +1834,11 @@ schedule; remove all a service's intervals to mark it closed for that period.
 {{""}}  background: linear-gradient(100deg, #e0e7ff, #ecfeff);
 {{""}}  cursor: pointer;
 {{""}}  white-space: nowrap;
+{{""}}  list-style: none;
 {{""}}}
+{{""}}#myForm$$ .period-card > summary::-webkit-details-marker { display: none; }
+{{""}}#myForm$$ .period-card > summary::before { content: "▸"; flex: 0 0 auto; color: #4f46e5; font-size: 1.1rem; transition: transform .15s ease; }
+{{""}}#myForm$$ .period-card[open] > summary::before { transform: rotate(90deg); }
 {{""}}#myForm$$ .period-handle { color: #475569; cursor: grab; user-select: none; }
 {{""}}#myForm$$ .period-count { flex: 0 0 auto; color: #4338ca; font-size: .8rem; font-weight: 700; }
 {{""}}#myForm$$ .period-name { flex: 1 1 10rem; min-width: 7rem; font-size: 1.05rem; font-weight: 700; text-align: left; }
@@ -1954,6 +1970,9 @@ export default async ({ expect, root, readField, writeField }) => {
     expect(await readField('/periods/1/pool')).toEqual([]);
 
     const firstPeriod = root.locator('.period-card').first();
+    expect(await firstPeriod.locator('summary').evaluate(summary =>
+        getComputedStyle(summary, '::before').content
+    )).toBe('"▸"');
     await expect(firstPeriod.locator('.period-count')).toContainText('1 of 2');
     await firstPeriod.evaluate(details => { details.open = false; });
     await expect(firstPeriod.locator('summary input[name="start_date"]')).toBeVisible();

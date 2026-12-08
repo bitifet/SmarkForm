@@ -137,6 +137,13 @@ endcapture %}
     padding: 0.1em 0.2em;
     list-style: none;
 }
+{{""}}#myForm$$ .ep-list ul li summary::before {
+    content: "▸";
+    flex: 0 0 auto;
+    color: #5980a0;
+    transition: transform 0.15s ease;
+}
+{{""}}#myForm$$ .ep-list ul li details[open] > summary::before { transform: rotate(90deg); }
 {{""}}#myForm$$ .ep-attendee-details {
     display: flex;
     flex-wrap: wrap;

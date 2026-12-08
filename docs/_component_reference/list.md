@@ -533,6 +533,10 @@ with them.
 {{""}}#myForm$$ .school-header input { flex: 1; min-width: 120px; padding: .35em .5em; }
 {{""}}#myForm$$ .group-card { border: 1px solid #ddd; border-radius: 8px; margin: .4em 0; background: #fafafa; overflow: hidden; }
 {{""}}#myForm$$ .group-card summary { display: flex; align-items: center; gap: .4em; padding: .35em .5em; background: #fff; }
+{{""}}#myForm$$ .group-card details > summary, #myForm$$ .students details > summary { cursor: pointer; list-style: none; }
+{{""}}#myForm$$ .group-card details > summary::-webkit-details-marker, #myForm$$ .students details > summary::-webkit-details-marker { display: none; }
+{{""}}#myForm$$ .group-card details > summary::before, #myForm$$ .students details > summary::before { content: "▸"; flex: 0 0 .9em; color: #42637a; transition: transform .15s ease; }
+{{""}}#myForm$$ .group-card details[open] > summary::before, #myForm$$ .students details[open] > summary::before { transform: rotate(90deg); }
 {{""}}#myForm$$ .group-card details[open] summary { border-bottom: 1px solid #eee; }
 {{""}}#myForm$$ .group-card summary input { flex: 1; min-width: 0; }
 {{""}}#myForm$$ .group-body { padding: .4em .5em .2em 1.8em; }
@@ -713,7 +717,15 @@ export default async ({ page, expect, root, readField, writeField }) => {
 
     const before = await readField('/');
     expect(before.groups[0].students[1].grades.math[0].grade).toBe(4);
-    await root.locator('.group-card details').first().evaluate(details => { details.open = true; });
+    const groupDetails = root.locator('.group-card details').first();
+    expect(await groupDetails.locator(':scope > summary').evaluate(summary =>
+        getComputedStyle(summary, '::before').content
+    )).toBe('"▸"');
+    await groupDetails.evaluate(details => { details.open = true; });
+    const studentDetails = root.locator('.students details').first();
+    expect(await studentDetails.locator(':scope > summary').evaluate(summary =>
+        getComputedStyle(summary, '::before').content
+    )).toBe('"▸"');
     const studentLists = root.locator('.students > ul[data-smark]');
     const bart = studentLists.nth(0).locator(':scope > li').nth(1);
     await bart.getByRole('button', { name: 'Student actions' }).click();

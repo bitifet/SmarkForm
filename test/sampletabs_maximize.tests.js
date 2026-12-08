@@ -77,16 +77,14 @@ function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content<
             ${assetsContent}
             <div class="tab-content tab-content-preview tab-active">
              <div class="smarkform_example" style="overflow:auto">
-               <div class="smarkform-preview-spinner"></div>
-               <iframe class="smarkform-preview-frame" style="width:100%;border:none;display:none"></iframe>
-               <div class="smarkform-resize-handle"></div>
+                <div class="smarkform-preview-spinner"></div>
+                <iframe class="smarkform-preview-frame" style="width:100%;border:none;display:none"></iframe>
              </div>
            </div>`
          : `<div class="tab-content tab-content-preview tab-active">
              <div class="smarkform_example" style="overflow:auto">
-               <div class="smarkform-preview-spinner"></div>
-               <iframe class="smarkform-preview-frame" style="width:100%;border:none;display:none"></iframe>
-               <div class="smarkform-resize-handle"></div>
+                <div class="smarkform-preview-spinner"></div>
+                <iframe class="smarkform-preview-frame" style="width:100%;border:none;display:none"></iframe>
              </div>
             </div>
             <div class="tab-content tab-content-html tab-code"><pre>Example source</pre></div>
@@ -149,6 +147,7 @@ test('sampletabs maximize toggles the viewport overlay and restores with Escape'
     await page.setContent(sampletabsFixture().html);
 
     const container = page.locator('#example-max');
+    await expect(container.locator('.smarkform-resize-handle')).toHaveCount(0);
     const button = container.locator('.smarkform-maximize-btn');
     await expect(button).toHaveAttribute('title', 'Maximize');
     await button.click();
@@ -429,7 +428,8 @@ test('direct fullscreen hash restores scroll to the example when leaving fullscr
     await expect(container).toHaveClass(/smarkform-maximized/);
     await container.locator('.smarkform-maximize-btn').click();
     await expect(container).not.toHaveClass(/smarkform-maximized/);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(900);
+    await expect(container).toBeInViewport();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 });
 
 test('sampletabs maximized editor moves to the right and rotates its action rail in landscape', async ({ page }) => {
