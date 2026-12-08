@@ -1019,11 +1019,12 @@ export default async ({ expect, root, readField, writeField, page }) => {
 ## Product Catalog Back Office
 
 This compact catalog editor keeps product records in a sortable SmarkForm list.
-Its viewport-sized product frame stays bounded as the catalog changes. Tiles
-reflow into square-ish cells, shrink to fit both the available width and height,
-and grow with the grid up to a 27rem maximum. Product photos fill their tiles.
-A pencil opens a native dialog to edit the product count, name, price,
-description, stock, or remove the product. Drag any tile to reorder the catalog.
+Its product grid stays bounded at a widescreen proportion and uses CSS Grid
+`auto-fit` tracks with fixed gaps. As products are added, cells stretch to fill
+the available space and additional columns appear when the viewport allows.
+Product photos fill their tiles. A pencil opens a native dialog to edit the
+product count, name, price, description, stock, or remove the product. Drag any
+tile to reorder the catalog.
 This is a product picker UI,
 not a POS backend, inventory service, or order/payment system.
 
@@ -1046,10 +1047,8 @@ not a POS backend, inventory service, or order/payment system.
         <button type="button" class="product-remove" data-smark='{"action":"removeItem","preserve_non_empty":true}' aria-label="Remove product" title="Prefer empty products; otherwise remove the last product">− Remove product</button>
       </div>
       <article class="product-card" data-smark='{"type":"form","role":"item"}'>
-        <div class="product-square">
-          <img class="product-photo" data-smark name="image" width="640" height="400" alt="Product image. Drag this tile to rearrange it; select the pencil to edit details.">
-          <button type="button" class="product-edit-trigger" data-smark-action="form:catalog.toggleDialog" aria-label="Edit product details" title="Edit product details">✏️</button>
-        </div>
+        <img class="product-photo" data-smark name="image" width="640" height="400" alt="Product image. Drag this tile to rearrange it; select the pencil to edit details.">
+        <button type="button" class="product-edit-trigger" data-smark-action="form:catalog.toggleDialog" aria-label="Edit product details" title="Edit product details">✏️</button>
 
         <dialog class="product-dialog" aria-label="Edit product details">
           <form method="dialog" class="dialog-header">
@@ -1133,13 +1132,13 @@ not a POS backend, inventory service, or order/payment system.
 {{""}}#myForm$$ .catalog-badge { flex: 0 0 auto; padding: .4rem .7rem; border: 1px solid #c9d9cf; border-radius: 2rem; color: var(--catalog-accent); font-size: .8rem; font-weight: 650; }
 {{""}}#myForm$$ .catalog-products {
 {{""}}  display: grid;
-{{""}}  grid-template-columns: repeat(var(--catalog-columns, 1), minmax(0, 1fr));
+{{""}}  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 {{""}}  grid-auto-rows: minmax(0, 1fr);
-{{""}}  gap: .75rem;
+{{""}}  gap: .5rem;
 {{""}}  /* Use viewport width, not height: vh tracks the auto-sized iframe and
       creates a feedback loop when sampletab editor content grows. */
-{{""}}  height: clamp(22rem, 43vw, 48rem);
-{{""}}  max-height: clamp(22rem, 43vw, 48rem);
+{{""}}  height: clamp(22rem, 56.25vw, 48rem);
+{{""}}  max-height: clamp(22rem, 56.25vw, 48rem);
 {{""}}  position: relative;
 {{""}}  min-width: 0;
 {{""}}  overflow: hidden;
@@ -1176,24 +1175,12 @@ not a POS backend, inventory service, or order/payment system.
 {{""}}#myForm$$ textarea:focus-visible { outline: 3px solid #75a88a; outline-offset: 2px; }
 {{""}}#myForm$$ .product-card {
 {{""}}  position: relative;
-{{""}}  display: grid;
-{{""}}  place-items: center;
+{{""}}  display: block;
 {{""}}  width: 100%;
 {{""}}  height: 100%;
 {{""}}  min-width: 0;
 {{""}}  min-height: 0;
-{{""}}  container-type: size;
 {{""}}  padding: 0;
-{{""}}  overflow: visible;
-{{""}}  cursor: grab;
-{{""}}}
-{{""}}#myForm$$ .product-square {
-{{""}}  position: relative;
-{{""}}  width: min(100cqw, 100cqh, 27rem);
-{{""}}  height: min(100cqw, 100cqh, 27rem);
-{{""}}  max-width: 27rem;
-{{""}}  max-height: 27rem;
-{{""}}  aspect-ratio: 1 / 1;
 {{""}}  overflow: hidden;
 {{""}}  border: 1px solid var(--catalog-line);
 {{""}}  border-radius: .85rem;
@@ -1211,7 +1198,7 @@ not a POS backend, inventory service, or order/payment system.
 {{""}}  object-fit: cover;
 {{""}}  cursor: grab;
 {{""}}}
-{{""}}#myForm$$ .product-card:active .product-square { cursor: grabbing; }
+{{""}}#myForm$$ .product-card:active { cursor: grabbing; }
 {{""}}#myForm$$ .product-edit-trigger {
 {{""}}  position: absolute;
 {{""}}  right: .7rem;
@@ -1270,7 +1257,7 @@ not a POS backend, inventory service, or order/payment system.
 {{""}}  #myForm$$ { padding: .5rem; }
 {{""}}  #myForm$$ .catalog-heading { align-items: flex-start; padding: .9rem; }
 {{""}}  #myForm$$ .catalog-badge { display: none; }
-{{""}}  #myForm$$ .catalog-products { height: clamp(20rem, 43vw, 48rem); max-height: clamp(20rem, 43vw, 48rem); }
+{{""}}  #myForm$$ .catalog-products { height: clamp(20rem, 56.25vw, 48rem); max-height: clamp(20rem, 56.25vw, 48rem); }
 {{""}}  #myForm$$ .catalog-toolbar { gap: .4rem; }
 {{""}}  #myForm$$ .catalog-toolbar button { min-height: 2.2rem; padding: .35rem .4rem; font-size: .84rem; }
 {{""}}}
@@ -1327,57 +1314,6 @@ SmarkForm.registerCustomAction(
 
 const value = JSON.parse(document.getElementById("demo-data").textContent);
 const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});
-
-// Pick the column count that gives the square product tiles the largest side
-// while keeping their width above the compact-layout minimum. The height bound
-// makes denser catalogs trade extra columns for fewer rows when that helps.
-const catalogGrid = document.querySelector(".catalog-products");
-const updateCatalogGrid = () => {
-    if (!catalogGrid) return;
-    const itemCount = catalogGrid.querySelectorAll(":scope > .product-card").length;
-    const style = getComputedStyle(catalogGrid);
-    const paddingX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-    const paddingY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-    const gapX = parseFloat(style.columnGap) || 0;
-    const gapY = parseFloat(style.rowGap) || 0;
-    const availableWidth = Math.max(0, catalogGrid.clientWidth - paddingX);
-    const availableHeight = Math.max(0, catalogGrid.clientHeight - paddingY);
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const minimumSide = 5 * rem;
-    const maximumSide = 27 * rem;
-    const columnsFor = minWidth => Math.max(
-        1,
-        Math.floor((availableWidth + gapX) / (minWidth + gapX)),
-    );
-    const maxColumns = Math.min(Math.max(1, itemCount), columnsFor(minimumSide));
-    let columns = 1;
-    let largestTileSide = -1;
-    for (let candidate = 1; candidate <= maxColumns; candidate++) {
-        const rows = Math.max(1, Math.ceil(itemCount / candidate));
-        const cellWidth = (availableWidth - gapX * (candidate - 1)) / candidate;
-        const cellHeight = (availableHeight - gapY * (rows - 1)) / rows;
-        const tileSide = Math.min(cellWidth, cellHeight, maximumSide);
-        if (tileSide > largestTileSide + .5
-            || (Math.abs(tileSide - largestTileSide) <= .5 && candidate > columns)) {
-            largestTileSide = tileSide;
-            columns = candidate;
-        }
-    }
-    catalogGrid.style.setProperty("--catalog-columns", columns);
-};
-
-let catalogLayoutFrame = 0;
-const scheduleCatalogLayout = () => {
-    if (catalogLayoutFrame) cancelAnimationFrame(catalogLayoutFrame);
-    catalogLayoutFrame = requestAnimationFrame(() => {
-        catalogLayoutFrame = 0;
-        updateCatalogGrid();
-    });
-};
-new ResizeObserver(scheduleCatalogLayout).observe(catalogGrid);
-new MutationObserver(scheduleCatalogLayout).observe(catalogGrid, {childList:true});
-window.addEventListener("resize", scheduleCatalogLayout);
-updateCatalogGrid();
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- examples_catalog_js {{{ -->{% endraw %}
@@ -1454,32 +1390,52 @@ export default async ({ expect, root, readField, writeField, page }) => {
     ]);
 
     const cards = root.locator('.product-card');
-    const tiles = root.locator('.product-square');
     const productsFrame = root.locator('.catalog-products');
-    const readColumnCount = () => productsFrame.evaluate(node =>
-        getComputedStyle(node).gridTemplateColumns.trim().split(/\s+/).length
-    );
+    const readGridMetrics = () => productsFrame.evaluate(node => {
+        const style = getComputedStyle(node);
+        const boxes = Array.from(node.querySelectorAll(':scope > .product-card'))
+            .map(card => {
+                const rect = card.getBoundingClientRect();
+                const image = card.querySelector('.product-photo').getBoundingClientRect();
+                return {
+                    left:rect.left, right:rect.right, top:rect.top,
+                    width:rect.width, height:rect.height,
+                    imageFillsCard: image.width >= rect.width - 3
+                        && image.height >= rect.height - 3,
+                };
+            });
+        const firstRow = boxes.filter(box => Math.abs(box.top - boxes[0].top) < 1);
+        return {
+            /* auto-fit leaves collapsed zero-width tracks in computed CSS. */
+            columns: style.gridTemplateColumns.trim().split(/\s+/)
+                .filter(track => parseFloat(track) > 1).length,
+            columnGap: parseFloat(style.columnGap),
+            rowGap: parseFloat(style.rowGap),
+            firstRowGap: firstRow.length > 1 ? firstRow[1].left - firstRow[0].right : null,
+            frameRatio: node.getBoundingClientRect().width / node.getBoundingClientRect().height,
+            firstTile: {width:boxes[0].width, height:boxes[0].height},
+            imageFillsCard: boxes[0].imageFillsCard,
+        };
+    });
     await expect(cards).toHaveCount(3);
-    await expect.poll(() => productsFrame.evaluate(node =>
-        node.style.getPropertyValue('--catalog-columns')
-    )).not.toBe('');
-    const sparseColumnCount = await readColumnCount();
-    const expectSquareCards = async () => {
-        const sizes = await tiles.evaluateAll(nodes => nodes.map(node => {
-            const rect = node.getBoundingClientRect();
-            return {width: rect.width, height: rect.height};
-        }));
-        for (const {width, height} of sizes) {
-            expect(Math.abs(width - height)).toBeLessThan(3);
-            expect(height).toBeLessThanOrEqual(27 * 16 + 1);
-        }
-    };
-    await expectSquareCards();
+    await page.setViewportSize({width:1100, height:844});
+    await page.evaluate(() => new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+    ));
+    const sparseMetrics = await readGridMetrics();
+    expect(sparseMetrics.columnGap).toBeCloseTo(8, 0);
+    expect(sparseMetrics.rowGap).toBeCloseTo(8, 0);
+    expect(sparseMetrics.frameRatio).toBeGreaterThan(1.6);
+    expect(sparseMetrics.frameRatio).toBeLessThan(2);
+    expect(sparseMetrics.imageFillsCard).toBe(true);
+    expect(sparseMetrics.firstRowGap).toBeCloseTo(sparseMetrics.columnGap, 0);
     const originalFrameHeight = await productsFrame.evaluate(node => node.getBoundingClientRect().height);
     const catalogToolbar = root.locator('.catalog-toolbar');
     await catalogToolbar.getByRole('button', {name:'Remove product'}).click();
     await expect(cards).toHaveCount(2);
-    await expectSquareCards();
+    const fewerItemsMetrics = await readGridMetrics();
+    expect(fewerItemsMetrics.firstRowGap).toBeCloseTo(fewerItemsMetrics.columnGap, 0);
+    expect(fewerItemsMetrics.columnGap).toBeCloseTo(sparseMetrics.columnGap, 0);
     expect(await readField('/catalog/products/0/name')).toBe('Linen Market Tote');
     expect(await readField('/catalog/products/1/name')).toBe('Stoneware Cup');
 
@@ -1548,7 +1504,6 @@ export default async ({ expect, root, readField, writeField, page }) => {
 
     await catalogToolbar.getByRole('button', {name:/Add product/}).click();
     await expect(cards).toHaveCount(3);
-    await expectSquareCards();
     expect(await productsFrame.evaluate(node => node.getBoundingClientRect().height))
         .toBeCloseTo(originalFrameHeight, 0);
     const added = cards.last();
@@ -1589,7 +1544,7 @@ export default async ({ expect, root, readField, writeField, page }) => {
         {name:'Linen Market Tote Mini', price:30.5, description:'A compact linen tote.', stock:12},
     ]);
 
-    const sparseTile = await tiles.first().boundingBox();
+    const sparseTile = (await readGridMetrics()).firstTile;
     await writeField('/catalog/products', Array.from({length:12}, (_, index) => ({
         name: `Product ${index + 1}`,
         price: index + 10,
@@ -1597,10 +1552,13 @@ export default async ({ expect, root, readField, writeField, page }) => {
         stock: index + 1,
     })));
     await expect(cards).toHaveCount(12);
-    await expect.poll(readColumnCount).toBeGreaterThan(sparseColumnCount);
-    await expectSquareCards();
-    const denseTile = await tiles.first().boundingBox();
+    const denseMetrics = await readGridMetrics();
+    expect(denseMetrics.columns).toBeGreaterThan(sparseMetrics.columns);
+    expect(denseMetrics.columnGap).toBeCloseTo(sparseMetrics.columnGap, 0);
+    expect(denseMetrics.firstRowGap).toBeCloseTo(denseMetrics.columnGap, 0);
+    const denseTile = denseMetrics.firstTile;
     expect(denseTile.height).toBeLessThan(sparseTile.height);
+    expect(denseTile.width).toBeLessThan(sparseTile.width);
     expect(await productsFrame.evaluate(node => node.getBoundingClientRect().height))
         .toBeCloseTo(originalFrameHeight, 0);
 
@@ -1609,7 +1567,7 @@ export default async ({ expect, root, readField, writeField, page }) => {
         await page.evaluate(() => new Promise(resolve =>
             requestAnimationFrame(() => requestAnimationFrame(resolve))
         ));
-        return readColumnCount();
+        return (await readGridMetrics()).columns;
     };
     const narrowColumns = await columnsAtWidth(360);
     const mobileToolbarFits = await catalogToolbar.evaluate(toolbar => {
