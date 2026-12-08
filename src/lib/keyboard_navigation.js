@@ -1,5 +1,3 @@
-import {isHiddenByClosedDetails} from './helpers.js';
-
 const lastFocusedFieldIndex = new WeakMap();
 const rootsWithFocusMemory = new WeakSet();
 
@@ -14,7 +12,33 @@ function childrenOf(component) {
     return Array.isArray(children) ? children : Object.values(children || {});
 }
 
-function isAvailableField(component) {
+function closedDetailsAncestors(node) {
+    const ancestors = [];
+    let current = node?.parentElement;
+    while (current) {
+        if (current.tagName === 'DETAILS' && ! current.open) {
+            const summary = current.querySelector(':scope > summary');
+            if (!summary || ! summary.contains(node)) ancestors.push(current);
+        }
+        current = current.parentElement;
+    }
+    return ancestors;
+}
+
+function hasOtherVisibilityBlocker(node) {
+    for (let current = node; current; current = current.parentElement) {
+        const style = window.getComputedStyle(current);
+        if (
+            style.display === 'none'
+            || style.visibility === 'hidden'
+            || style.visibility === 'collapse'
+            || style.contentVisibility === 'hidden'
+        ) return true;
+    }
+    return false;
+}
+
+function isAvailableField(component, {allowClosedDetails = false} = {}) {
     if (
         ! component?._isField
         || component.getTriggerArgs?.() !== undefined
@@ -22,12 +46,16 @@ function isAvailableField(component) {
     ) return false;
 
     const node = component.targetFieldNode;
+    const closedDetails = closedDetailsAncestors(node);
     if (
         ! node.isConnected
         || node.matches?.(':disabled')
-        || isHiddenByClosedDetails(node)
+        || (closedDetails.length && ! allowClosedDetails)
         || node.closest?.('[inert], [aria-hidden="true"]')
-        || node.getClientRects().length === 0
+        || (
+            node.getClientRects().length === 0
+            && (! allowClosedDetails || ! closedDetails.length || hasOtherVisibilityBlocker(node))
+        )
     ) return false;
 
     const style = window.getComputedStyle(node);
@@ -38,6 +66,28 @@ function isAvailableField(component) {
     ) return false;
 
     return true;
+}
+
+function getFieldsHiddenOnlyByClosedDetails(component) {
+    const fields = [];
+    const visit = current => {
+        if (! current || current.getTriggerArgs?.() !== undefined) return;
+        if (current._isField && current.targetFieldNode) {
+            if (
+                closedDetailsAncestors(current.targetFieldNode).length
+                && isAvailableField(current, {allowClosedDetails:true})
+            ) fields.push(current);
+            return;
+        };
+        for (const child of childrenOf(current)) visit(child);
+    };
+    visit(component);
+    return fields;
+}
+
+function hasNavigableFields(component) {
+    return getAvailableFields(component).length > 0
+        || getFieldsHiddenOnlyByClosedDetails(component).length > 0;
 }
 
 export function getAvailableFields(component) {
@@ -71,7 +121,7 @@ export function findAdjacentFormOrList(context, backwards = false) {
                     const candidate = siblings[i];
                     if (
                         isFormOrList(candidate)
-                        && getAvailableFields(candidate).length > 0
+                        && hasNavigableFields(candidate)
                     ) return candidate;
                 };
                 // This is the nearest context containing sibling forms/lists.
@@ -104,7 +154,7 @@ export function findJumpBoundaryDestination(context, backwards = false) {
             if (
                 isFormOrList(candidate)
                 && candidate.options.role === 'jump-boundary'
-                && getAvailableFields(candidate).length > 0
+                && hasNavigableFields(candidate)
             ) return {found: true, destination: candidate};
         };
         // A marked boundary is an explicit scope: at its edge, don't fall back
@@ -114,9 +164,19 @@ export function findJumpBoundaryDestination(context, backwards = false) {
     return {found: false, destination: null};
 }
 
-export function focusAvailableField(component, backwards = false) {
+export function focusAvailableField(component, backwards = false, {openClosedDetails = false} = {}) {
     const fields = getAvailableFields(component);
-    if (! fields.length) return false;
+    if (! fields.length) {
+        if (! openClosedDetails) return false;
+        const foldedFields = getFieldsHiddenOnlyByClosedDetails(component);
+        const field = foldedFields[backwards ? foldedFields.length - 1 : 0];
+        if (! field) return false;
+        for (const details of closedDetailsAncestors(field.targetFieldNode)) {
+            details.open = true;
+        }
+        field.targetFieldNode.focus();
+        return true;
+    }
     const rememberedIndex = lastFocusedFieldIndex.get(component);
     const index = Number.isInteger(rememberedIndex)
         ? Math.min(rememberedIndex, fields.length - 1)

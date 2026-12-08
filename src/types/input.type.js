@@ -88,7 +88,7 @@ export class input extends form {
                             ? jumpBoundary.destination
                             : findAdjacentFormOrList(ev.context, backwards);
                         if (destination) {
-                            focusAvailableField(destination, backwards);
+                            focusAvailableField(destination, backwards, {openClosedDetails:true});
                         };
                         return;
                     };

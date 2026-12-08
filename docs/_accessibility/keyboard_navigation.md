@@ -28,8 +28,8 @@ example link opens a small playable preview below.
 | Plain `Enter` in a `<textarea>` | Insert a newline. | [Textarea example](#example-nav-enter:preview) |
 | `Shift`+`Enter` in a `<textarea>` | Move backward to the previous field. No `Ctrl` is needed. | [Textarea example](#example-nav-enter:preview) |
 | `Ctrl`+`Enter` / `Ctrl`+`Shift`+`Enter` in a `<textarea>` | Move forward/backward through fields; this does not jump between outer form/list contexts. | [Textarea example](#example-nav-enter:preview) |
-| `Ctrl`+`Enter` / `Ctrl`+`Shift`+`Enter` outside a textarea, without a jump boundary | Move to the next/previous sibling form/list context, following the nearest available component boundary. Scalar and singleton list items are treated as fields; at an edge, navigation stops. | [Nested contexts](#example-nav-composite:preview) |
-| The same `Ctrl` shortcuts inside a `role:"jump-boundary"` component | Move to the next/previous available sibling with that role and restore its last focused field. At the role boundary's edge, do nothing—do not fall back to inner navigation. | [Jump boundaries](#example-nav-composite:preview) |
+| `Ctrl`+`Enter` / `Ctrl`+`Shift`+`Enter` outside a textarea, without a jump boundary | Move to the next/previous sibling form/list context, following the nearest available component boundary. If its eligible fields are only inside closed `<details>`, open the necessary disclosures and focus the first/last field. At an edge, navigation stops. | [Nested contexts](#example-nav-composite:preview) |
+| The same `Ctrl` shortcuts inside a `role:"jump-boundary"` component | Move to the next/previous available sibling with that role and restore its last focused field. If it has no visible field except eligible fields inside closed `<details>`, open the necessary disclosures. At the role boundary's edge, do nothing—do not fall back to inner navigation. | [Jump boundaries](#example-nav-composite:preview) |
 | `Alt`+`Enter` / `Alt`+`Shift`+`Enter` | Open a collapsed `<details>` while moving forward/backward into its fields. From a textarea, use `Ctrl`+`Alt`+`Enter` to move forward; `Alt`+`Shift`+`Enter` moves backward. | [Collapsed sections](#example-nav-details:preview) |
 | `Shift`+`Space` on a SmarkForm field in a `<summary>` or open details body | Toggle the disclosure; from the open body, focus returns to its summary field. | [Details list](#example-collapsible_sections:preview) |
 | `Tab` / `Shift`+`Tab` | Use the browser's normal sequential focus order. Hotkey-equipped list-item Add/Remove triggers are skipped; outer controls remain reachable. | [Tab flow and hotkeys](#example-nav-tabflow:preview) |
@@ -101,6 +101,15 @@ When a focused field is inside a jump boundary, reaching either end of its
 marked sibling group does nothing; it does not fall back to moving within the
 inner list. Ordinary hierarchical navigation is used only when there is no
 jump-boundary ancestor.
+
+If the selected sibling has no visible available field only because its
+eligible fields are inside closed native `<details>`, this `Ctrl` navigation
+opens only the closed disclosure ancestors needed to reveal the first field
+when moving forward or the last field when moving backward. An available field
+in a `<summary>` remains visible and takes precedence; genuinely hidden or
+disabled fields do not make a destination eligible. This behavior applies only
+to sibling and jump-boundary navigation: ordinary `Enter` / `Shift`+`Enter`
+continues to skip fields folded inside `<details>`.
 
 Inside a `<textarea>`, these keys keep their field-navigation behavior:
 `Ctrl`+`Enter` moves forward and `Ctrl`+`Shift`+`Enter` moves backward. Plain
@@ -279,6 +288,68 @@ export default async ({ page, expect, root }) => {
     await focus('/north/first');
     await page.keyboard.press('Control+Shift+Enter');
     await expect(root.locator('#north-first')).toBeFocused(); // Nor to the previous outer context.
+
+    // A visible summary field remains the destination without opening its disclosure.
+    await root.locator('#south-first').evaluate(first => {
+        const second = document.querySelector('#south-last');
+        const parent = first.parentElement;
+        const outer = document.createElement('details');
+        outer.className = 'navigation-test-south-details';
+        const summary = document.createElement('summary');
+        summary.textContent = 'South summary';
+        const inner = document.createElement('details');
+        inner.className = 'navigation-test-south-inner';
+        const innerSummary = document.createElement('summary');
+        innerSummary.textContent = 'South fields';
+        const unrelated = document.createElement('details');
+        unrelated.className = 'navigation-test-unrelated-details';
+        const unrelatedSummary = document.createElement('summary');
+        unrelatedSummary.textContent = 'Unrelated section';
+        const unrelatedInput = document.createElement('input');
+        unrelated.append(unrelatedSummary, unrelatedInput);
+        parent.insertBefore(outer, first);
+        parent.append(unrelated);
+        outer.append(summary, inner);
+        summary.append(first);
+        inner.append(innerSummary, second);
+    });
+    await focus('/north/first');
+    await page.keyboard.press('Control+Enter');
+    await expect(root.locator('#south-first')).toBeFocused();
+    expect(await root.locator('.navigation-test-south-details').evaluate(node => node.open)).toBe(false);
+
+    // With no visible eligible field, open only the nested details containing the destination.
+    await root.locator('#south-first').evaluate(first => {
+        document.querySelector('.navigation-test-south-inner').append(first);
+    });
+    await focus('/north/first');
+    await page.keyboard.press('Control+Enter');
+    await expect(root.locator('#south-first')).toBeFocused();
+    expect(await root.locator('.navigation-test-south-details').evaluate(node => node.open)).toBe(true);
+    expect(await root.locator('.navigation-test-south-inner').evaluate(node => node.open)).toBe(true);
+    expect(await root.locator('.navigation-test-unrelated-details').evaluate(node => node.open)).toBe(false);
+
+    // Backward jump navigation opens the necessary details and chooses the last eligible field.
+    await root.locator('#north-first').evaluate(first => {
+        const second = document.querySelector('#north-last');
+        const parent = first.parentElement;
+        const outer = document.createElement('details');
+        outer.className = 'navigation-test-north-details';
+        const summary = document.createElement('summary');
+        summary.textContent = 'North summary';
+        const inner = document.createElement('details');
+        inner.className = 'navigation-test-north-inner';
+        const innerSummary = document.createElement('summary');
+        innerSummary.textContent = 'North fields';
+        parent.insertBefore(outer, first);
+        outer.append(summary, inner);
+        inner.append(innerSummary, first, second);
+    });
+    await focus('/south/first');
+    await page.keyboard.press('Control+Shift+Enter');
+    await expect(root.locator('#north-last')).toBeFocused();
+    expect(await root.locator('.navigation-test-north-details').evaluate(node => node.open)).toBe(true);
+    expect(await root.locator('.navigation-test-north-inner').evaluate(node => node.open)).toBe(true);
 };
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
