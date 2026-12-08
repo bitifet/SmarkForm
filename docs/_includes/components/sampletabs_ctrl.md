@@ -357,7 +357,11 @@ function smarkformMeasureContent(iframe) {
             if (myForm) myForm.style.height = 'auto';
             if (myFormDiv) { myFormDiv.style.height = 'auto'; myFormDiv.style.overflow = 'visible'; }
             if (demoDiv) { demoDiv.style.flexGrow = '0'; demoDiv.style.flexShrink = '0'; demoDiv.style.flexBasis = 'auto'; demoDiv.style.minHeight = ''; }
-            h = html.scrollHeight;
+            /* With editor mode's flex stack, the body can overflow the root's
+               fixed height while documentElement.scrollHeight reports only
+               that root height. Measure both so long demos don't clip the
+               playground action row or editor below them. */
+            h = Math.max(html.scrollHeight, body.scrollHeight);
             saved.forEach(function(s) { s[0].style[s[1]] = s[2]; });
         } else {
             h = doc.documentElement.scrollHeight;
@@ -646,7 +650,8 @@ function smarkformRenderIframe(iframe, data, srcs, done) {
             + '@media (orientation:landscape){body.smarkform-maximized.smarkform-has-editor #myForm>.smarkform-editor-stack{display:grid;grid-template-columns:minmax(0,1fr) 3rem minmax(16rem,34vw);grid-template-rows:minmax(0,1fr);gap:0;align-items:stretch;}body.smarkform-maximized.smarkform-has-editor [data-smark-name="demo"]{grid-column:1;grid-row:1;}body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions-rail{position:relative;grid-column:2;grid-row:1;min-height:0;overflow:visible;}body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions{position:absolute;top:50%;left:50%;width:min(74vh,calc(100vw - 2rem));transform:translate(-50%,-50%) rotate(-90deg);transform-origin:center;white-space:nowrap;}body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions>span{display:flex;flex:1 1 auto;justify-content:center;}body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions button{width:100%;white-space:nowrap;}body.smarkform-maximized.smarkform-has-editor .smarkform-json-editor{grid-column:3;grid-row:1;width:100%;height:100%;overflow:hidden;}}'
            + '@media (orientation:portrait){body.smarkform-maximized.smarkform-has-editor .smarkform-json-editor{flex:0 1 40vh;max-height:40vh;flex-basis:40dvh;max-height:40dvh;overflow:hidden;}body.smarkform-maximized.smarkform-has-editor .smarkform-json-editor-input{max-height:100%!important;}}';
     var S = 'script';
-    var jsSrc = srcs.js || '';
+     var runtimeJs = data.jsRuntime && data.jsRuntime !== '-' ? data.jsRuntime : '';
+     var jsSrc = [srcs.js, runtimeJs].filter(Boolean).join('\n');
     var sTag = jsSrc ? '\u003c' + S + '\u003e(function(){\n' + jsSrc + '\n})();\u003c/' + S + '\u003e' : '';
     iframe.dataset.hasEditor = hasEditor ? '1' : '';
     iframe.srcdoc = '<!DOCTYPE html>'

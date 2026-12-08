@@ -41,7 +41,11 @@ function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content<
     const escapedAssetsSource = hasCustomAssets
         ? options.assetsSource.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         : '';
-    const visibleJavaScript = [options.jsHeadDisplay || options.jsHead, options.jsSource]
+    const visibleJavaScript = [
+        options.jsHeadDisplay || options.jsHead,
+        options.jsHidden ? '/* ... (Code already discussed) ... */' : '',
+        options.jsSource,
+    ]
         .filter(Boolean)
         .join('\n');
     const escapedJavaScript = visibleJavaScript.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -98,6 +102,7 @@ function sampletabsFixture(exampleHtml = '<div id="myForm$$"><p>Preview content<
         jsHeadDisplay: options.jsHeadDisplay || options.jsHead || '-',
         jsHeadDisplayWithEditor: options.jsHeadDisplayWithEditor || options.jsHead || options.jsHeadDisplay || '-',
         jsHidden: options.jsHidden || '-',
+        jsRuntime: options.jsRuntime || '-',
         jsSource: options.jsSource || '-',
         demoValue: hasDemoData ? options.demoValue : '-',
         assetsSource: hasCustomAssets ? options.assetsSource : '-',
@@ -259,6 +264,31 @@ test('preview iframe tracks rendered content and viewport changes', async ({ pag
     await expect.poll(() => frame.evaluate(node => node.clientHeight)).toBeLessThan(narrowHeight - 40);
 });
 
+test('editor preview sizing includes content beyond the fixed root height', async ({ page }) => {
+    await page.setViewportSize({width:1280, height:800});
+    await page.setContent(sampletabsFixture(
+        '<div id="myForm$$"><div style="height:760px">Tall example content</div></div>'
+    ).html);
+
+    const frame = page.locator('.smarkform-preview-frame');
+    await expect.poll(() => frame.evaluate(node => node.dataset.smarkformAutosized)).toBe('1');
+    await expect.poll(() => frame.evaluate(node => {
+        const doc = node.contentDocument;
+        return Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight)
+            - node.clientHeight;
+    })).toBeLessThanOrEqual(1);
+    await expect.poll(() => frame.evaluate(node => {
+        const doc = node.contentDocument;
+        return doc.querySelector('.smarkform-editor-actions-rail')
+            .getBoundingClientRect().bottom <= node.clientHeight;
+    })).toBe(true);
+    await expect.poll(() => frame.evaluate(node => {
+        const doc = node.contentDocument;
+        return doc.querySelector('.smarkform-json-editor')
+            .getBoundingClientRect().bottom <= node.clientHeight;
+    })).toBe(true);
+});
+
 test('iframe content resizing preserves the outer scroll after child focus', async ({ page }) => {
     await page.setViewportSize({width:1280, height:800});
     await page.setContent(sampletabsFixture(
@@ -295,15 +325,17 @@ test('iframe content resizing preserves the outer scroll after child focus', asy
     expect(finalScrollY).toBe(focusedFieldScrollY);
 });
 
-test('playground implementation code runs in the preview without appearing in the JS tab', async ({ page }) => {
+test('shell runtime code runs but remains invisible while jsHidden keeps its explanatory placeholder', async ({ page }) => {
     const visibleCode = 'window.exampleSetupLoaded = true;';
-    const hiddenCode = 'window.sampletabInternalCodeLoaded = true;';
+    const runtimeCode = 'window.sampletabInternalCodeLoaded = true;';
+    const discussedCode = 'window.previouslyDiscussedCodeLoaded = true;';
     await page.setContent(sampletabsFixture(
         '<div id="myForm$$"><p>Preview</p></div>',
         {
             jsHead: visibleCode,
             jsHeadDisplay: visibleCode,
-            jsHidden: hiddenCode,
+            jsHidden: discussedCode,
+            jsRuntime: runtimeCode,
         }
     ).html);
 
@@ -311,12 +343,26 @@ test('playground implementation code runs in the preview without appearing in th
     await expect.poll(() => frame.locator('body').evaluate(body =>
         body.ownerDocument.defaultView.sampletabInternalCodeLoaded
     )).toBe(true);
+    await expect.poll(() => frame.locator('body').evaluate(body =>
+        body.ownerDocument.defaultView.previouslyDiscussedCodeLoaded
+    )).toBe(true);
     await expect(frame.locator('[data-smark-name="demo"]')).toBeVisible();
 
     await page.locator('.tab-label[data-tab="js"]').click();
     const visibleJs = page.locator('.tab-content-js');
     await expect(visibleJs).toContainText(visibleCode);
-    await expect(visibleJs).not.toContainText(hiddenCode);
+    await expect(visibleJs).toContainText('Code already discussed');
+    await expect(visibleJs).not.toContainText(runtimeCode);
+    await expect(visibleJs).not.toContainText(discussedCode);
+
+    await page.locator('.smarkform-edit-toggle').check();
+    const editableJs = page.locator('.tab-content-js .smarkform-ace-fallback');
+    await expect(editableJs).toContainText(discussedCode);
+    await expect(editableJs).not.toContainText(runtimeCode);
+    await page.locator('.smarkform-run-btn').click();
+    await expect.poll(() => frame.locator('body').evaluate(body =>
+        body.ownerDocument.defaultView.sampletabInternalCodeLoaded
+    )).toBe(true);
 });
 
 test('editor preview scopes authored root CSS to example content', async ({ page }) => {

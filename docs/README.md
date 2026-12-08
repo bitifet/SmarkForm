@@ -48,7 +48,9 @@ Parameters supported by `sampletabs_tpl.md` include:
   * htmlSource (mandatory)
   * cssSource
   * jsHead: JS initialization code.
-  * jsHidden: JS source already discussed (not shown in the "JS Source" tab).
+  * jsHidden: Example JS already discussed elsewhere. The JS tab shows an
+    explanatory placeholder rather than this code; do not use it for sampletab
+    controller/runtime code, which is not reader-facing example code.
   * jsSource: Actual JS example code to be rendered in the "JS Source" tab.
   * title: Optional short description of what the example form does; displayed in its Notes tab.
   * notes: Optional notes for further clarifications.

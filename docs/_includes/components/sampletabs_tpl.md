@@ -109,8 +109,9 @@ const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});
   {% assign default_jsHead_display_with_editor = default_jsHead %}
 {% endif %}
 {% assign default_jsHidden = '-' %}
+{% assign default_jsRuntime = '-' %}
 {% if include.demoValue and include.demoValue != '-' %}
-  {% assign default_jsHidden = no_reset_editor_hack %}
+  {% assign default_jsRuntime = no_reset_editor_hack %}
 {% endif %}
 {% assign default_jsSource = '-' %}
 {% assign default_notes = '-' %}
@@ -130,6 +131,7 @@ const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});
 {% assign jsHead_display = include.jsHead | default: default_jsHead_display %}
 {% assign jsHead_display_with_editor = include.jsHead | default: default_jsHead_display_with_editor %}
 {% assign jsHidden = include.jsHidden | default: default_jsHidden %}
+{% assign jsRuntime = default_jsRuntime %}
 {% assign jsSource = include.jsSource | default: default_jsSource %}
 {% assign notes = include.notes | default: default_notes %}
 {% assign assetsSource = include.assetsSource | default: default_assetsSource %}
@@ -391,6 +393,7 @@ endif %}{% if jsHidden != '-'
     "jsHeadDisplay": {{ jsHead_display | jsonify | replace: "  ", "\u0020\u0020" | replace: "<", "\u003c" }},
     "jsHeadDisplayWithEditor": {{ jsHead_display_with_editor | jsonify | replace: "  ", "\u0020\u0020" | replace: "<", "\u003c" }},
     "jsHidden": {{ jsHidden | jsonify | replace: "  ", "\u0020\u0020" | replace: "<", "\u003c" }},
+    "jsRuntime": {{ jsRuntime | jsonify | replace: "  ", "\u0020\u0020" | replace: "<", "\u003c" }},
     "jsSource": {{ jsSource | jsonify | replace: "  ", "\u0020\u0020" | replace: "<", "\u003c" }},
     "demoDataScript": {{ demoDataScript | jsonify | replace: "<", "\u003c" }},
     "demoDataScriptWithEditor": {{ demoDataScriptWithEditor | jsonify | replace: "<", "\u003c" }},

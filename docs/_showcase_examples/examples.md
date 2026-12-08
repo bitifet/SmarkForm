@@ -1136,8 +1136,10 @@ not a POS backend, inventory service, or order/payment system.
 {{""}}  grid-template-columns: repeat(var(--catalog-columns, 1), minmax(0, 1fr));
 {{""}}  grid-auto-rows: minmax(0, 1fr);
 {{""}}  gap: .75rem;
-{{""}}  height: clamp(22rem, 68vh, 48rem);
-{{""}}  max-height: clamp(22rem, 68vh, 48rem);
+{{""}}  /* Use viewport width, not height: vh tracks the auto-sized iframe and
+      creates a feedback loop when sampletab editor content grows. */
+{{""}}  height: clamp(22rem, 43vw, 48rem);
+{{""}}  max-height: clamp(22rem, 43vw, 48rem);
 {{""}}  position: relative;
 {{""}}  min-width: 0;
 {{""}}  overflow: hidden;
@@ -1268,7 +1270,7 @@ not a POS backend, inventory service, or order/payment system.
 {{""}}  #myForm$$ { padding: .5rem; }
 {{""}}  #myForm$$ .catalog-heading { align-items: flex-start; padding: .9rem; }
 {{""}}  #myForm$$ .catalog-badge { display: none; }
-{{""}}  #myForm$$ .catalog-products { height: clamp(20rem, 68vh, 48rem); max-height: clamp(20rem, 68vh, 48rem); }
+{{""}}  #myForm$$ .catalog-products { height: clamp(20rem, 43vw, 48rem); max-height: clamp(20rem, 43vw, 48rem); }
 {{""}}  #myForm$$ .catalog-toolbar { gap: .4rem; }
 {{""}}  #myForm$$ .catalog-toolbar button { min-height: 2.2rem; padding: .35rem .4rem; font-size: .84rem; }
 {{""}}}
