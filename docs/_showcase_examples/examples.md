@@ -1019,12 +1019,12 @@ export default async ({ expect, root, readField, writeField, page }) => {
 ## Product Catalog Back Office
 
 This compact catalog editor keeps product records in a sortable SmarkForm list.
-Its viewport-sized product frame stays fixed as the catalog changes: product
-tiles reflow and scale down to fit, rather than making the grid taller. Product
-photos fill their tiles; a pencil opens the product count, name, price,
-description, stock, and removal controls in a native edit dialog. Drag any tile
-to reorder the catalog. This is a product picker UI, not a POS backend,
-inventory service, or order/payment system.
+Its product grid grows with its contents; tiles reflow and stay square-ish, with
+a 27rem maximum height. Intrinsic content can still request more room. Product
+photos fill their tiles; a pencil opens the
+product count, name, price, description, stock, and removal controls in a native
+edit dialog. Drag any tile to reorder the catalog. This is a product picker UI,
+not a POS backend, inventory service, or order/payment system.
 
 {% raw %}<!-- examples_catalog_html {{{ -->{% endraw %}
 {% capture examples_catalog_html -%}
@@ -1131,13 +1131,13 @@ inventory service, or order/payment system.
 {{""}}#myForm$$ .catalog-products {
 {{""}}  display: grid;
 {{""}}  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-{{""}}  grid-auto-rows: minmax(0, 1fr);
+{{""}}  grid-auto-rows: auto;
 {{""}}  gap: .75rem;
-{{""}}  height: clamp(22rem, 68vh, 48rem);
+{{""}}  min-height: clamp(22rem, 68vh, 48rem);
 {{""}}  max-height: none;
 {{""}}  position: relative;
 {{""}}  min-width: 0;
-{{""}}  overflow: hidden;
+{{""}}  overflow: visible;
 {{""}}  padding: 3.5rem .25rem .75rem .1rem;
 {{""}}}
 {{""}}#myForm$$ .catalog-toolbar {
@@ -1153,6 +1153,7 @@ inventory service, or order/payment system.
 {{""}}  color: var(--catalog-muted);
 {{""}}}
 {{""}}#myForm$$ .catalog-toolbar strong { color: var(--catalog-ink); }
+{{""}}#myForm$$ .catalog-toolbar button { white-space: nowrap; }
 {{""}}#myForm$$ button {
 {{""}}  min-height: 2.4rem;
 {{""}}  padding: .42rem .7rem;
@@ -1171,9 +1172,13 @@ inventory service, or order/payment system.
 {{""}}#myForm$$ .product-card {
 {{""}}  position: relative;
 {{""}}  display: block;
-{{""}}  height: 100%;
-{{""}}  min-width: 0;
-{{""}}  min-height: 0;
+{{""}}  width: 100%;
+{{""}}  height: auto;
+{{""}}  max-width: 27rem;
+{{""}}  max-height: 27rem;
+{{""}}  aspect-ratio: 1 / 1;
+{{""}}  align-self: center;
+{{""}}  justify-self: center;
 {{""}}  padding: 0;
 {{""}}  overflow: hidden;
 {{""}}  border: 1px solid var(--catalog-line);
@@ -1251,7 +1256,9 @@ inventory service, or order/payment system.
 {{""}}  #myForm$$ { padding: .5rem; }
 {{""}}  #myForm$$ .catalog-heading { align-items: flex-start; padding: .9rem; }
 {{""}}  #myForm$$ .catalog-badge { display: none; }
-{{""}}  #myForm$$ .catalog-products { height: clamp(20rem, 68vh, 48rem); }
+{{""}}  #myForm$$ .catalog-products { min-height: clamp(20rem, 68vh, 48rem); }
+{{""}}  #myForm$$ .catalog-toolbar { gap: .4rem; }
+{{""}}  #myForm$$ .catalog-toolbar button { min-height: 2.2rem; padding: .35rem .4rem; font-size: .84rem; }
 {{""}}}
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
@@ -1316,9 +1323,10 @@ const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});
 
 {% raw %}<!-- examples_catalog_notes {{{ -->{% endraw %}
 {% capture examples_catalog_notes -%}
-**Try it:** Add a product and drag any tile to reorder it. Tap the pencil to
-update the product count, name, price, description, or stock, or use the red
-**Remove** button. Select a photo to replace it with an image from your device,
+**Try it:** Add a product and drag any tile to reorder it. The catalog grows
+with its contents, so scroll down the page to browse additional tiles. Tap the
+pencil to update the product count, name, price, description, or stock, or use
+the red **Remove** button. Select a photo to replace it with an image from your device,
 drop an image directly onto the photo, or paste one. The dialog's **Done**, close
 button, backdrop, and <kbd>Escape</kbd> all close it and return focus to that
 product's pencil button.
@@ -1382,10 +1390,22 @@ export default async ({ expect, root, readField, writeField, page }) => {
     const cards = root.locator('.product-card');
     const productsFrame = root.locator('.catalog-products');
     await expect(cards).toHaveCount(3);
+    const expectSquareCards = async () => {
+        const sizes = await cards.evaluateAll(nodes => nodes.map(node => {
+            const rect = node.getBoundingClientRect();
+            return {width: rect.width, height: rect.height};
+        }));
+        for (const {width, height} of sizes) {
+            expect(Math.abs(width - height)).toBeLessThan(3);
+            expect(height).toBeLessThanOrEqual(27 * 16 + 1);
+        }
+    };
+    await expectSquareCards();
     const originalFrameHeight = await productsFrame.evaluate(node => node.getBoundingClientRect().height);
     const catalogToolbar = root.locator('.catalog-toolbar');
     await catalogToolbar.getByRole('button', {name:'Remove product'}).click();
     await expect(cards).toHaveCount(2);
+    await expectSquareCards();
     expect(await readField('/catalog/products/0/name')).toBe('Linen Market Tote');
     expect(await readField('/catalog/products/1/name')).toBe('Stoneware Cup');
 
@@ -1454,6 +1474,7 @@ export default async ({ expect, root, readField, writeField, page }) => {
 
     await catalogToolbar.getByRole('button', {name:/Add product/}).click();
     await expect(cards).toHaveCount(3);
+    await expectSquareCards();
     expect(await productsFrame.evaluate(node => node.getBoundingClientRect().height))
         .toBeCloseTo(originalFrameHeight, 0);
     const added = cards.last();
@@ -1494,7 +1515,6 @@ export default async ({ expect, root, readField, writeField, page }) => {
         {name:'Linen Market Tote Mini', price:30.5, description:'A compact linen tote.', stock:12},
     ]);
 
-    const sparseTile = await cards.first().boundingBox();
     await writeField('/catalog/products', Array.from({length:12}, (_, index) => ({
         name: `Product ${index + 1}`,
         price: index + 10,
@@ -1502,10 +1522,9 @@ export default async ({ expect, root, readField, writeField, page }) => {
         stock: index + 1,
     })));
     await expect(cards).toHaveCount(12);
-    const denseTile = await cards.first().boundingBox();
-    expect(denseTile.height).toBeLessThan(sparseTile.height);
-    expect(await productsFrame.evaluate(node => node.getBoundingClientRect().height))
-        .toBeCloseTo(originalFrameHeight, 0);
+    await expectSquareCards();
+    const denseFrameHeight = await productsFrame.evaluate(node => node.getBoundingClientRect().height);
+    expect(denseFrameHeight).toBeGreaterThan(originalFrameHeight);
 
     const columnCount = async width => {
         await page.setViewportSize({width, height:844});
@@ -1517,6 +1536,14 @@ export default async ({ expect, root, readField, writeField, page }) => {
         );
     };
     const narrowColumns = await columnCount(360);
+    const mobileToolbarFits = await catalogToolbar.evaluate(toolbar => {
+        const bounds = toolbar.parentElement.getBoundingClientRect();
+        return Array.from(toolbar.querySelectorAll('button')).every(button => {
+            const rect = button.getBoundingClientRect();
+            return rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1;
+        });
+    });
+    expect(mobileToolbarFits).toBe(true);
     const wideColumns = await columnCount(1100);
     expect(narrowColumns).toBeLessThan(wideColumns);
 };
@@ -1575,7 +1602,7 @@ collect live GPS locations or provide emergency dispatch.
       <section class="route-stops">
         <div class="route-list-heading">
           <div><p class="adventure-kicker">ITINERARY</p><h3>Intermediate stops</h3></div>
-          <button type="button" data-smark='{"action":"addItem","context":"stops"}'>＋ Add stop</button>
+      <button type="button" data-smark='{"action":"addItem","context":"stops","hotkey":"+"}'>＋ Add stop</button>
         </div>
         <ul class="adventure-stop-list" data-smark='{"type":"list","name":"stops","of":"form","sortable":true,"min_items":0,"max_items":8,"export_empties":false}'>
           <li class="route-stop-row" data-smark='{"type":"form","role":"item"}'>
@@ -1591,7 +1618,7 @@ collect live GPS locations or provide emergency dispatch.
                 <label data-smark>Coordinates<input data-smark name="coordinates" type="text" placeholder="Lat, Lng"></label>
               </div>
             </details>
-            <button type="button" class="stop-remove" data-smark-action="removeItem" title="Remove stop" aria-label="Remove stop">×</button>
+            <button type="button" class="stop-remove" data-smark='{"action":"removeItem","hotkey":"-"}' title="Remove stop" aria-label="Remove stop">×</button>
           </li>
           <li class="adventure-empty" data-smark-role="empty_list">No stops added yet.</li>
         </ul>
@@ -1614,14 +1641,14 @@ collect live GPS locations or provide emergency dispatch.
       <section class="team-section organizers-section">
         <div class="team-heading">
           <div><p class="adventure-kicker">RESPONSIBLE</p><h3>Organizers</h3></div>
-          <button type="button" data-smark='{"action":"addItem","context":"organizers"}'>＋ Add organizer</button>
+          <button type="button" data-smark='{"action":"addItem","context":"organizers","hotkey":"+"}'>＋ Add organizer</button>
         </div>
         <ul class="adventure-team-list organizer-list" data-smark='{"type":"list","name":"organizers","of":"form","role":"jump-boundary","min_items":1,"max_items":6,"export_empties":false}'>
           <li class="team-member" data-smark='{"type":"form","role":"item"}'>
             <span class="team-position" data-smark-action="position"></span>
             <label data-smark>Name<input data-smark name="name" type="text" placeholder="Full name"></label>
             <label data-smark>Phone<input data-smark name="phone" type="tel" placeholder="Contact number"></label>
-            <button type="button" data-smark-action="removeItem" title="Remove organizer" aria-label="Remove organizer">×</button>
+            <button type="button" data-smark='{"action":"removeItem","hotkey":"-"}' title="Remove organizer" aria-label="Remove organizer">×</button>
           </li>
         </ul>
       </section>
@@ -1630,17 +1657,17 @@ collect live GPS locations or provide emergency dispatch.
         <div class="team-heading">
           <details class="participants-fold">
             <summary><span><strong>Participants</strong><small>Optional attendees · <span data-smark='{"action":"count","context":"participants"}'></span></small></span></summary>
+            <button type="button" data-smark='{"action":"addItem","context":"participants","hotkey":"+"}'>＋ Add participant</button>
             <ul class="adventure-team-list participant-list" data-smark='{"type":"list","name":"participants","of":"form","role":"jump-boundary","min_items":0,"max_items":12,"export_empties":false}'>
               <li class="team-member" data-smark='{"type":"form","role":"item"}'>
                 <span class="team-position" data-smark-action="position"></span>
                 <label data-smark>Name<input data-smark name="name" type="text" placeholder="Full name"></label>
                 <label data-smark>Phone<input data-smark name="phone" type="tel" placeholder="Contact number"></label>
-                <button type="button" data-smark-action="removeItem" title="Remove participant" aria-label="Remove participant">×</button>
+                <button type="button" data-smark='{"action":"removeItem","hotkey":"-"}' title="Remove participant" aria-label="Remove participant">×</button>
               </li>
               <li class="adventure-empty" data-smark-role="empty_list">No participants added.</li>
             </ul>
           </details>
-          <button type="button" data-smark='{"action":"addItem","context":"participants"}'>＋ Add participant</button>
         </div>
       </section>
     </section>
@@ -1689,20 +1716,20 @@ collect live GPS locations or provide emergency dispatch.
 {{""}}#myForm$$ .route-stop-row > .stop-remove { grid-column: 2; grid-row: 1; min-width: 2.2rem; padding: .2rem; color: #9e3b39; background: #fff2f0; }
 {{""}}#myForm$$ .team-card { display: grid; gap: .7rem; }
 {{""}}#myForm$$ .team-section { min-width: 0; padding: .65rem; }
-{{""}}#myForm$$ .participants-fold { flex: 1 1 auto; min-width: 0; }
+{{""}}#myForm$$ .participants-fold { display: grid; flex: 1 1 auto; gap: .45rem; min-width: 0; }
 {{""}}#myForm$$ .participants-fold > summary { justify-content: flex-start; }
 {{""}}#myForm$$ .participants-fold > summary > span { display: grid; }
 {{""}}#myForm$$ .participants-fold > summary small { color: #647a80; font-size: .78rem; font-weight: 500; }
-{{""}}#myForm$$ .participants-fold[open] > summary { margin-bottom: .5rem; }
-{{""}}#myForm$$ .participants-fold[open] .adventure-team-list { padding: 0 .1rem .2rem 1.45rem; }
+{{""}}#myForm$$ .participants-fold[open] .adventure-team-list { padding: 0 0 .2rem; }
 {{""}}#myForm$$ .team-member { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: .45rem; padding: .55rem; border: 1px solid #dce5e5; border-radius: .6rem; background: #fbfdfc; }
 {{""}}#myForm$$ .team-member > button { min-width: 2.2rem; padding: .2rem; color: #9e3b39; background: #fff2f0; }
 {{""}}#myForm$$ button { min-height: 2.3rem; padding: .4rem .7rem; border: 1px solid #b7cfca; border-radius: .5rem; color: #174e43; background: #eef8f3; font: inherit; font-weight: 650; cursor: pointer; }
 {{""}}#myForm$$ button:hover { border-color: #26735f; background: #e0f2e9; }
 {{""}}#myForm$$ .adventure-empty { color: #71858a; font-size: .85rem; }
+{{""}}#myForm$$ .adventure-app button[data-hotkey] { position: relative; }
+{{""}}#myForm$$ .adventure-app button[data-hotkey]::after { position: absolute; z-index: 20; bottom: calc(100% + .15rem); left: 50%; transform: translateX(-50%); padding: .12rem .35rem; border-radius: .3rem; background: #243546; color: white; content: "Ctrl+" attr(data-hotkey); font-size: .65rem; line-height: 1.2; white-space: nowrap; pointer-events: none; }
 {{""}}#myForm$$ button:focus-visible, #myForm$$ input:focus-visible, #myForm$$ select:focus-visible, #myForm$$ textarea:focus-visible { outline: 3px solid #68aa91; outline-offset: 2px; }
 {{""}}@media (max-width: 38rem) { #myForm$$ .route-point-details { grid-template-columns: minmax(0, 1fr); } #myForm$$ .route-time-summary { flex-basis: 100%; margin-left: 1.4rem; } #myForm$$ .route-summary > strong { margin-right: auto; } #myForm$$ .route-stop-row { grid-template-columns: minmax(0, 1fr) auto; } #myForm$$ .team-member { grid-template-columns: 1.2rem minmax(0, 1fr) minmax(0, 1fr) auto; } }
-{{""}}@media (max-width: 38rem) { #myForm$$ .participants-section > .team-heading { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; } #myForm$$ .participants-fold { width: 100%; } #myForm$$ .participants-section > .team-heading > button { justify-self: start; } }
 {{""}}@media (max-width: 26rem) { #myForm$$ .route-stop-row, #myForm$$ .team-member { gap: .3rem; padding: .35rem; } #myForm$$ .team-member { grid-template-columns: 1.1rem minmax(0, 1fr) auto; } #myForm$$ .team-member label:nth-of-type(2) { grid-column: 2; grid-row: 2; } #myForm$$ .team-member > button { grid-column: 3; grid-row: 1; } }
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
@@ -1717,8 +1744,10 @@ collect live GPS locations or provide emergency dispatch.
 destination. Each folded summary shows the place and planned date/time; expand
 one for city and coordinates. Organizers are required and separate from optional
 participants. Use <kbd>Ctrl</kbd>+<kbd>Enter</kbd> between those lists; it opens
-the folded participant list when needed. The plan does not track live locations
-or dispatch help.
+the folded participant list when needed. While focused in a list, press
+<kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> to add or remove an
+item; hold <kbd>Ctrl</kbd> to reveal the action hints. The plan does not track
+live locations or dispatch help.
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- examples_adventure_demoValue {{{ -->{% endraw %}
@@ -1772,6 +1801,11 @@ or dispatch help.
 {% capture examples_adventure_tests -%}
 export default async ({ expect, root, readField, page }) => {
     await expect(root).toBeVisible();
+    const emitHotkey = async (field, key) => field.evaluate((node, key) => {
+        node.dispatchEvent(new KeyboardEvent('keydown', {
+            key, ctrlKey: true, bubbles: true, cancelable: true,
+        }));
+    }, key);
     const route = root.locator('.route-sequence');
     const order = await route.locator(':scope > *').evaluateAll(nodes => nodes.map(node =>
         node.classList.contains('route-origin') ? 'origin'
@@ -1789,31 +1823,58 @@ export default async ({ expect, root, readField, page }) => {
     }
 
     const stops = root.locator('.adventure-stop-list > .route-stop-row');
+    const addStop = root.getByRole('button', {name:'Add stop'});
     await expect(stops).toHaveCount(0);
-    await root.getByRole('button', {name:'Add stop'}).click();
+    await addStop.click();
     expect(await stops.first().locator('summary').evaluate(summary =>
         getComputedStyle(summary, '::before').content
     )).toBe('"▸"');
     await stops.first().locator('input[name="place"]').fill('Aspen Ridge Lookout');
     await stops.first().locator('input[name="arrival"]').fill('2026-09-12T09:15');
-    await root.getByRole('button', {name:'Add stop'}).click();
+    await addStop.click();
     await stops.nth(1).locator('input[name="place"]').fill('Blue Lake');
     await stops.nth(1).locator('input[name="arrival"]').fill('2026-09-12T11:45');
     expect(await readField('/trip/route/stops')).toHaveLength(2);
-    await stops.nth(1).getByTitle('Remove stop').click();
+    const secondStopField = stops.nth(1).locator('input[name="place"]');
+    const removeSecondStop = stops.nth(1).getByTitle('Remove stop');
+    await secondStopField.focus();
+    await page.keyboard.down('Control');
+    await expect(addStop).toHaveAttribute('data-hotkey', '+');
+    await expect(removeSecondStop).toHaveAttribute('data-hotkey', '-');
+    await expect.poll(() => removeSecondStop.evaluate(button =>
+        getComputedStyle(button, '::after').content.replace(/["\s]/g, '')
+    )).toBe('Ctrl+-');
+    await emitHotkey(secondStopField, '-');
+    await page.keyboard.up('Control');
     await expect(stops).toHaveCount(1);
     expect((await readField('/trip/route/stops'))[0]).toMatchObject({
         place: 'Aspen Ridge Lookout',
         arrival: '2026-09-12T09:15:00',
     });
+    await stops.first().locator('input[name="place"]').focus();
+    await page.keyboard.down('Control');
+    await expect(addStop).toHaveAttribute('data-hotkey', '+');
+    await expect.poll(() => addStop.evaluate(button =>
+        getComputedStyle(button, '::after').content.replace(/["\s]/g, '')
+    )).toBe('Ctrl++');
+    await emitHotkey(stops.first().locator('input[name="place"]'), '+');
+    await page.keyboard.up('Control');
+    await expect(stops).toHaveCount(2);
 
     const organizers = root.locator('.organizer-list > .team-member');
+    const addOrganizer = root.getByRole('button', {name:'Add organizer'});
     await expect(organizers).toHaveCount(1);
     await expect(organizers.first().getByTitle('Remove organizer')).toBeDisabled();
     await organizers.first().locator('input[name="name"]').fill('Jordan Lee');
-    await root.getByRole('button', {name:'Add organizer'}).click();
+    await addOrganizer.click();
     await organizers.nth(1).locator('input[name="name"]').fill('Casey Morgan');
     expect(await readField('/trip/team/organizers')).toHaveLength(2);
+    await organizers.nth(1).locator('input[name="name"]').focus();
+    await page.keyboard.down('Control');
+    await expect(addOrganizer).toHaveAttribute('data-hotkey', '+');
+    await expect(organizers.nth(1).getByTitle('Remove organizer'))
+        .toHaveAttribute('data-hotkey', '-');
+    await page.keyboard.up('Control');
     await organizers.nth(1).getByTitle('Remove organizer').click();
     await expect(organizers).toHaveCount(1);
     await expect(organizers.first().getByTitle('Remove organizer')).toBeDisabled();
@@ -1823,11 +1884,19 @@ export default async ({ expect, root, readField, page }) => {
     expect(await participantsFold.locator('summary').evaluate(summary =>
         getComputedStyle(summary, '::before').content
     )).toBe('"▸"');
-    await root.getByRole('button', {name:'Add participant'}).click();
+    await participantsFold.locator('summary').click();
+    const addParticipant = root.getByRole('button', {name:'Add participant'});
+    await addParticipant.click();
     const participants = root.locator('.participant-list > .team-member');
     await expect(participantsFold).toHaveAttribute('open', '');
     await participants.first().locator('input[name="name"]').fill('Sam Rivera');
     expect((await readField('/trip/team/participants'))[0].name).toBe('Sam Rivera');
+    await participants.first().locator('input[name="name"]').focus();
+    await page.keyboard.down('Control');
+    await expect(addParticipant).toHaveAttribute('data-hotkey', '+');
+    await expect(participants.first().getByTitle('Remove participant'))
+        .toHaveAttribute('data-hotkey', '-');
+    await page.keyboard.up('Control');
 
     await participantsFold.evaluate(details => { details.open = false; });
     const organizerPhone = organizers.first().locator('input[name="phone"]');
@@ -1878,7 +1947,7 @@ same nested structure as the plan.
     <section class="beach-operations" data-smark='{"type":"form","name":"operations"}'>
       <div class="periods-heading">
         <div><p class="beach-kicker">SEASONAL COVERAGE</p><h3 data-smark="label">Service periods</h3></div>
-        <button type="button" data-smark='{"action":"addItem","context":"periods"}'>＋ Add period</button>
+        <button type="button" data-smark='{"action":"addItem","context":"periods","hotkey":"+"}'>＋ Add period</button>
       </div>
       <ul class="beach-period-list" data-smark='{"type":"list","name":"periods","of":"form","min_items":1,"max_items":4,"sortable":true,"export_empties":false}'>
         <li class="beach-period" data-smark='{"type":"form","role":"item"}'>
@@ -1900,13 +1969,13 @@ same nested structure as the plan.
                     <input data-smark name="start" type="time" aria-label="Patrol start">
                     <span aria-hidden="true">–</span>
                     <input data-smark name="end" type="time" aria-label="Patrol end">
-                    <button type="button" data-smark-action="removeItem" title="Remove patrol interval" aria-label="Remove patrol interval">×</button>
+                    <button type="button" data-smark='{"action":"removeItem","hotkey":"-"}' title="Remove patrol interval" aria-label="Remove patrol interval">×</button>
                   </li>
                   <li class="shift-empty" data-smark-role="empty_list">No patrol shifts</li>
                   <li class="shift-separator" data-smark-role="separator">, </li>
                   <li class="shift-last-separator" data-smark-role="last_separator"> and </li>
                 </ul>
-                <button type="button" class="add-patrol-shift" data-smark='{"action":"addItem","context":"patrol_shifts"}'>＋ Add patrol interval</button>
+                <button type="button" class="add-patrol-shift" data-smark='{"action":"addItem","context":"patrol_shifts","hotkey":"+"}'>＋ Add patrol interval</button>
               </section>
               <section class="service-panel">
                 <h4>Rescue boat shifts</h4>
@@ -1915,13 +1984,13 @@ same nested structure as the plan.
                     <input data-smark name="start" type="time" aria-label="Boat start">
                     <span aria-hidden="true">–</span>
                     <input data-smark name="end" type="time" aria-label="Boat end">
-                    <button type="button" data-smark-action="removeItem" title="Remove boat interval" aria-label="Remove boat interval">×</button>
+                    <button type="button" data-smark='{"action":"removeItem","hotkey":"-"}' title="Remove boat interval" aria-label="Remove boat interval">×</button>
                   </li>
                   <li class="shift-empty" data-smark-role="empty_list">No boat shifts</li>
                   <li class="shift-separator" data-smark-role="separator">, </li>
                   <li class="shift-last-separator" data-smark-role="last_separator"> and </li>
                 </ul>
-                <button type="button" data-smark='{"action":"addItem","context":"boat_shifts"}'>＋ Add boat interval</button>
+                <button type="button" data-smark='{"action":"addItem","context":"boat_shifts","hotkey":"+"}'>＋ Add boat interval</button>
               </section>
             </div>
             <div class="period-observations" data-smark='{"type":"form","name":"observations"}'>
@@ -1933,14 +2002,14 @@ same nested structure as the plan.
                   <label class="post-type" data-smark>Post type<select data-smark name="type"><option value="tower">Tower</option><option value="station">Lifeguard station</option><option value="roving">Roving patrol</option></select></label>
                   <span data-smark='{"type":"color","name":"color"}' class="post-color"><input data-smark aria-label="Post marker color"></span>
                   <label class="post-location" data-smark>Location<input data-smark name="position" type="text" placeholder="Area or coordinates"></label>
-                  <button class="post-remove" type="button" data-smark-action="removeItem" title="Remove post" aria-label="Remove post">×</button>
+                  <button class="post-remove" type="button" data-smark='{"action":"removeItem","hotkey":"-"}' title="Remove post" aria-label="Remove post">×</button>
                 </li>
                 <li class="observation-empty" data-smark-role="empty_list">No observation posts</li>
               </ul>
-              <button type="button" data-smark='{"action":"addItem","context":"posts"}'>＋ Add observation post</button>
+              <button type="button" data-smark='{"action":"addItem","context":"posts","hotkey":"+"}'>＋ Add observation post</button>
             </div>
           </details>
-          <button type="button" class="period-remove" data-smark-action="removeItem" title="Remove period" aria-label="Remove period">×</button>
+          <button type="button" class="period-remove" data-smark='{"action":"removeItem","hotkey":"-"}' title="Remove period" aria-label="Remove period">×</button>
         </li>
       </ul>
     </section>
@@ -1964,6 +2033,8 @@ same nested structure as the plan.
 {{""}}#myForm$$ input, #myForm$$ select { box-sizing: border-box; width: 100%; min-width: 0; padding: .5rem .6rem; border: 1px solid #c0d0ce; border-radius: .45rem; color: #173a43; background: white; font: inherit; }
 {{""}}#myForm$$ button { min-height: 2.25rem; padding: .4rem .7rem; border: 1px solid #b7cfca; border-radius: .5rem; color: #175c58; background: #eef8f3; font: inherit; font-weight: 650; cursor: pointer; }
 {{""}}#myForm$$ button:hover { border-color: #278071; background: #e1f3eb; }
+{{""}}#myForm$$ .beach-app button[data-hotkey] { position: relative; }
+{{""}}#myForm$$ .beach-app button[data-hotkey]::after { position: absolute; z-index: 20; bottom: calc(100% + .15rem); left: 50%; transform: translateX(-50%); padding: .12rem .35rem; border-radius: .3rem; background: #173a43; color: white; content: "Ctrl+" attr(data-hotkey); font-size: .65rem; line-height: 1.2; white-space: nowrap; pointer-events: none; }
 {{""}}#myForm$$ .periods-heading, #myForm$$ .team-heading { display: flex; align-items: center; justify-content: space-between; gap: .4rem; margin-bottom: .25rem; }
 {{""}}#myForm$$ .periods-heading h3 { margin: .1rem 0 0; }
 {{""}}#myForm$$ .periods-heading > div { flex: 1; min-width: 0; }
@@ -2017,8 +2088,10 @@ same nested structure as the plan.
 {% raw %}<!-- examples_beach_notes {{{ -->{% endraw %}
 {% capture examples_beach_notes -%}
 **Try it:** Expand a period, then add a beach patrol interval, a boat interval,
-or an observation post. Each period owns its schedule and staff. The form
-records a plan; it does not dispatch staff or monitor live locations.
+or an observation post. Each period owns its schedule and staff. While focused
+in a list, use <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> to
+add or remove an item; hold <kbd>Ctrl</kbd> to reveal the available hints. The
+form records a plan; it does not dispatch staff or monitor live locations.
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- examples_beach_demoValue {{{ -->{% endraw %}
@@ -2058,8 +2131,17 @@ records a plan; it does not dispatch staff or monitor live locations.
 
 {% raw %}<!-- examples_beach_tests {{{ -->{% endraw %}
 {% capture examples_beach_tests -%}
-export default async ({ expect, root, readField }) => {
+export default async ({ expect, root, readField, page }) => {
     await expect(root).toBeVisible();
+    const emitHotkey = async (field, key) => field.evaluate((node, key) => {
+        node.dispatchEvent(new KeyboardEvent('keydown', {
+            key, ctrlKey: true, bubbles: true, cancelable: true,
+        }));
+    }, key);
+    const expectHotkeyOption = async (button, key) => {
+        const options = JSON.parse(await button.getAttribute('data-smark'));
+        expect(options.hotkey).toBe(key);
+    };
     const periods = root.locator('.beach-period-list > .beach-period');
     await expect(periods).toHaveCount(1);
     const periodFold = periods.first().locator('.period-fold');
@@ -2068,7 +2150,31 @@ export default async ({ expect, root, readField }) => {
         getComputedStyle(summary, '::before').content
     )).toBe('"▸"');
     await periodFold.evaluate(details => { details.open = true; });
-    await periods.first().getByRole('button', {name:'＋ Add observation post'}).click();
+    const addPost = periods.first().getByRole('button', {name:'＋ Add observation post'});
+    await expectHotkeyOption(root.locator('.periods-heading button'), '+');
+    await expectHotkeyOption(periods.first().locator('.period-remove'), '-');
+    await expectHotkeyOption(periods.first().locator('.add-patrol-shift'), '+');
+    await expectHotkeyOption(periods.first().locator('.service-panel').nth(1).locator(':scope > button'), '+');
+    await expectHotkeyOption(addPost, '+');
+    await addPost.click();
+    const posts = periods.first().locator('.observation-post');
+    await expectHotkeyOption(posts.first().getByTitle('Remove post'), '-');
+    const firstPostName = posts.first().locator('input[name="name"]');
+    await firstPostName.focus();
+    await page.keyboard.down('Control');
+    await expect(addPost).toHaveAttribute('data-hotkey', '+');
+    await expect(posts.first().getByTitle('Remove post')).toHaveAttribute('data-hotkey', '-');
+    await expect.poll(() => posts.first().getByTitle('Remove post').evaluate(button =>
+        getComputedStyle(button, '::after').content.replace(/["\s]/g, '')
+    )).toBe('Ctrl+-');
+    await emitHotkey(firstPostName, '+');
+    await page.keyboard.up('Control');
+    await expect(posts).toHaveCount(2);
+    await posts.nth(1).locator('input[name="name"]').focus();
+    await page.keyboard.down('Control');
+    await emitHotkey(posts.nth(1).locator('input[name="name"]'), '-');
+    await page.keyboard.up('Control');
+    await expect(posts).toHaveCount(1);
     const postLayout = await periods.first().locator('.observation-post').first().evaluate(post => {
         const gridPosition = selector => {
             const style = getComputedStyle(post.querySelector(selector));
@@ -2096,6 +2202,13 @@ export default async ({ expect, root, readField }) => {
     await patrolList.locator('input[name="start"]').nth(1).fill('13:00');
     await patrolList.locator('input[name="end"]').nth(1).fill('17:00');
     await expect(patrolList.locator('.shift-time')).toHaveCount(2);
+    await expectHotkeyOption(patrolList.getByTitle('Remove patrol interval').first(), '-');
+    await patrolList.locator('input[name="start"]').nth(1).focus();
+    await page.keyboard.down('Control');
+    await expect(addPatrol).toHaveAttribute('data-hotkey', '+');
+    await expect(patrolList.getByTitle('Remove patrol interval').nth(1))
+        .toHaveAttribute('data-hotkey', '-');
+    await page.keyboard.up('Control');
     expect(await readField('/beach/operations/periods/0/services/patrol_shifts')).toEqual([
         {start:'09:00:00', end:'12:00:00'},
         {start:'13:00:00', end:'17:00:00'},
@@ -2106,9 +2219,18 @@ export default async ({ expect, root, readField }) => {
         {start:'13:00:00', end:'17:00:00'},
     ]);
 
-    await root.getByRole('button', {name:'＋ Add period'}).click();
+    const boatList = periods.first().locator('.inline-shifts').nth(1);
+    const addBoat = periods.first().locator('.service-panel').nth(1).locator(':scope > button');
+    await addBoat.click();
+    await boatList.locator('input[name="start"]').fill('10:00');
+    await boatList.locator('input[name="end"]').fill('16:00');
+    await expectHotkeyOption(boatList.getByTitle('Remove boat interval'), '-');
+
+    const addPeriod = root.getByRole('button', {name:'＋ Add period'});
+    await addPeriod.click();
     await expect(periods).toHaveCount(2);
     await periods.nth(1).locator('input[name="name"]').fill('Late summer');
+    await expectHotkeyOption(periods.nth(1).getByTitle('Remove period'), '-');
     expect((await readField('/beach/operations/periods'))[1].name).toBe('Late summer');
 };
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
@@ -2145,14 +2267,14 @@ tasks into workflow columns.
       <div class="todo-list-heading">
         <h3 data-smark="label">Tasks</h3>
         <strong><span data-smark='{"action":"count","context":"tasks"}'></span> items</strong>
-        <button type="button" data-smark='{"action":"addItem","context":"tasks"}'>＋ Add task</button>
+          <button type="button" data-smark='{"action":"addItem","context":"tasks","hotkey":"+"}'>＋ Add task</button>
       </div>
       <ul class="todo-list" data-smark='{"type":"list","name":"tasks","of":"form","min_items":0,"max_items":20,"sortable":true,"export_empties":false}'>
         <li class="todo-item" data-smark='{"type":"form","role":"item"}'>
           <span class="todo-position" data-smark-action="position"></span>
           <label class="todo-complete"><input data-smark name="completed" type="checkbox" aria-label="Mark task complete"></label>
           <label class="todo-title">Task<input data-smark name="title" type="text" placeholder="What needs doing?"></label>
-          <button type="button" class="todo-remove" data-smark-action="removeItem" title="Remove task" aria-label="Remove task">×</button>
+          <button type="button" class="todo-remove" data-smark='{"action":"removeItem","hotkey":"-"}' title="Remove task" aria-label="Remove task">×</button>
           <details class="todo-details">
             <summary>Details and checklist</summary>
             <label class="todo-priority">Priority<select data-smark name="priority"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label>
@@ -2163,11 +2285,11 @@ tasks into workflow columns.
               <ul class="todo-steps" data-smark='{"type":"list","name":"steps","of":"input","min_items":0,"max_items":8,"export_empties":false}'>
                 <li data-smark='{"type":"input","name":"step"}'>
                   <input data-smark type="text" placeholder="Checklist step">
-                  <button type="button" data-smark-action="removeItem" title="Remove checklist step" aria-label="Remove checklist step">−</button>
+                  <button type="button" data-smark='{"action":"removeItem","hotkey":"-"}' title="Remove checklist step" aria-label="Remove checklist step">−</button>
                 </li>
                 <li class="todo-empty-step" data-smark-role="empty_list">No checklist steps</li>
               </ul>
-              <button type="button" data-smark='{"action":"addItem","context":"steps"}'>＋ Add step</button>
+              <button type="button" data-smark='{"action":"addItem","context":"steps","hotkey":"+"}'>＋ Add step</button>
             </div>
           </details>
         </li>
@@ -2181,7 +2303,7 @@ tasks into workflow columns.
 {% capture examples_todo_css -%}
 {{""}}#myForm$$ { max-width: 62rem; margin: 0 auto; color: #28334d; font: 1rem/1.45 system-ui, sans-serif; }
 {{""}}#myForm$$ *, #myForm$$ *::before, #myForm$$ *::after { box-sizing: border-box; }
-{{""}}#myForm$$ .todo-app { display: grid; gap: .6rem; padding: .8rem; border: 1px solid #d5d9e3; border-radius: 1rem; background: linear-gradient(145deg, #f8f8fc, #fff 58%, #f2f6ff); }
+{{""}}#myForm$$ .todo-app { display: grid; width: 100%; min-width: 0; gap: .6rem; padding: .8rem; border: 1px solid #d5d9e3; border-radius: 1rem; background: linear-gradient(145deg, #f8f8fc, #fff 58%, #f2f6ff); }
 {{""}}#myForm$$ .todo-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem .95rem; border-radius: .8rem; color: #fff; background: linear-gradient(110deg, #313d68, #596ba4); }
 {{""}}#myForm$$ .todo-header h2 { margin: .15rem 0 0; }
 {{""}}#myForm$$ .todo-kicker { margin: 0; color: #dce5ff; font-size: .7rem; font-weight: 800; letter-spacing: .12em; }
@@ -2201,6 +2323,8 @@ tasks into workflow columns.
 {{""}}#myForm$$ .todo-title { grid-column: 3; grid-row: 1; }
 {{""}}#myForm$$ .todo-title input { font-size: 1rem !important; font-weight: 700; }
 {{""}}#myForm$$ .todo-remove { grid-column: 4; grid-row: 1; min-width: 2.2rem; padding: .2rem; color: #a34040; background: #fff1ef; }
+{{""}}#myForm$$ .todo-app button[data-hotkey] { position: relative; }
+{{""}}#myForm$$ .todo-app button[data-hotkey]::after { position: absolute; z-index: 20; bottom: calc(100% + .15rem); left: 50%; transform: translateX(-50%); padding: .12rem .35rem; border-radius: .3rem; background: #28334d; color: white; content: "Ctrl+" attr(data-hotkey); font-size: .65rem; line-height: 1.2; white-space: nowrap; pointer-events: none; }
 {{""}}#myForm$$ .todo-details { display: grid; grid-column: 2 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; min-width: 0; }
 {{""}}#myForm$$ .todo-details > summary { display: flex; grid-column: 1 / -1; align-items: center; gap: .4rem; color: #53658f; font-size: .82rem; font-weight: 700; cursor: pointer; list-style: none; }
 {{""}}#myForm$$ .todo-details > summary::-webkit-details-marker { display: none; }
@@ -2230,8 +2354,10 @@ tasks into workflow columns.
 {% capture examples_todo_notes -%}
 **Try it:** Mark a task complete. Expand its details to change priority, set a
 due date, add notes, and manage checklist steps. Drag the ⠿ position number to
-reorder tasks. This is a personal checklist with nested steps. For a multi-column
-team workflow, see the
+reorder tasks. Use <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd>
+in the task or checklist list to add and remove entries; hold <kbd>Ctrl</kbd> to
+reveal the hints. This is a personal checklist with nested steps. For a
+multi-column team workflow, see the
 [Project Kanban]({{ "/showcase_examples/examples" | relative_url }}#project-kanban).
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
@@ -2257,13 +2383,36 @@ team workflow, see the
 
 {% raw %}<!-- examples_todo_tests {{{ -->{% endraw %}
 {% capture examples_todo_tests -%}
-export default async ({ expect, root, readField }) => {
+export default async ({ expect, root, readField, page }) => {
     await expect(root).toBeVisible();
+    const emitHotkey = async (field, key) => field.evaluate((node, key) => {
+        node.dispatchEvent(new KeyboardEvent('keydown', {
+            key, ctrlKey: true, bubbles: true, cancelable: true,
+        }));
+    }, key);
     const tasks = root.locator('.todo-list > .todo-item');
     await expect(tasks).toHaveCount(0);
-    await root.getByRole('button', {name:'＋ Add task'}).click();
+    const addTask = root.getByRole('button', {name:'＋ Add task'});
+    await addTask.click();
     await expect(tasks).toHaveCount(1);
     await tasks.first().locator('input[name="title"]').fill('Prepare the gear list');
+    await tasks.first().locator('input[name="title"]').focus();
+    await page.keyboard.down('Control');
+    await expect(addTask).toHaveAttribute('data-hotkey', '+');
+    await expect(tasks.first().getByTitle('Remove task')).toHaveAttribute('data-hotkey', '-');
+    await expect.poll(() => addTask.evaluate(button =>
+        getComputedStyle(button, '::after').content.replace(/["\s]/g, '')
+    )).toBe('Ctrl++');
+    await emitHotkey(tasks.first().locator('input[name="title"]'), '+');
+    await page.keyboard.up('Control');
+    await expect(tasks).toHaveCount(2);
+    await tasks.nth(1).locator('input[name="title"]').fill('Pick up water');
+    await tasks.nth(1).locator('input[name="title"]').focus();
+    await page.keyboard.down('Control');
+    await expect(tasks.nth(1).getByTitle('Remove task')).toHaveAttribute('data-hotkey', '-');
+    await emitHotkey(tasks.nth(1).locator('input[name="title"]'), '-');
+    await page.keyboard.up('Control');
+    await expect(tasks).toHaveCount(1);
     const taskDetails = tasks.first().locator('.todo-details');
     const collapsedWidth = await tasks.first().evaluate(node => node.getBoundingClientRect().width);
     expect(await taskDetails.locator('summary').evaluate(summary =>
@@ -2276,14 +2425,29 @@ export default async ({ expect, root, readField }) => {
     await tasks.first().locator('input[name="completed"]').check();
     const addStep = tasks.first().getByRole('button', {name:'＋ Add step'});
     await addStep.click();
-    await tasks.first().locator('.todo-steps input[type="text"]').fill('Pack the first-aid kit');
+    const stepFields = tasks.first().locator('.todo-steps input[type="text"]');
+    await stepFields.first().fill('Pack the first-aid kit');
+    await stepFields.first().focus();
+    await page.keyboard.down('Control');
+    await expect(addStep).toHaveAttribute('data-hotkey', '+');
+    await expect(tasks.first().locator('.todo-steps').getByTitle('Remove checklist step').first())
+        .toHaveAttribute('data-hotkey', '-');
+    await emitHotkey(stepFields.first(), '+');
+    await page.keyboard.up('Control');
+    await expect(stepFields).toHaveCount(2);
+    await stepFields.nth(1).fill('Pack water');
+    await stepFields.nth(1).focus();
+    await page.keyboard.down('Control');
+    await emitHotkey(stepFields.nth(1), '-');
+    await page.keyboard.up('Control');
+    await expect(stepFields).toHaveCount(1);
     expect(await readField('/planner/board/tasks/0')).toMatchObject({
         title:'Prepare the gear list',
         priority:'high',
         completed:true,
         checklist:{steps:['Pack the first-aid kit']},
     });
-    await root.getByRole('button', {name:'＋ Add task'}).click();
+    await addTask.click();
     await tasks.nth(1).locator('input[name="title"]').fill('Pick up water');
     await tasks.nth(1).getByTitle('Remove task').click();
     await expect(tasks).toHaveCount(1);
