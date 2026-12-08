@@ -535,6 +535,77 @@ test.describe('Sortable List – move reorder integrity', () => {
             if (onClosed) await onClosed();
         }
     });
+
+    test('drag reordering preserves each folded details state', async ({ page }) => {
+        let onClosed;
+        try {
+            const rendered = await renderPug({
+                title: 'Sortable Foldable Items',
+                src: `extends layout.pug
+block mainForm
+    ul(data-smark={type:"list", name:"items", sortable:true, min_items:0, max_items:10})
+        li(data-smark={type:"form", role:"item"})
+            details.outer
+                summary(data-smark-role="drag-handle") Record
+                input(data-smark, name="name")
+                details.inner
+                    summary Nested details
+                    input(data-smark, name="note")
+`,
+            });
+            onClosed = rendered.onClosed;
+            await page.goto(rendered.url);
+            await page.evaluate(async () => {
+                await form.import({items: [
+                    {name: 'Alpha', note: 'Alpha note'},
+                    {name: 'Beta', note: 'Beta note'},
+                ]}, {silent: true});
+                const list = form.find('/items');
+                const sourceDetails = list.children[0].targetNode.querySelectorAll('details');
+                sourceDetails[0].open = true;
+                sourceDetails[1].open = true;
+            });
+
+            const result = await page.evaluate(async () => {
+                const list = form.find('/items');
+                const source = list.children[0].targetNode;
+                const target = list.children[1].targetNode;
+                const targetRect = target.getBoundingClientRect();
+                const dataTransfer = {setDragImage() {}};
+                const fire = (type, node, clientY = 0) => {
+                    const event = new Event(type, {bubbles: true, cancelable: true});
+                    Object.defineProperty(event, 'dataTransfer', {value: dataTransfer});
+                    Object.defineProperty(event, 'clientY', {value: clientY});
+                    Object.defineProperty(event, 'offsetX', {value: 0});
+                    node.dispatchEvent(event);
+                };
+
+                fire('mousedown', source.querySelector('.outer > summary'));
+                fire('dragstart', source);
+                fire('dragover', target, targetRect.bottom - 1);
+                fire('drop', target, targetRect.bottom - 1);
+                fire('dragend', source);
+
+                for (let i = 0; i < 80; i++) {
+                    const values = await list.export(null, {silent: true, export_empties: true});
+                    if (values[0]?.name === 'Beta') break;
+                    await new Promise(resolve => setTimeout(resolve, 25));
+                }
+
+                return {
+                    values: await list.export(null, {silent: true, export_empties: true}),
+                    disclosureStates: list.children.map(item =>
+                        Array.from(item.targetNode.querySelectorAll('details'), details => details.open)
+                    ),
+                };
+            });
+
+            expect(result.values.map(item => item.name)).toEqual(['Beta', 'Alpha']);
+            expect(result.disclosureStates).toEqual([[false, false], [true, true]]);
+        } finally {
+            if (onClosed) await onClosed();
+        }
+    });
 });
 
 const interactiveDragHandlePugSrc = `extends layout.pug
