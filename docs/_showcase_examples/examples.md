@@ -1133,7 +1133,7 @@ not a POS backend, inventory service, or order/payment system.
 {{""}}#myForm$$ .catalog-badge { flex: 0 0 auto; padding: .4rem .7rem; border: 1px solid #c9d9cf; border-radius: 2rem; color: var(--catalog-accent); font-size: .8rem; font-weight: 650; }
 {{""}}#myForm$$ .catalog-products {
 {{""}}  display: grid;
-{{""}}  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+{{""}}  grid-template-columns: repeat(var(--catalog-columns, 1), minmax(0, 1fr));
 {{""}}  grid-auto-rows: minmax(0, 1fr);
 {{""}}  gap: .75rem;
 {{""}}  height: clamp(22rem, 68vh, 48rem);
@@ -1325,6 +1325,57 @@ SmarkForm.registerCustomAction(
 
 const value = JSON.parse(document.getElementById("demo-data").textContent);
 const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});
+
+// Pick the column count that gives the square product tiles the largest side
+// while keeping their width above the compact-layout minimum. The height bound
+// makes denser catalogs trade extra columns for fewer rows when that helps.
+const catalogGrid = document.querySelector(".catalog-products");
+const updateCatalogGrid = () => {
+    if (!catalogGrid) return;
+    const itemCount = catalogGrid.querySelectorAll(":scope > .product-card").length;
+    const style = getComputedStyle(catalogGrid);
+    const paddingX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    const paddingY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    const gapX = parseFloat(style.columnGap) || 0;
+    const gapY = parseFloat(style.rowGap) || 0;
+    const availableWidth = Math.max(0, catalogGrid.clientWidth - paddingX);
+    const availableHeight = Math.max(0, catalogGrid.clientHeight - paddingY);
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const minimumSide = 5 * rem;
+    const maximumSide = 27 * rem;
+    const columnsFor = minWidth => Math.max(
+        1,
+        Math.floor((availableWidth + gapX) / (minWidth + gapX)),
+    );
+    const maxColumns = Math.min(Math.max(1, itemCount), columnsFor(minimumSide));
+    let columns = 1;
+    let largestTileSide = -1;
+    for (let candidate = 1; candidate <= maxColumns; candidate++) {
+        const rows = Math.max(1, Math.ceil(itemCount / candidate));
+        const cellWidth = (availableWidth - gapX * (candidate - 1)) / candidate;
+        const cellHeight = (availableHeight - gapY * (rows - 1)) / rows;
+        const tileSide = Math.min(cellWidth, cellHeight, maximumSide);
+        if (tileSide > largestTileSide + .5
+            || (Math.abs(tileSide - largestTileSide) <= .5 && candidate > columns)) {
+            largestTileSide = tileSide;
+            columns = candidate;
+        }
+    }
+    catalogGrid.style.setProperty("--catalog-columns", columns);
+};
+
+let catalogLayoutFrame = 0;
+const scheduleCatalogLayout = () => {
+    if (catalogLayoutFrame) cancelAnimationFrame(catalogLayoutFrame);
+    catalogLayoutFrame = requestAnimationFrame(() => {
+        catalogLayoutFrame = 0;
+        updateCatalogGrid();
+    });
+};
+new ResizeObserver(scheduleCatalogLayout).observe(catalogGrid);
+new MutationObserver(scheduleCatalogLayout).observe(catalogGrid, {childList:true});
+window.addEventListener("resize", scheduleCatalogLayout);
+updateCatalogGrid();
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- examples_catalog_js {{{ -->{% endraw %}
@@ -1335,8 +1386,9 @@ const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});
 
 {% raw %}<!-- examples_catalog_notes {{{ -->{% endraw %}
 {% capture examples_catalog_notes -%}
-**Try it:** Add a product and drag any tile to reorder it. The catalog grows
-with its contents, so scroll down the page to browse additional tiles. Tap the
+**Try it:** Add a product and drag any tile to reorder it. The frame stays
+bounded; as the catalog gets denser, the layout adds columns when that lets its
+square-ish tiles use the available height more efficiently. Tap the
 pencil to update the product count, name, price, description, or stock, or use
 the red **Remove** button. Select a photo to replace it with an image from your device,
 drop an image directly onto the photo, or paste one. The dialog's **Done**, close
@@ -1402,7 +1454,14 @@ export default async ({ expect, root, readField, writeField, page }) => {
     const cards = root.locator('.product-card');
     const tiles = root.locator('.product-square');
     const productsFrame = root.locator('.catalog-products');
+    const readColumnCount = () => productsFrame.evaluate(node =>
+        getComputedStyle(node).gridTemplateColumns.trim().split(/\s+/).length
+    );
     await expect(cards).toHaveCount(3);
+    await expect.poll(() => productsFrame.evaluate(node =>
+        node.style.getPropertyValue('--catalog-columns')
+    )).not.toBe('');
+    const sparseColumnCount = await readColumnCount();
     const expectSquareCards = async () => {
         const sizes = await tiles.evaluateAll(nodes => nodes.map(node => {
             const rect = node.getBoundingClientRect();
@@ -1536,22 +1595,21 @@ export default async ({ expect, root, readField, writeField, page }) => {
         stock: index + 1,
     })));
     await expect(cards).toHaveCount(12);
+    await expect.poll(readColumnCount).toBeGreaterThan(sparseColumnCount);
     await expectSquareCards();
     const denseTile = await tiles.first().boundingBox();
     expect(denseTile.height).toBeLessThan(sparseTile.height);
     expect(await productsFrame.evaluate(node => node.getBoundingClientRect().height))
         .toBeCloseTo(originalFrameHeight, 0);
 
-    const columnCount = async width => {
+    const columnsAtWidth = async width => {
         await page.setViewportSize({width, height:844});
         await page.evaluate(() => new Promise(resolve =>
             requestAnimationFrame(() => requestAnimationFrame(resolve))
         ));
-        return productsFrame.evaluate(node =>
-            getComputedStyle(node).gridTemplateColumns.split(' ').length
-        );
+        return readColumnCount();
     };
-    const narrowColumns = await columnCount(360);
+    const narrowColumns = await columnsAtWidth(360);
     const mobileToolbarFits = await catalogToolbar.evaluate(toolbar => {
         const bounds = toolbar.parentElement.getBoundingClientRect();
         return Array.from(toolbar.querySelectorAll('button')).every(button => {
@@ -1560,7 +1618,7 @@ export default async ({ expect, root, readField, writeField, page }) => {
         });
     });
     expect(mobileToolbarFits).toBe(true);
-    const wideColumns = await columnCount(1100);
+    const wideColumns = await columnsAtWidth(1100);
     expect(narrowColumns).toBeLessThan(wideColumns);
 };
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
