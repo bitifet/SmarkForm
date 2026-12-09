@@ -1132,13 +1132,13 @@ not a POS backend, inventory service, or order/payment system.
 {{""}}#myForm$$ .catalog-badge { flex: 0 0 auto; padding: .4rem .7rem; border: 1px solid #c9d9cf; border-radius: 2rem; color: var(--catalog-accent); font-size: .8rem; font-weight: 650; }
 {{""}}#myForm$$ .catalog-products {
 {{""}}  display: grid;
-{{""}}  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-{{""}}  grid-auto-rows: minmax(0, 1fr);
-{{""}}  gap: .5rem;
-{{""}}  /* Use viewport width, not height: vh tracks the auto-sized iframe and
-      creates a feedback loop when sampletab editor content grows. */
-{{""}}  height: clamp(22rem, 56.25vw, 48rem);
-{{""}}  max-height: clamp(22rem, 56.25vw, 48rem);
+{{""}}  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+{{""}}  grid-auto-rows: 1fr;
+{{""}}  gap: .3rem;
+{{""}}  height: auto;
+{{""}}  min-height: 0;
+{{""}}  max-height: 48rem;
+{{""}}  aspect-ratio: 16 / 9;
 {{""}}  position: relative;
 {{""}}  min-width: 0;
 {{""}}  overflow: hidden;
@@ -1253,11 +1253,11 @@ not a POS backend, inventory service, or order/payment system.
 {{""}}#myForm$$ .dialog-header h3 { margin: 0; font-size: 1.25rem; }
 {{""}}#myForm$$ .dialog-close { min-width: 2.5rem; font-size: 1.35rem; }
 {{""}}#myForm$$ .product-dialog textarea { resize: vertical; }
-{{""}}@media (max-width: 34rem) {
+{{""}}@media (max-width: 42rem) {
 {{""}}  #myForm$$ { padding: .5rem; }
 {{""}}  #myForm$$ .catalog-heading { align-items: flex-start; padding: .9rem; }
 {{""}}  #myForm$$ .catalog-badge { display: none; }
-{{""}}  #myForm$$ .catalog-products { height: clamp(20rem, 56.25vw, 48rem); max-height: clamp(20rem, 56.25vw, 48rem); }
+{{""}}  #myForm$$ .catalog-products { height: 20rem; max-height: none; aspect-ratio: auto; }
 {{""}}  #myForm$$ .catalog-toolbar { gap: .4rem; }
 {{""}}  #myForm$$ .catalog-toolbar button { min-height: 2.2rem; padding: .35rem .4rem; font-size: .84rem; }
 {{""}}}
@@ -1423,8 +1423,8 @@ export default async ({ expect, root, readField, writeField, page }) => {
         requestAnimationFrame(() => requestAnimationFrame(resolve))
     ));
     const sparseMetrics = await readGridMetrics();
-    expect(sparseMetrics.columnGap).toBeCloseTo(8, 0);
-    expect(sparseMetrics.rowGap).toBeCloseTo(8, 0);
+    expect(sparseMetrics.columnGap).toBeCloseTo(4.8, 1);
+    expect(sparseMetrics.rowGap).toBeCloseTo(4.8, 1);
     expect(sparseMetrics.frameRatio).toBeGreaterThan(1.6);
     expect(sparseMetrics.frameRatio).toBeLessThan(2);
     expect(sparseMetrics.imageFillsCard).toBe(true);
