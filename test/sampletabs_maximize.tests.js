@@ -189,6 +189,30 @@ test('sampletabs maximize toggles the viewport overlay and restores with Escape'
     await expect(button).toHaveText('🗖');
 });
 
+test('maximized preview centers its content with and without the playground editor', async ({ page }) => {
+    await page.setViewportSize({width:1280, height:800});
+    const example = '<div id="myForm$$"><div id="preview-content" style="width:280px;height:80px">Centered example</div></div>';
+
+    for (const showEditor of [true, false]) {
+        await page.setContent(sampletabsFixture(example, {showEditor}).html);
+        const container = page.locator('#example-max');
+        const maximize = container.locator('.smarkform-maximize-btn');
+        const content = page.frameLocator('.smarkform-preview-frame').locator('#preview-content');
+        await expect(content).toBeVisible();
+        await maximize.click();
+        const offset = await content.evaluate(node => {
+            const contentRect = node.getBoundingClientRect();
+            const parentRect = node.parentElement.getBoundingClientRect();
+            return Math.abs(
+                contentRect.left + contentRect.width / 2
+                - parentRect.left - parentRect.width / 2
+            );
+        });
+        expect(offset).toBeLessThan(2);
+        await maximize.click();
+    }
+});
+
 test('sampletab hash links select tabs with or without the _fs fullscreen suffix', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.setContent(sampletabsFixture().html);
@@ -262,6 +286,32 @@ test('preview iframe tracks rendered content and viewport changes', async ({ pag
     const narrowHeight = await frame.evaluate(node => node.clientHeight);
     await page.setViewportSize({width:1280, height:800});
     await expect.poll(() => frame.evaluate(node => node.clientHeight)).toBeLessThan(narrowHeight - 40);
+});
+
+test('preview autosizing fits a tall internally scrollable board with a stable max height', async ({ page }) => {
+    await page.setViewportSize({width:1280, height:800});
+    const example = '<div id="myForm$$"><div class="board" style="overflow:auto"><div style="height:1200px">Board items</div></div></div>';
+    const css = '#myForm$$ .board{max-height:38rem;overflow:auto}';
+    await page.setContent(sampletabsFixture(example, {css, showEditor:false}).html);
+
+    const frame = page.locator('.smarkform-preview-frame');
+    await expect.poll(() => frame.evaluate(node => node.dataset.smarkformAutosized)).toBe('1');
+    const board = page.frameLocator('.smarkform-preview-frame').locator('.board');
+    const firstHeight = await frame.evaluate(node => parseFloat(node.style.height));
+    const firstBoardState = await board.evaluate(node => ({
+        maxHeight:getComputedStyle(node).maxHeight,
+        scrollHeight:node.scrollHeight,
+        clientHeight:node.clientHeight,
+    }));
+    expect(firstBoardState.maxHeight).toBe('608px');
+    expect(firstBoardState.scrollHeight).toBeGreaterThan(firstBoardState.clientHeight);
+    expect(firstHeight).toBeGreaterThan(620);
+    expect(firstHeight).toBeLessThan(700);
+
+    await page.setViewportSize({width:1280, height:400});
+    await page.waitForTimeout(700);
+    const resizedHeight = await frame.evaluate(node => parseFloat(node.style.height));
+    expect(Math.abs(resizedHeight - firstHeight)).toBeLessThan(2);
 });
 
 test('editor preview sizing includes content beyond the fixed root height', async ({ page }) => {
