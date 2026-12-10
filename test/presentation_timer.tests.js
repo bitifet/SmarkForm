@@ -51,7 +51,7 @@ test('presentation notes stay visible between slides, are editable, and export a
 
     await secondNotes.locator('p').evaluate(node => { node.textContent = 'Updated notes for review.'; });
     await secondNotes.locator('p').focus();
-    await page.keyboard.press('Control+n');
+    await page.keyboard.press('Alt+N');
 
     const dialog = page.locator('#notes-json-dialog');
     await expect(dialog).toBeVisible();
@@ -60,6 +60,32 @@ test('presentation notes stay visible between slides, are editable, and export a
     expect(notes[0]).toMatchObject({number:1, title:'SmarkForm'});
     expect(notes[0].notes).toContain('Welcome the audience.');
     expect(notes[1]).toMatchObject({number:2, title:'Login form screenshot', notes:'Updated notes for review.'});
+
+    await page.evaluate(() => {
+        window.__copiedNotesJson = null;
+        const clipboard = {writeText: async text => { window.__copiedNotesJson = text; }};
+        try {
+            Object.defineProperty(navigator, 'clipboard', {configurable: true, value: clipboard});
+        } catch (_error) {
+            try { navigator.clipboard.writeText = clipboard.writeText; }
+            catch (_innerError) { window.__clipboardStubFailed = true; }
+        }
+    });
+    await page.locator('#notes-json-copy').click();
+    await expect(page.locator('#notes-json-copy')).toHaveText('Copied!');
+    expect(JSON.parse(await page.evaluate(() => window.__copiedNotesJson))[1]).toMatchObject({
+        number: 2,
+        title: 'Login form screenshot',
+        notes: 'Updated notes for review.',
+    });
+
+    const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.locator('#notes-json-download').click(),
+    ]);
+    expect(download.suggestedFilename()).toBe('smarkform-speaker-notes.json');
+    const downloadPath = await download.path();
+    expect(JSON.parse(readFileSync(downloadPath, 'utf8'))[0]).toMatchObject({number: 1, title: 'SmarkForm'});
 
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();

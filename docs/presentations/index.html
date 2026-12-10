@@ -160,10 +160,11 @@
     .timer-toggle { display: block; min-width: 4.5rem; min-height: 3.2rem; margin-left: auto; border: 1px solid #6f6b95; border-radius: .7rem; color: var(--ink); background: #292a48; font-size: 1.6rem; cursor: pointer; }
     .timer-confirm p { margin: 0 0 1.2rem; font-size: 1.1rem; }
     .timer-confirm-actions { display: flex; justify-content: flex-end; gap: .7rem; }
-    .timer-confirm button, .timer-close { min-height: 2.7rem; padding: .55rem .85rem; border: 1px solid var(--line); border-radius: .55rem; color: var(--ink); background: #292a48; font: inherit; cursor: pointer; }
+    .timer-confirm button, .timer-close, .notes-json-dialog button { min-height: 2.7rem; padding: .55rem .85rem; border: 1px solid var(--line); border-radius: .55rem; color: var(--ink); background: #292a48; font: inherit; cursor: pointer; }
     .notes-json-dialog { width: min(54rem, calc(100vw - 2rem)); max-height: min(88vh, 52rem); overflow: auto; }
     .notes-json-dialog pre { max-height: 65vh; overflow: auto; margin: 1rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: .65rem; background: #111225; color: #e9e3ff; font: .9rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; }
-    .notes-json-dialog .timer-close:focus-visible, .notes-json-dialog pre:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+    .notes-json-actions { justify-content: flex-start; margin-top: 1rem; }
+    .notes-json-dialog .timer-close:focus-visible, .notes-json-dialog pre:focus-visible, .notes-json-dialog button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
     .timer-confirm button:focus-visible, .timer-close:focus-visible, .timer-toggle:focus-visible, .timer-dialog input:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
     .timeline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.6rem; }
     .timeline.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -370,6 +371,10 @@
     <dialog class="notes-json-dialog" id="notes-json-dialog" aria-labelledby="notes-json-heading" aria-describedby="notes-json-description">
       <div class="timer-dialog-header"><h2 id="notes-json-heading">Speaker notes JSON</h2><button class="timer-close" id="notes-json-close" type="button" aria-label="Close notes JSON">×</button></div>
       <p id="notes-json-description">Current editable notes for every slide, including slide number and title.</p>
+      <div class="timer-confirm-actions notes-json-actions">
+        <button id="notes-json-copy" type="button">Copy JSON</button>
+        <button id="notes-json-download" type="button">Download JSON</button>
+      </div>
       <pre id="notes-json-output" tabindex="0"></pre>
     </dialog>
   </main>
@@ -379,7 +384,7 @@
     <button type="button" id="next" aria-label="Next slide" title="Next slide (Right arrow / Page Down)">→</button>
     <output class="counter" id="counter" aria-live="polite">1 / 18</output>
     <span class="spacer"></span>
-    <span class="help">←/→ navigate · Space hide/show controls · Enter video · Backspace rewind · T timer · R ringtone · N notes · Ctrl+N notes JSON · F fullscreen · Esc</span>
+    <span class="help">←/→ navigate · Space hide/show controls · Enter video · Backspace rewind · T timer · R ringtone · N notes · Alt+N notes JSON · F fullscreen · Esc</span>
     <button type="button" class="notes-label" id="notes-toggle" aria-pressed="false" aria-label="Show speaker notes" title="Toggle speaker notes (N)">Notes</button>
     <button type="button" id="fullscreen-toggle" aria-label="Enter presentation fullscreen" title="Toggle fullscreen (F)">⛶</button>
   </nav>
@@ -699,6 +704,37 @@
       });
       timerConfirm.addEventListener('cancel', () => resolveTimerConfirmation(false));
       document.getElementById('timer-close').addEventListener('click', () => timerDialog.close());
+      const notesJsonCopy = document.getElementById('notes-json-copy');
+      const notesJsonDownload = document.getElementById('notes-json-download');
+      notesJsonCopy.addEventListener('click', async () => {
+        const text = notesJsonOutput.textContent || '';
+        try {
+          await navigator.clipboard.writeText(text);
+          notesJsonCopy.textContent = 'Copied!';
+        } catch (_error) {
+          notesJsonOutput.focus();
+          const selection = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(notesJsonOutput);
+          selection.removeAllRanges();
+          selection.addRange(range);
+          const copied = document.execCommand?.('copy');
+          notesJsonCopy.textContent = copied ? 'Copied!' : 'Copy failed';
+        }
+        window.setTimeout(() => { notesJsonCopy.textContent = 'Copy JSON'; }, 1500);
+      });
+      notesJsonDownload.addEventListener('click', () => {
+        const text = notesJsonOutput.textContent || '';
+        const blob = new Blob([text], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'smarkform-speaker-notes.json';
+        document.body.append(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      });
       document.getElementById('notes-json-close').addEventListener('click', () => notesJsonDialog.close());
 
       document.getElementById('previous').addEventListener('click', () => goTo(current - 1));
@@ -717,7 +753,7 @@
         const target = event.target;
         const notesEditor = target.closest && target.closest('.speaker-note[contenteditable="true"]');
         const editing = target.matches('input, textarea, select, [contenteditable="true"]') || target.isContentEditable;
-        if (event.key.toLowerCase() === 'n' && event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey
+        if (event.key.toLowerCase() === 'n' && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
           && !event.repeat && !timerDialog.open && !timerConfirm.open && (!editing || notesEditor)) {
           event.preventDefault();
           openNotesJson();
@@ -730,15 +766,15 @@
           stopRing();
           return;
         }
+        if (event.key.toLowerCase() === 't' && !editing && !event.altKey && !event.ctrlKey && !event.metaKey && !event.repeat && !notesJsonDialog.open && !timerConfirm.open) {
+          event.preventDefault();
+          toggleTimerDialog();
+          return;
+        }
+        if (notesJsonDialog.open || timerDialog.open || timerConfirm.open) return;
         if (event.key === ' ') {
           event.preventDefault();
           if (!event.repeat) toggleControls();
-          return;
-        }
-        if (timerConfirm.open) return;
-        if (event.key.toLowerCase() === 't' && !editing && !event.altKey && !event.ctrlKey && !event.metaKey && !event.repeat) {
-          event.preventDefault();
-          toggleTimerDialog();
           return;
         }
         if (editing || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -747,7 +783,7 @@
           ringActive ? stopRing() : startRing();
           return;
         }
-        if (event.key.toLowerCase() === 'n') { event.preventDefault(); setNotes(!notesVisible); return; }
+        if (event.key.toLowerCase() === 'n' && !event.shiftKey) { event.preventDefault(); setNotes(!notesVisible); return; }
         if (event.key.toLowerCase() === 'f') { event.preventDefault(); toggleFullscreen(); return; }
         if (event.key === 'Enter' && !event.repeat && slides[current].classList.contains('video-slide')) {
           event.preventDefault();
