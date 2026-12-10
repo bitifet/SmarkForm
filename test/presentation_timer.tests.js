@@ -34,6 +34,43 @@ test('presentation Space toggles only the navigation bar and progress spans the 
         .toBe(await page.evaluate(() => window.innerWidth));
 });
 
+test('presentation notes stay visible between slides, are editable, and export as titled JSON', async ({ page }) => {
+    await page.setContent(htmlWithStubAudio());
+
+    const notesButton = page.locator('#notes-toggle');
+    const activeSlide = page.locator('.slide.active');
+    const firstNotes = activeSlide.locator('.speaker-note');
+    await expect(firstNotes).toHaveAttribute('contenteditable', 'true');
+    await notesButton.click();
+    await expect(firstNotes).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    const secondSlide = page.locator('.slide.active');
+    const secondNotes = secondSlide.locator('.speaker-note');
+    await expect(secondNotes).toBeVisible();
+    await expect(notesButton).toHaveAttribute('aria-pressed', 'true');
+
+    await secondNotes.locator('p').evaluate(node => { node.textContent = 'Updated notes for review.'; });
+    await secondNotes.locator('p').focus();
+    await page.keyboard.press('Control+n');
+
+    const dialog = page.locator('#notes-json-dialog');
+    await expect(dialog).toBeVisible();
+    const notes = JSON.parse(await page.locator('#notes-json-output').textContent());
+    expect(notes).toHaveLength(await page.locator('.slide').count());
+    expect(notes[0]).toMatchObject({number:1, title:'SmarkForm'});
+    expect(notes[0].notes).toContain('Welcome the audience.');
+    expect(notes[1]).toMatchObject({number:2, title:'Login form screenshot', notes:'Updated notes for review.'});
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(secondNotes).toBeVisible();
+    await notesButton.click();
+    await expect(secondNotes).toBeHidden();
+    await page.locator('#next').click();
+    await expect(page.locator('.slide.active .speaker-note')).toBeHidden();
+    await expect(notesButton).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('holding the video play shortcut does not pause on a repeated keydown', async ({ page }) => {
     await page.setContent(htmlWithStubAudio());
     await page.keyboard.press('ArrowRight');
