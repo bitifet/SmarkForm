@@ -247,7 +247,7 @@ card.
 {{""}}  grid-template-columns: repeat(3, minmax(15rem, 1fr));
 {{""}}  align-items: start;
 {{""}}  gap: .65rem;
-{{""}}  max-height: 70vh;
+{{""}}  max-height: 38rem;
 {{""}}  overflow: auto;
 {{""}}  overscroll-behavior: contain;
 {{""}}  padding: 1rem .5rem 12rem;
@@ -1041,7 +1041,7 @@ not a POS backend, inventory service, or order/payment system.
       <span class="catalog-badge">Catalog workspace</span>
     </header>
 
-    <div class="catalog-products" data-smark='{"type":"list","name":"products","of":"form","sortable":true,"min_items":0,"max_items":100}'>
+    <div class="catalog-products" data-smark='{"type":"list","name":"products","of":"form","sortable":true,"min_items":0,"max_items":100,"export_empties":true}'>
       <div class="catalog-toolbar" data-smark='{"role":"header"}'>
         <button type="button" data-smark='{"action":"addItem"}'>＋ Add product</button>
         <button type="button" class="product-remove" data-smark='{"action":"removeItem","preserve_non_empty":true}' aria-label="Remove product" title="Prefer empty products; otherwise remove the last product">− Remove product</button>
@@ -1418,6 +1418,11 @@ export default async ({ expect, root, readField, writeField, page }) => {
         };
     });
     await expect(cards).toHaveCount(3);
+    expect(await readField('/catalog/products')).toEqual([
+        {name:'Linen Market Tote', price:28, description:'A soft linen tote.', stock:18, image:null},
+        {name:'', price:null, description:'', stock:null, image:null},
+        {name:'Stoneware Cup', price:22.5, description:'A hand-finished cup.', stock:9, image:null},
+    ]);
     await page.setViewportSize({width:1100, height:844});
     await page.evaluate(() => new Promise(resolve =>
         requestAnimationFrame(() => requestAnimationFrame(resolve))
@@ -2354,11 +2359,11 @@ tasks into workflow columns.
 {{""}}#myForm$$ .todo-header h2 { margin: .15rem 0 0; }
 {{""}}#myForm$$ .todo-kicker { margin: 0; color: #dce5ff; font-size: .7rem; font-weight: 800; letter-spacing: .12em; }
 {{""}}#myForm$$ .todo-date { padding: .35rem .65rem; border: 1px solid #ffffff55; border-radius: 2rem; white-space: nowrap; }
-{{""}}#myForm$$ .todo-board { padding: .65rem; border: 1px solid #dce0e8; border-radius: .8rem; background: #ffffffd9; }
+{{""}}#myForm$$ .todo-board { min-width: 0; max-width: 100%; padding: .65rem; border: 1px solid #dce0e8; border-radius: .8rem; background: #ffffffd9; }
 {{""}}#myForm$$ .todo-list-heading { display: flex; align-items: center; gap: .7rem; margin-bottom: .7rem; }
 {{""}}#myForm$$ .todo-list-heading h3 { margin: 0; }
 {{""}}#myForm$$ .todo-list-heading strong { margin-right: auto; color: #6c7898; font-size: .85rem; }
-{{""}}#myForm$$ .todo-list, #myForm$$ .todo-steps { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+{{""}}#myForm$$ .todo-list, #myForm$$ .todo-steps { display: grid; gap: .6rem; width: 100%; min-width: 0; max-width: 100%; margin: 0; padding: 0; list-style: none; }
 {{""}}#myForm$$ .todo-list { grid-template-columns: minmax(0, 1fr); }
 {{""}}#myForm$$ .todo-item { display: grid; width: 100%; min-width: 0; grid-template-columns: 1.4rem 1.5rem minmax(0, 1fr) auto; align-items: center; gap: .55rem; padding: .65rem .75rem; border: 1px solid #dfe3eb; border-radius: .7rem; background: #fff; }
 {{""}}#myForm$$ .todo-position { color: #7783a0; font-size: .8rem; font-weight: 750; }
@@ -2371,16 +2376,16 @@ tasks into workflow columns.
 {{""}}#myForm$$ .todo-remove { grid-column: 4; grid-row: 1; min-width: 2.2rem; padding: .2rem; color: #a34040; background: #fff1ef; }
 {{""}}#myForm$$ .todo-app button[data-hotkey] { position: relative; }
 {{""}}#myForm$$ .todo-app button[data-hotkey]::after { position: absolute; z-index: 20; bottom: calc(100% + .15rem); left: 50%; transform: translateX(-50%); padding: .12rem .35rem; border-radius: .3rem; background: #28334d; color: white; content: "Ctrl+" attr(data-hotkey); font-size: .65rem; line-height: 1.2; white-space: nowrap; pointer-events: none; }
-{{""}}#myForm$$ .todo-details { display: grid; grid-column: 2 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; min-width: 0; }
+{{""}}#myForm$$ .todo-details { display: grid; grid-column: 2 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; width: 100%; min-width: 0; max-width: 100%; }
 {{""}}#myForm$$ .todo-details > summary { display: flex; grid-column: 1 / -1; align-items: center; gap: .4rem; color: #53658f; font-size: .82rem; font-weight: 700; cursor: pointer; list-style: none; }
 {{""}}#myForm$$ .todo-details > summary::-webkit-details-marker { display: none; }
 {{""}}#myForm$$ .todo-details > summary::before { content: "▸"; flex: 0 0 .9rem; color: #596ba4; font-size: 1rem; transition: transform .15s ease; }
 {{""}}#myForm$$ .todo-details[open] > summary::before { transform: rotate(90deg); }
 {{""}}#myForm$$ .todo-notes { grid-column: 1 / -1; }
-{{""}}#myForm$$ .todo-checklist { display: grid; grid-column: 1 / -1; gap: .45rem; min-width: 0; padding: .65rem; border-radius: .5rem; background: #f5f7fb; }
+{{""}}#myForm$$ .todo-checklist { display: grid; grid-column: 1 / -1; gap: .45rem; width: 100%; min-width: 0; max-width: 100%; padding: .65rem; border-radius: .5rem; background: #f5f7fb; }
 {{""}}#myForm$$ .todo-checklist h4 { margin: 0; font-size: .85rem; }
 {{""}}#myForm$$ .todo-steps { gap: .3rem; }
-{{""}}#myForm$$ .todo-steps > li[data-smark] { display: flex; align-items: center; gap: .35rem; }
+{{""}}#myForm$$ .todo-steps > li[data-smark] { display: flex; align-items: center; gap: .35rem; min-width: 0; max-width: 100%; }
 {{""}}#myForm$$ .todo-steps input { flex: 1; }
 {{""}}#myForm$$ .todo-steps button { padding: .15rem .4rem; color: #a34040; background: #fff1ef; }
 {{""}}#myForm$$ .todo-empty, #myForm$$ .todo-empty-step { color: #7783a0; font-size: .85rem; }
@@ -2460,6 +2465,17 @@ export default async ({ expect, root, readField, page }) => {
     await page.keyboard.up('Control');
     await expect(tasks).toHaveCount(1);
     const taskDetails = tasks.first().locator('.todo-details');
+    const readTodoWidths = () => root.locator('.todo-app').evaluate(app => {
+        const width = selector => app.querySelector(selector).getBoundingClientRect().width;
+        return {
+            app:app.getBoundingClientRect().width,
+            board:width('.todo-board'),
+            list:width('.todo-list'),
+            item:width('.todo-item'),
+            document:document.documentElement.scrollWidth,
+        };
+    });
+    const collapsedWidths = await readTodoWidths();
     const collapsedWidth = await tasks.first().evaluate(node => node.getBoundingClientRect().width);
     expect(await taskDetails.locator('summary').evaluate(summary =>
         getComputedStyle(summary, '::before').content
@@ -2467,12 +2483,24 @@ export default async ({ expect, root, readField, page }) => {
     await taskDetails.evaluate(details => { details.open = true; });
     const expandedWidth = await tasks.first().evaluate(node => node.getBoundingClientRect().width);
     expect(Math.abs(expandedWidth - collapsedWidth)).toBeLessThan(1);
+    const expandedEmptyChecklistWidths = await readTodoWidths();
+    for (const key of Object.keys(collapsedWidths)) {
+        expect(Math.abs(expandedEmptyChecklistWidths[key] - collapsedWidths[key])).toBeLessThan(1);
+    }
     await tasks.first().locator('select[name="priority"]').selectOption('high');
     await tasks.first().locator('input[name="completed"]').check();
     const addStep = tasks.first().getByRole('button', {name:'＋ Add step'});
     await addStep.click();
     const stepFields = tasks.first().locator('.todo-steps input[type="text"]');
+    const expandedWithEmptyStepWidths = await readTodoWidths();
+    for (const key of Object.keys(collapsedWidths)) {
+        expect(Math.abs(expandedWithEmptyStepWidths[key] - collapsedWidths[key])).toBeLessThan(1);
+    }
     await stepFields.first().fill('Pack the first-aid kit');
+    const expandedWithChecklistWidths = await readTodoWidths();
+    for (const key of Object.keys(collapsedWidths)) {
+        expect(Math.abs(expandedWithChecklistWidths[key] - collapsedWidths[key])).toBeLessThan(1);
+    }
     await stepFields.first().focus();
     await page.keyboard.down('Control');
     await expect(addStep).toHaveAttribute('data-hotkey', '+');
@@ -2481,7 +2509,15 @@ export default async ({ expect, root, readField, page }) => {
     await emitHotkey(stepFields.first(), '+');
     await page.keyboard.up('Control');
     await expect(stepFields).toHaveCount(2);
+    const expandedWithSecondStepWidths = await readTodoWidths();
+    for (const key of Object.keys(collapsedWidths)) {
+        expect(Math.abs(expandedWithSecondStepWidths[key] - collapsedWidths[key])).toBeLessThan(1);
+    }
     await stepFields.nth(1).fill('Pack water');
+    const expandedWithTwoChecklistItemsWidths = await readTodoWidths();
+    for (const key of Object.keys(collapsedWidths)) {
+        expect(Math.abs(expandedWithTwoChecklistItemsWidths[key] - collapsedWidths[key])).toBeLessThan(1);
+    }
     await stepFields.nth(1).focus();
     await page.keyboard.down('Control');
     await emitHotkey(stepFields.nth(1), '-');
