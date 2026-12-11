@@ -650,9 +650,7 @@ myForm.on("BeforeAction_removeItem", async (ev) => {
     || ev.preserve_non_empty
   ) return;
   if (await ev.target?.isEmpty()) return;
-  // Optional: ask before removing a non-empty task. Uncomment for a
-  // production-style confirmation prompt.
-  // if (!window.confirm("Remove this task?")) ev.preventDefault();
+  if (!window.confirm("Remove this task?")) ev.preventDefault();
 });
 
 /* SmarkForm owns the actions/hotkeys; this only toggles the disclosure. */
@@ -698,16 +696,16 @@ myForm.on("BeforeAction_removeItem", async (ev) => {
     if (ev.key !== "Escape") return;
     const trigger = root.querySelector(".card-actions.menu-open .card-menu-trigger");
     if (!trigger) return;
-    // Escape dismisses the manual disclosure.
+    // Escape dismisses the disclosure and restores focus to its handle.
     ev.preventDefault();
+    ev.stopPropagation();
     close();
-    // Optional: restore focus to the disclosure trigger for keyboard users.
-    // trigger.focus();
+    trigger.focus();
   });
-  // Optional: dismiss an open menu when the pointer is pressed outside the form.
-  // document.addEventListener("pointerdown", ev => {
-  //   if (!root.contains(ev.target)) close();
-  // });
+  document.addEventListener("pointerdown", ev => {
+    // A click outside the form dismisses manually opened menus.
+    if (!root.contains(ev.target)) close();
+  });
 };
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
@@ -744,10 +742,6 @@ task. Use <kbd>Ctrl</kbd>+<kbd>+</kbd> to add a task.
 
 > See <a href="{{ "/accessibility/hotkeys" | relative_url }}">Hotkeys</a>
 > for the full keyboard-shortcut reference.
-
-Enable **Edit** mode and uncomment the marked optional blocks to see a fuller
-production-style version (remove confirmation, outside-click dismissal, and
-focus return on Escape).
 
 {: .hint}
 > Touch devices may need a drag-and-drop polyfill such as
