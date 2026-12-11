@@ -616,6 +616,9 @@ The sibling distance between student lists is 2, so cross-class actions use
 👉 **Try it!** Open a class and student, use **Go Next** to move Bart to Class B,
 then add a grade. The JSON editor shows the updated nested value.
 
+Enable **Edit** mode and uncomment the marked optional blocks to see a fuller
+production-style version (outside-click dismissal and focus return on Escape).
+
 {: .hint}
 > Touch devices may need a drag-and-drop polyfill such as
 > [DragDropTouch](https://github.com/drag-drop-touch-js/dragdroptouch). See it
@@ -684,15 +687,16 @@ then add a grade. The JSON editor shows the updated nested value.
     if (ev.key !== "Escape") return;
     const trigger = root.querySelector(".card-actions.menu-open .card-menu-trigger");
     if (!trigger) return;
-    // Escape closes the disclosure and returns focus to the control that opened it.
+    // Escape closes the manual disclosure.
     ev.preventDefault();
-    ev.stopPropagation();
     close();
-    trigger.focus();
+    // Optional: restore focus to the disclosure trigger for keyboard users.
+    // trigger.focus();
   });
-  document.addEventListener("pointerdown", ev => {
-    if (!root.contains(ev.target)) close();
-  });
+  // Optional: dismiss an open menu when the pointer is pressed outside the form.
+  // document.addEventListener("pointerdown", ev => {
+  //   if (!root.contains(ev.target)) close();
+  // });
 };
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
@@ -1163,16 +1167,16 @@ endcapture %}
     if (ev.key !== "Escape") return;
     const trigger = root.querySelector(".card-actions.menu-open .card-menu-trigger");
     if (!trigger) return;
-    // Escape closes the manual disclosure and restores focus to its trigger.
+    // Escape closes the manual disclosure.
     ev.preventDefault();
-    ev.stopPropagation();
     close();
-    trigger.focus();
+    // Optional: restore focus to the disclosure trigger for keyboard users.
+    // trigger.focus();
   });
-  document.addEventListener("pointerdown", ev => {
-    // Dismiss a manual disclosure when the pointer moves outside the form.
-    if (!root.contains(ev.target)) close();
-  });
+  // Optional: dismiss an open menu when the pointer is pressed outside the form.
+  // document.addEventListener("pointerdown", ev => {
+  //   if (!root.contains(ev.target)) close();
+  // });
 };
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
@@ -1187,6 +1191,9 @@ actions step one destination at a time and append the employee.
 <kbd>Ctrl</kbd>+<kbd>]</kbd> / <kbd>Ctrl</kbd>+<kbd>[</kbd> to move between
 departments, <kbd>Ctrl</kbd>+<kbd>.</kbd> / <kbd>Ctrl</kbd>+<kbd>,</kbd> to
 reorder, and <kbd>Ctrl</kbd>+<kbd>-</kbd> to remove.
+
+Enable **Edit** mode and uncomment the marked optional blocks to see a fuller
+production-style version (outside-click dismissal and focus return on Escape).
 
 {: .hint}
 > Touch devices may need a drag-and-drop polyfill such as

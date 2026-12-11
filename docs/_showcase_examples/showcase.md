@@ -490,7 +490,9 @@ myForm.on("BeforeAction_removeItem", async (ev) => {
     || ev.preserve_non_empty
   ) return;
   if (await ev.target?.isEmpty()) return;
-  if (!window.confirm("Remove this task?")) ev.preventDefault();
+  // Optional: ask before removing a non-empty task. Uncomment for a
+  // production-style confirmation prompt.
+  // if (!window.confirm("Remove this task?")) ev.preventDefault();
 });
 
 /* SmarkForm owns the actions/hotkeys; this only toggles the disclosure. */
@@ -953,6 +955,9 @@ their field-navigation behavior. Reaching either end of the marked column group
 does nothing rather than moving within the column's task list.
 
 👉 **Empty-list placeholders** show "No tasks" when a column is empty (<code>min_items:0</code>).
+
+Enable **Edit** mode and uncomment the marked optional block to see a fuller
+production-style version (confirm before removing a non-empty task).
 
 > See <a href="{{ "/accessibility/hotkeys" | relative_url }}">Hotkeys</a>,
 > <a href="{{ "/accessibility/keyboard_navigation" | relative_url }}">Keyboard Navigation</a>.

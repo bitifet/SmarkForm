@@ -618,16 +618,16 @@ card.
         if (event.key !== 'Escape') return;
         const trigger = root.querySelector('.card-actions.menu-open .card-menu-trigger');
         if (! trigger) return;
-        // Escape closes the manual disclosure and restores focus to its trigger.
+        // Escape closes the manual disclosure.
         event.preventDefault();
-        event.stopPropagation();
         closeMenus();
-        trigger.focus();
+        // Optional: restore focus to the disclosure trigger for keyboard users.
+        // trigger.focus();
     });
-    document.addEventListener('pointerdown', event => {
-        // A pointer press outside the form dismisses manually opened menus.
-        if (! root.contains(event.target)) closeMenus();
-    });
+    // Optional: dismiss an open menu when the pointer is pressed outside the form.
+    // document.addEventListener('pointerdown', event => {
+    //     if (! root.contains(event.target)) closeMenus();
+    // });
 };
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
@@ -653,6 +653,9 @@ The status colors are deliberately pale behind white cards, with dark text and
 stronger colored headings for contrast. Touch devices may need a drag-and-drop
 polyfill such as [DragDropTouch]({{ "/showcase_examples/showcase#project-kanban-board" | relative_url }});
 this Examples page does not load that polyfill globally.
+
+Enable **Edit** mode and uncomment the marked optional blocks to see a fuller
+production-style version (outside-click dismissal and focus return on Escape).
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- examples_kanban_demoValue {{{ -->{% endraw %}
@@ -1272,34 +1275,37 @@ function toggleProductDialog(_data, options) {
         dialog.close();
         return;
     }
-    this.component.returnFocus = options.origin.targetNode;
+    // Optional: remember the trigger so focus can return after close (keyboard UX).
+    // this.component.returnFocus = options.origin.targetNode;
     dialog.showModal();
 }
 
 function setupProductDialog({context}) {
     const dialog = context.targetNode.querySelector(".product-dialog");
     if (!dialog) return false;
-    const state = {dialog, returnFocus: null};
-    state.onClose = function restoreProductFocus() {
-        const trigger = state.returnFocus;
-        state.returnFocus = null;
-        if (trigger?.isConnected) trigger.focus();
-    };
+    const state = {dialog /*, returnFocus: null */};
+    // Optional: restore focus to the trigger after the dialog closes.
+    // state.onClose = function restoreProductFocus() {
+    //     const trigger = state.returnFocus;
+    //     state.returnFocus = null;
+    //     if (trigger?.isConnected) trigger.focus();
+    // };
     state.onDialogClick = function handleProductDialogClick(event) {
         if (event.target.closest?.("[data-close-product-dialog]")) {
             dialog.close();
             return;
         }
-        if (event.target === dialog) dialog.close();
+        // Optional: close when the backdrop (the dialog element itself) is clicked.
+        // if (event.target === dialog) dialog.close();
     };
-    dialog.addEventListener("close", state.onClose);
+    // dialog.addEventListener("close", state.onClose);
     dialog.addEventListener("click", state.onDialogClick);
     return state;
 }
 
 function teardownProductDialog(state) {
     if (state.dialog.open) state.dialog.close();
-    state.dialog.removeEventListener("close", state.onClose);
+    // state.dialog.removeEventListener("close", state.onClose);
     state.dialog.removeEventListener("click", state.onDialogClick);
 }
 
@@ -1330,8 +1336,7 @@ square-ish tiles use the available height more efficiently. Tap the
 pencil to update the product count, name, price, description, or stock, or use
 the red **Remove** button. Select a photo to replace it with an image from your device,
 drop an image directly onto the photo, or paste one. The dialog's **Done**, close
-button, backdrop, and <kbd>Escape</kbd> all close it and return focus to that
-product's pencil button.
+button, and <kbd>Escape</kbd> close it.
 
 The toolbar's **Remove product** action removes an empty draft first; when no
 empty products remain, it removes the last product.
@@ -1344,8 +1349,10 @@ This front-end catalog editor exports structured product data; it does not
 implement checkout, inventory services, or payments.
 
 The pencil uses a type-qualified custom action. Its per-product setup manages
-dialog close and focus return; teardown closes an open dialog and removes its
-listeners before SmarkForm removes that product.
+dialog close behavior; teardown closes an open dialog and removes its
+listeners before SmarkForm removes that product. Enable **Edit** mode and
+uncomment the marked optional blocks to see the full production-style version
+(focus return and backdrop-click close).
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- examples_catalog_demoValue {{{ -->{% endraw %}
@@ -1461,7 +1468,6 @@ export default async ({ expect, root, readField, writeField, page }) => {
     await dialog.locator('input[name="stock"]').fill('12');
     await page.keyboard.press('Escape');
     await expect(dialog).not.toBeVisible();
-    await expect(firstPencil).toBeFocused();
 
     await firstPencil.click();
     await dialog.getByRole('button', {name:'Close product details'}).click();
@@ -1469,7 +1475,6 @@ export default async ({ expect, root, readField, writeField, page }) => {
     await firstPencil.click();
     await dialog.getByRole('button', {name:'Done'}).click();
     await expect(dialog).not.toBeVisible();
-    await expect(firstPencil).toBeFocused();
 
     const second = cards.nth(1);
     const secondPencil = second.getByRole('button', {name:'Edit product details'});
@@ -1479,7 +1484,7 @@ export default async ({ expect, root, readField, writeField, page }) => {
     await expect(secondDialog.locator('input[name="name"]')).toHaveValue('Stoneware Cup');
     await expect(dialog).not.toBeVisible();
     await secondDialog.getByRole('button', {name:'Done'}).click();
-    await expect(secondPencil).toBeFocused();
+    await expect(secondDialog).not.toBeVisible();
 
     const dropEffect = await page.evaluate(async () => {
         const image = document.querySelector('.product-card .product-photo');
