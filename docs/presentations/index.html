@@ -181,15 +181,22 @@
     .cta:focus-visible, a:focus-visible, button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
     .speaker-note { display: none; position: fixed; z-index: 20; inset: auto 0 4.2rem; max-height: 36vh; overflow: auto; padding: 1.2rem max(1.2rem, calc((100vw - 75rem)/2)); border-top: 1px solid var(--line); background: #111225f2; box-shadow: 0 -1rem 3rem #0008; backdrop-filter: blur(12px); }
     .speaker-note.open { display: block; }
-    .speaker-note[contenteditable="true"] { cursor: text; }
-    .speaker-note[contenteditable="true"]:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
-    .speaker-note h2 { margin: 0 0 .4rem; font-size: 1rem; letter-spacing: .06em; text-transform: uppercase; }
-    .speaker-note p, .speaker-note li { margin-bottom: .5rem; font-size: clamp(.9rem, 1.2vw, 1.05rem); }
+    .speaker-note.fullscreen { top: 0; bottom: 0; max-height: none; inset: 0; z-index: 40; padding: 1.2rem max(1.2rem, calc((100vw - 75rem)/2)) 2rem; }
+    .speaker-note-chrome { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-bottom: .7rem; }
+    .speaker-note-chrome h2 { margin: 0; font-size: 1rem; letter-spacing: .06em; text-transform: uppercase; }
+    .speaker-note-mode { color: var(--cyan); font-size: .85rem; }
+    .speaker-note-actions { display: flex; gap: .5rem; margin-left: auto; }
+    .speaker-note-actions button { min-height: 2.2rem; padding: .35rem .7rem; border: 1px solid var(--line); border-radius: .5rem; color: var(--ink); background: #292a48; font: inherit; font-size: .85rem; cursor: pointer; }
+    .speaker-note-actions button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+    .speaker-note-body { min-height: 3rem; }
+    .speaker-note-body[contenteditable="true"] { cursor: text; outline: 2px solid var(--cyan); outline-offset: .35rem; border-radius: .25rem; }
+    .speaker-note-body p, .speaker-note-body li { margin-bottom: .5rem; font-size: clamp(.9rem, 1.2vw, 1.05rem); }
     .controls { position: fixed; z-index: 30; inset: auto 0 0; display: flex; align-items: center; gap: .7rem; min-height: 4rem; padding: .55rem clamp(.7rem, 2vw, 1.5rem); border-top: 1px solid #ffffff16; background: #101120f2; backdrop-filter: blur(14px); }
     .controls button { min-width: 2.8rem; min-height: 2.65rem; padding: .4rem .75rem; border: 1px solid var(--line); border-radius: .55rem; color: var(--ink); background: #20213a; cursor: pointer; }
     .controls button:hover { background: #343658; }
     .controls .spacer { flex: 1; }
     .counter { min-width: 5rem; color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; }
+    .lang-switcher select { min-height: 2.65rem; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: .55rem; color: var(--ink); background: #20213a; font: inherit; cursor: pointer; }
     .progress { position: fixed; z-index: 35; inset: 0 auto auto 0; height: 4px; width: 0; background: linear-gradient(90deg, var(--purple), var(--pink), var(--progress-end-color)); transition: width .25s ease, --progress-end-color .75s linear; }
     .help { color: var(--muted); font-size: .85rem; }
     .notes-label { min-width: 5rem; }
@@ -219,116 +226,763 @@
   </style>
 </head>
 <body>
+  <script id="presentation-texts" type="application/json">
+{
+  "defaultLang": "en",
+  "languages": [
+    {
+      "code": "en",
+      "label": "EN",
+      "name": "English"
+    },
+    {
+      "code": "es",
+      "label": "ES",
+      "name": "Español"
+    }
+  ],
+  "ui": {
+    "presentationLabel": {
+      "en": "SmarkForm presentation",
+      "es": "Presentación de SmarkForm"
+    },
+    "progressLabel": {
+      "en": "Presentation progress",
+      "es": "Progreso de la presentación"
+    },
+    "previousSlide": {
+      "en": "Previous slide",
+      "es": "Diapositiva anterior"
+    },
+    "nextSlide": {
+      "en": "Next slide",
+      "es": "Diapositiva siguiente"
+    },
+    "slideCounter": {
+      "en": "{current} / {total}",
+      "es": "{current} / {total}"
+    },
+    "notesShow": {
+      "en": "Show speaker notes",
+      "es": "Mostrar notas del ponente"
+    },
+    "notesHide": {
+      "en": "Hide speaker notes",
+      "es": "Ocultar notas del ponente"
+    },
+    "notesButton": {
+      "en": "Notes",
+      "es": "Notas"
+    },
+    "notesHeading": {
+      "en": "Speaker notes",
+      "es": "Notas del ponente"
+    },
+    "notesModeNormal": {
+      "en": "Normal mode — press i to edit",
+      "es": "Modo normal — pulsa i para editar"
+    },
+    "notesModeInsert": {
+      "en": "Insert mode — Esc for normal mode",
+      "es": "Modo inserción — Esc para modo normal"
+    },
+    "notesFullscreen": {
+      "en": "Fullscreen",
+      "es": "Pantalla completa"
+    },
+    "notesExitFullscreen": {
+      "en": "Exit fullscreen",
+      "es": "Salir de pantalla completa"
+    },
+    "notesFullscreenAria": {
+      "en": "Expand speaker notes to fullscreen",
+      "es": "Ampliar notas del ponente a pantalla completa"
+    },
+    "notesExitFullscreenAria": {
+      "en": "Exit speaker notes fullscreen",
+      "es": "Salir de pantalla completa de las notas"
+    },
+    "notesBodyAria": {
+      "en": "Speaker notes text",
+      "es": "Texto de notas del ponente"
+    },
+    "fullscreenEnter": {
+      "en": "Enter presentation fullscreen",
+      "es": "Entrar en pantalla completa"
+    },
+    "fullscreenExit": {
+      "en": "Exit presentation fullscreen",
+      "es": "Salir de pantalla completa"
+    },
+    "timerHeading": {
+      "en": "Presentation timer",
+      "es": "Temporizador de la presentación"
+    },
+    "timerClose": {
+      "en": "Close timer",
+      "es": "Cerrar temporizador"
+    },
+    "timerDurationLabel": {
+      "en": "Expected duration",
+      "es": "Duración prevista"
+    },
+    "timerDurationHint": {
+      "en": "Enter hours and minutes, for example 00:25.",
+      "es": "Introduce horas y minutos, por ejemplo 00:25."
+    },
+    "timerRemaining": {
+      "en": "Time remaining",
+      "es": "Tiempo restante"
+    },
+    "timerStart": {
+      "en": "Start presentation timer",
+      "es": "Iniciar temporizador de la presentación"
+    },
+    "timerStop": {
+      "en": "Stop presentation timer",
+      "es": "Detener temporizador de la presentación"
+    },
+    "timerConfirmHeading": {
+      "en": "Confirm timer change",
+      "es": "Confirmar cambio del temporizador"
+    },
+    "timerConfirm": {
+      "en": "Confirm",
+      "es": "Confirmar"
+    },
+    "timerCancel": {
+      "en": "Cancel",
+      "es": "Cancelar"
+    },
+    "timerInvalidDuration": {
+      "en": "Enter the duration as hh:mm, for example 00:25.",
+      "es": "Introduce la duración como hh:mm, por ejemplo 00:25."
+    },
+    "timerChangeConfirm": {
+      "en": "Change the expected duration from {from} to {to}?",
+      "es": "¿Cambiar la duración prevista de {from} a {to}?"
+    },
+    "timerStopConfirm": {
+      "en": "Stop the countdown and reset the presentation timer?",
+      "es": "¿Detener la cuenta atrás y reiniciar el temporizador de la presentación?"
+    },
+    "notesJsonHeading": {
+      "en": "Speaker notes JSON",
+      "es": "JSON de notas del ponente"
+    },
+    "notesJsonClose": {
+      "en": "Close notes JSON",
+      "es": "Cerrar JSON de notas"
+    },
+    "notesJsonDescription": {
+      "en": "Current editable notes for every slide, including slide number and title.",
+      "es": "Notas editables actuales de cada diapositiva, incluyendo número y título."
+    },
+    "notesJsonCopy": {
+      "en": "Copy JSON",
+      "es": "Copiar JSON"
+    },
+    "notesJsonCopied": {
+      "en": "Copied!",
+      "es": "¡Copiado!"
+    },
+    "notesJsonCopyFailed": {
+      "en": "Copy failed",
+      "es": "Error al copiar"
+    },
+    "notesJsonDownload": {
+      "en": "Download JSON",
+      "es": "Descargar JSON"
+    },
+    "help": {
+      "en": "←/→ navigate · Space hide/show controls · Enter video · Backspace rewind · T timer · R ringtone · N notes · I edit · Alt+N notes JSON · F fullscreen · Esc",
+      "es": "←/→ navegar · Espacio mostrar/ocultar controles · Enter vídeo · Retroceso rebobinar · T temporizador · R tono · N notas · I editar · Alt+N JSON de notas · F pantalla completa · Esc"
+    },
+    "languageLabel": {
+      "en": "Language",
+      "es": "Idioma"
+    },
+    "ringStopped": {
+      "en": "Nokia ringtone stopped.",
+      "es": "Tono Nokia detenido."
+    },
+    "ringPlaying": {
+      "en": "Nokia ringtone playing. Press R again to stop.",
+      "es": "Tono Nokia sonando. Pulsa R otra vez para detenerlo."
+    },
+    "ringFailed": {
+      "en": "The Nokia ringtone could not be played in this browser.",
+      "es": "No se pudo reproducir el tono Nokia en este navegador."
+    }
+  },
+  "slides": [
+    {
+      "id": "slide-01",
+      "notes": {
+        "en": "<p>Welcome the audience. Set a technical but accessible tone. The presentation tells the story behind SmarkForm; it is not a feature catalogue or a pitch to stop writing JavaScript.</p>",
+        "es": "<p>Da la bienvenida al público. Marca un tono técnico pero accesible. La presentación cuenta la historia detrás de SmarkForm; no es un catálogo de funcionalidades ni una invitación a dejar de escribir JavaScript.</p>"
+      },
+      "content": {
+        "en": "",
+        "es": ""
+      },
+      "label": {
+        "en": "SmarkForm",
+        "es": "SmarkForm"
+      },
+      "attrs": {
+        "imgAlt": {
+          "en": "SmarkForm",
+          "es": "SmarkForm"
+        }
+      },
+      "noteId": "notes-slide-1",
+      "noteBodyId": "notes-slide-1-body"
+    },
+    {
+      "id": "slide-02",
+      "notes": {
+        "en": "<p>Let the audience recognize the small frustration. Enter submitting a login form is normal; the point is that users form expectations and inconsistent interactions can surprise them. Then broaden from this small example to real applications.</p>",
+        "es": "<p>Deja que el público reconozca la pequeña frustración. Que Enter envíe un formulario de login es normal; la cuestión es que las personas crean expectativas y las interacciones inconsistentes pueden sorprender. Después amplía desde este pequeño ejemplo hasta aplicaciones reales.</p>"
+      },
+      "content": {
+        "en": "",
+        "es": ""
+      },
+      "label": {
+        "en": "Login form screenshot",
+        "es": "Captura de formulario de login"
+      },
+      "attrs": {
+        "imgAlt": {
+          "en": "Login form screenshot with an empty password field showing the placeholder ‘Type your password’ and an invalid-credentials message.",
+          "es": "Captura de un formulario de login con un campo de contraseña vacío que muestra el marcador «Type your password» y un mensaje de credenciales no válidas."
+        }
+      },
+      "noteId": "notes-slide-2",
+      "noteBodyId": "notes-slide-2-body"
+    },
+    {
+      "id": "slide-03",
+      "notes": {
+        "en": "<p>Tell the story of registering yourself, your wife, and your twin daughters for a race. The important point is the repeated structure: several registrations, similar information, and only some details changing. Optional aside: “Even their surnames are identical!”</p>",
+        "es": "<p>Cuenta la historia de inscribirte a ti, a tu mujer y a tus hijas gemelas en una carrera. El punto importante es la estructura repetida: varias inscripciones, información similar y solo algunos detalles que cambian. Aparte opcional: «¡Hasta sus apellidos son idénticos!»</p>"
+      },
+      "content": {
+        "en": "",
+        "es": ""
+      },
+      "label": {
+        "en": "Race registration photo",
+        "es": "Foto de inscripción a carrera"
+      },
+      "attrs": {
+        "imgAlt": {
+          "en": "A crowd of adults and children taking part in a road race.",
+          "es": "Un grupo de adultos y niños participando en una carrera popular."
+        }
+      },
+      "noteId": "notes-slide-3",
+      "noteBodyId": "notes-slide-3-body"
+    },
+    {
+      "id": "slide-04",
+      "notes": {
+        "en": "<p>Play the video (it starts paused; Enter plays or pauses it, Backspace restarts it, Space toggles the bottom navigation bar, and clicking the video reveals its controls) and then briefly tell the origin story of the video: the initial idea was a proof of concept after asking an agent to configure a video-specialized agent. It was useful enough to grow into a more substantial project.</p>",
+        "es": "<p>Reproduce el vídeo (empieza en pausa; Enter lo reproduce o pausa, Retroceso lo reinicia, Espacio alterna la barra inferior de navegación y hacer clic en el vídeo muestra sus controles) y luego cuenta brevemente el origen del vídeo: la idea inicial fue una prueba de concepto tras pedir a un agente que configurara un agente especializado en vídeo. Fue lo bastante útil como para convertirse en un proyecto más serio.</p>"
+      },
+      "content": {
+        "en": "",
+        "es": ""
+      },
+      "label": {
+        "en": "SmarkForm hero video",
+        "es": "Vídeo principal de SmarkForm"
+      },
+      "attrs": {
+        "videoAria": {
+          "en": "SmarkForm hero video. Press Enter to play or pause, Backspace to restart, and use arrow keys to navigate slides.",
+          "es": "Vídeo principal de SmarkForm. Pulsa Enter para reproducir o pausar, Retroceso para reiniciar y las flechas para navegar por las diapositivas."
+        }
+      },
+      "noteId": "notes-slide-4",
+      "noteBodyId": "notes-slide-4-body"
+    },
+    {
+      "id": "slide-05",
+      "notes": {
+        "en": "<p>SmarkForm does not eliminate JavaScript or application-specific behavior. The goal is to stop repeating generic infrastructure from form to form, while keeping the application developer in control.</p>",
+        "es": "<p>SmarkForm no elimina JavaScript ni el comportamiento específico de la aplicación. El objetivo es dejar de repetir infraestructura genérica de formulario en formulario, manteniendo el control en quien desarrolla la aplicación.</p>"
+      },
+      "content": {
+        "en": "",
+        "es": ""
+      },
+      "label": {
+        "en": "SmarkForm hero video frame",
+        "es": "Fotograma del vídeo principal de SmarkForm"
+      },
+      "attrs": {
+        "imgAlt": {
+          "en": "A frame from the SmarkForm introduction video, showing the SmarkForm name and tagline.",
+          "es": "Un fotograma del vídeo de introducción de SmarkForm, mostrando el nombre y el lema de SmarkForm."
+        }
+      },
+      "noteId": "notes-slide-5",
+      "noteBodyId": "notes-slide-5-body"
+    },
+    {
+      "id": "slide-06",
+      "notes": {
+        "en": "<p>Each recurring responsibility is solvable. The cost is solving them repeatedly, with project-specific edge cases and maintenance. The interesting part of the application is usually not the plumbing.</p>",
+        "es": "<p>Cada responsabilidad recurrente tiene solución. El coste está en resolverlas una y otra vez, con casos límite específicos de cada proyecto y mantenimiento. Lo interesante de la aplicación normalmente no es la fontanería.</p>"
+      },
+      "content": {
+        "en": "<h2 class=\"dry-word\" id=\"dry-heading\">DRY</h2>",
+        "es": "<h2 class=\"dry-word\" id=\"dry-heading\">DRY</h2>"
+      },
+      "label": {
+        "en": "DRY",
+        "es": "DRY"
+      },
+      "noteId": "notes-slide-6",
+      "noteBodyId": "notes-slide-6-body"
+    },
+    {
+      "id": "slide-07",
+      "notes": {
+        "en": "<p>HTML 2.0 included forms in 1995. More than three decades later, forms are still fundamental to the web, even as the applications around them have changed dramatically. Perhaps it is time to rethink the repeated work around forms. Then move on to the next slide.</p>",
+        "es": "<p>HTML 2.0 incluyó formularios en 1995. Más de tres décadas después, los formularios siguen siendo fundamentales en la web, aunque las aplicaciones que los rodean hayan cambiado enormemente. Quizá sea hora de replantear el trabajo repetido alrededor de los formularios. Luego pasa a la siguiente diapositiva.</p>"
+      },
+      "content": {
+        "en": "<h2 id=\"repetition-heading\">Developers repeat <span class=\"accent\">code.</span><br>Users repeat <span class=\"accent\">learning.</span></h2>\n        <div class=\"grid\"><article class=\"card\"><h3>Developers</h3><ul><li>Reimplement familiar behavior</li><li>Maintain similar code paths</li><li>Revisit the same edge cases</li></ul></article><article class=\"card\"><h3>Users</h3><ul><li>Adapt to different interfaces</li><li>Relearn familiar tasks</li><li>Encounter inconsistent behavior</li></ul></article></div>",
+        "es": "<h2 id=\"repetition-heading\">Los desarrolladores repiten <span class=\"accent\">código.</span><br>Los usuarios repiten <span class=\"accent\">aprendizaje.</span></h2>\n        <div class=\"grid\"><article class=\"card\"><h3>Desarrolladores</h3><ul><li>Reimplementan comportamiento familiar</li><li>Mantienen rutas de código similares</li><li>Revisitan los mismos casos límite</li></ul></article><article class=\"card\"><h3>Usuarios</h3><ul><li>Se adaptan a interfaces distintas</li><li>Reaprenden tareas familiares</li><li>Encuentran comportamientos inconsistentes</li></ul></article></div>"
+      },
+      "label": {
+        "en": "Developers repeat code. Users repeat learning.",
+        "es": "Los desarrolladores repiten código. Los usuarios repiten aprendizaje."
+      },
+      "noteId": "notes-slide-7",
+      "noteBodyId": "notes-slide-7-body"
+    },
+    {
+      "id": "slide-08",
+      "notes": {
+        "en": "<p>Optional comic beat: press R to play the Nokia ringtone and pretend the phone is ringing. Answer as though the call is from your wife asking you to register the family for a race; apologize and say it will only take a minute. Press R again to stop the ringtone. Transition: “Fortunately, I have a link to a remake of that registration form, built the way I would like it to work…”</p>",
+        "es": "<p>Recurso cómico opcional: pulsa R para reproducir el tono Nokia y finge que suena el teléfono. Atiende como si la llamada fuera de tu mujer pidiéndote inscribir a la familia en una carrera; discúlpate y di que solo tardarás un minuto. Pulsa R otra vez para detener el tono. Transición: «Por suerte, tengo un enlace a una versión rehecha de ese formulario de inscripción, construida como a mí me gustaría que funcionara…»</p>"
+      },
+      "content": {
+        "en": "",
+        "es": ""
+      },
+      "label": {
+        "en": "Back to the Future",
+        "es": "Regreso al futuro"
+      },
+      "attrs": {
+        "imgAlt": {
+          "en": "The DeLorean from Back to the Future leaving a trail of fire and lightning.",
+          "es": "El DeLorean de Regreso al futuro dejando un rastro de fuego y rayos."
+        }
+      },
+      "noteId": "notes-slide-8",
+      "noteBodyId": "notes-slide-8-body"
+    },
+    {
+      "id": "slide-09",
+      "notes": {
+        "en": "<p>Transition from the phone gag. Open the SmarkForm version of the Race Registration System in a new tab. Fill the first participant, duplicate it for siblings, edit only differing values, add another participant if useful, and inspect the resulting structured data. Briefly show the HTML and JavaScript source, then return to the presentation tab.</p>",
+        "es": "<p>Transición desde la broma del teléfono. Abre la versión SmarkForm del sistema de inscripción en una pestaña nueva. Rellena el primer participante, duplícalo para los hermanos, edita solo los valores que cambian, añade otro participante si ayuda, e inspecciona los datos estructurados resultantes. Muestra brevemente el HTML y el JavaScript, y vuelve a la pestaña de la presentación.</p>"
+      },
+      "content": {
+        "en": "<p class=\"eyebrow\">Real use case</p><h2 id=\"race-link-heading\">Example: Race registration form</h2>\n        <a class=\"public-link\" href=\"/showcase_examples/showcase#example-race:preview_fs\" target=\"_blank\" rel=\"noopener\">https://smarkform.bitifet.net/showcase_examples/showcase#example-race:preview_fs</a>\n        <img class=\"resource-qr\" src=\"/assets/presentations/qr-race.png\" alt=\"QR code linking to the Race Registration example.\">",
+        "es": "<p class=\"eyebrow\">Caso de uso real</p><h2 id=\"race-link-heading\">Ejemplo: formulario de inscripción a una carrera</h2>\n        <a class=\"public-link\" href=\"/showcase_examples/showcase#example-race:preview_fs\" target=\"_blank\" rel=\"noopener\">https://smarkform.bitifet.net/showcase_examples/showcase#example-race:preview_fs</a>\n        <img class=\"resource-qr\" src=\"/assets/presentations/qr-race.png\" alt=\"Código QR enlazando al ejemplo de inscripción a carrera.\">"
+      },
+      "label": {
+        "en": "Example: Race registration form",
+        "es": "Ejemplo: formulario de inscripción a una carrera"
+      },
+      "noteId": "notes-slide-9",
+      "noteBodyId": "notes-slide-9-body"
+    },
+    {
+      "id": "slide-10",
+      "notes": {
+        "en": "<p>Show a few interactions: move a task between columns, reorder it, open its details, inspect the structured state, and try the keyboard navigation. Briefly show the simple markup and the mixin-based repeated task structure. Avoid a tour of every feature; describe the board as an advanced example built with SmarkForm, not a bundled application.</p>",
+        "es": "<p>Muestra unas pocas interacciones: mueve una tarea entre columnas, reordénala, abre sus detalles, inspecciona el estado estructurado y prueba la navegación por teclado. Muestra brevemente el marcado simple y la estructura repetida basada en mixins. Evita hacer un tour por cada funcionalidad; describe el tablero como un ejemplo avanzado construido con SmarkForm, no como una aplicación empaquetada.</p>"
+      },
+      "content": {
+        "en": "<p class=\"eyebrow\">Complex problems, simple interfaces</p><h2 id=\"kanban-link-heading\">Example: Kanban board</h2>\n        <a class=\"public-link\" href=\"/showcase_examples/examples#example-examples_project_kanban:preview_fs\" target=\"_blank\" rel=\"noopener\">https://smarkform.bitifet.net/showcase_examples/examples#example-examples_project_kanban:preview_fs</a>\n        <img class=\"resource-qr\" src=\"/assets/presentations/qr-kanban.png\" alt=\"QR code linking to the Project Kanban example.\">",
+        "es": "<p class=\"eyebrow\">Problemas complejos, interfaces sencillas</p><h2 id=\"kanban-link-heading\">Ejemplo: tablero Kanban</h2>\n        <a class=\"public-link\" href=\"/showcase_examples/examples#example-examples_project_kanban:preview_fs\" target=\"_blank\" rel=\"noopener\">https://smarkform.bitifet.net/showcase_examples/examples#example-examples_project_kanban:preview_fs</a>\n        <img class=\"resource-qr\" src=\"/assets/presentations/qr-kanban.png\" alt=\"Código QR enlazando al ejemplo de Kanban de proyecto.\">"
+      },
+      "label": {
+        "en": "Example: Kanban board",
+        "es": "Ejemplo: tablero Kanban"
+      },
+      "noteId": "notes-slide-10",
+      "noteBodyId": "notes-slide-10-body"
+    },
+    {
+      "id": "slide-11",
+      "notes": {
+        "en": "<p>This is the key technical explanation. Discovery follows component hierarchy; declarative markup describes components. Together, these give SmarkForm the context to manage components without requiring authors to manually register and wire every child. The Semantic Web was personal inspiration for the author, not a standard SmarkForm implements. Around 2015, those ideas were tried in another project still in production, and lessons from it influenced SmarkForm.</p>",
+        "es": "<p>Esta es la explicación técnica clave. El descubrimiento sigue la jerarquía de componentes; el marcado declarativo describe componentes. Juntas, estas dos ideas dan a SmarkForm el contexto para gestionar componentes sin obligar a registrar y cablear manualmente cada hijo. La Web Semántica fue una inspiración personal para el autor, no un estándar que SmarkForm implemente. Alrededor de 2015, esas ideas se probaron en otro proyecto que sigue en producción, y sus lecciones influyeron en SmarkForm.</p>"
+      },
+      "content": {
+        "en": "<p class=\"eyebrow\">The component model</p><h2 id=\"model-heading\">A hierarchy that <span class=\"accent\">describes itself.</span></h2>\n        <div class=\"grid\"><article class=\"card\"><h3>Describe components</h3><p>A few markup attributes describe a component and its behavior (for example, a default value or a list limit).</p></article><article class=\"card\"><h3>Use their position</h3><p>Triggers can address components in their local context or target other components with absolute or relative paths.</p></article></div>\n        <p class=\"quote\">Describe the <span class=\"accent\">component</span> in <span class=\"accent\">markup.</span><br>Let the <span class=\"accent\">hierarchy</span> provide the <span class=\"accent\">context.</span></p>",
+        "es": "<p class=\"eyebrow\">El modelo de componentes</p><h2 id=\"model-heading\">Una jerarquía que <span class=\"accent\">se describe a sí misma.</span></h2>\n        <div class=\"grid\"><article class=\"card\"><h3>Describe componentes</h3><p>Unos pocos atributos en el marcado describen un componente y su comportamiento (por ejemplo, un valor por defecto o un límite de lista).</p></article><article class=\"card\"><h3>Usa su posición</h3><p>Los triggers pueden dirigirse a componentes en su contexto local o apuntar a otros componentes con rutas absolutas o relativas.</p></article></div>\n        <p class=\"quote\">Describe el <span class=\"accent\">componente</span> en el <span class=\"accent\">marcado.</span><br>Deja que la <span class=\"accent\">jerarquía</span> aporte el <span class=\"accent\">contexto.</span></p>"
+      },
+      "label": {
+        "en": "A hierarchy that describes itself.",
+        "es": "Una jerarquía que se describe a sí misma."
+      },
+      "noteId": "notes-slide-11",
+      "noteBodyId": "notes-slide-11-body"
+    },
+    {
+      "id": "slide-12",
+      "notes": {
+        "en": "<p>Use the diagram to reinforce that forms and lists are fields, not separate unrelated mechanisms. A list returns an array; the item field type decides whether its values are scalars, objects, or another composite structure.</p>",
+        "es": "<p>Usa el diagrama para reforzar que los formularios y las listas son campos, no mecanismos separados. Una lista devuelve un array; el tipo de campo del ítem decide si sus valores son escalares, objetos u otra estructura compuesta.</p>"
+      },
+      "content": {
+        "en": "<p class=\"eyebrow\">Everything is a field</p><h2 id=\"field-model-heading\">Forms return <span class=\"accent\">objects.</span> Lists return <span class=\"accent\">arrays.</span></h2>\n        <div class=\"resource-media\"><img src=\"/assets/readme/field_model.svg\" alt=\"Animated diagram of SmarkForm's unified field model: forms return objects, lists return arrays, and value fields return individual values; composite fields can nest.\" loading=\"lazy\"></div>\n        <div class=\"resource-row\"><div class=\"resource-copy\"><p>A list is specified as a single field (remember that forms are fields too) that is used for each item in the list. Forms and lists compose recursively.</p></div><a class=\"resource-link\" href=\"/start_here/core_concepts\" target=\"_blank\" rel=\"noopener\"><span class=\"resource-url\">https://smarkform.bitifet.net/<wbr>start_here/<wbr>core_concepts</span><img class=\"resource-qr\" src=\"/assets/presentations/qr-core-concepts.png\" alt=\"QR code linking to Core Concepts.\"></a></div>",
+        "es": "<p class=\"eyebrow\">Todo es un campo</p><h2 id=\"field-model-heading\">Los formularios devuelven <span class=\"accent\">objetos.</span> Las listas devuelven <span class=\"accent\">arrays.</span></h2>\n        <div class=\"resource-media\"><img src=\"/assets/readme/field_model.svg\" alt=\"Diagrama animado del modelo unificado de campos de SmarkForm: los formularios devuelven objetos, las listas devuelven arrays y los campos de valor devuelven valores individuales; los campos compuestos pueden anidarse.\" loading=\"lazy\"></div>\n        <div class=\"resource-row\"><div class=\"resource-copy\"><p>Una lista se define como un único campo (recuerda que los formularios también son campos) que se usa para cada elemento de la lista. Los formularios y las listas se componen recursivamente.</p></div><a class=\"resource-link\" href=\"/start_here/core_concepts\" target=\"_blank\" rel=\"noopener\"><span class=\"resource-url\">https://smarkform.bitifet.net/<wbr>start_here/<wbr>core_concepts</span><img class=\"resource-qr\" src=\"/assets/presentations/qr-core-concepts.png\" alt=\"Código QR enlazando a Conceptos básicos.\"></a></div>"
+      },
+      "label": {
+        "en": "Forms return objects. Lists return arrays.",
+        "es": "Los formularios devuelven objetos. Las listas devuelven arrays."
+      },
+      "noteId": "notes-slide-12",
+      "noteBodyId": "notes-slide-12-body"
+    },
+    {
+      "id": "slide-13",
+      "notes": {
+        "en": "<p>Pause long enough for the animation to make sense. Point out the relationship between the visible components and their structured values. Link to the homepage for a fuller walkthrough rather than repeating documentation here.</p>",
+        "es": "<p>Haz una pausa suficiente para que la animación se entienda. Señala la relación entre los componentes visibles y sus valores estructurados. Enlaza a la página principal para un recorrido más completo en lugar de repetir la documentación aquí.</p>"
+      },
+      "content": {
+        "en": "<p class=\"eyebrow\">From markup to data</p><h2 id=\"nested-heading\">Nested structure. <span class=\"accent\">Ordinary JSON.</span></h2>\n        <div class=\"resource-media\"><img src=\"/assets/readme/nested_data.gif\" alt=\"Animation demonstrating nested SmarkForm form data changing in response to edits.\" loading=\"lazy\"></div>\n        <div class=\"resource-row\"><div class=\"resource-copy\"><p>A hierarchy of forms and lists becomes a nested data value.</p></div><a class=\"resource-link\" href=\"/#how-smarkform-works\" target=\"_blank\" rel=\"noopener\"><span class=\"resource-url\">https://smarkform.bitifet.net/<wbr>#how-smarkform-works</span><img class=\"resource-qr\" src=\"/assets/presentations/qr-nested-data.png\" alt=\"QR code linking to the homepage's SmarkForm walkthrough.\"></a></div>",
+        "es": "<p class=\"eyebrow\">Del marcado a los datos</p><h2 id=\"nested-heading\">Estructura anidada. <span class=\"accent\">JSON ordinario.</span></h2>\n        <div class=\"resource-media\"><img src=\"/assets/readme/nested_data.gif\" alt=\"Animación que muestra datos de formulario anidados de SmarkForm cambiando en respuesta a las ediciones.\" loading=\"lazy\"></div>\n        <div class=\"resource-row\"><div class=\"resource-copy\"><p>Una jerarquía de formularios y listas se convierte en un valor de datos anidado.</p></div><a class=\"resource-link\" href=\"/#how-smarkform-works\" target=\"_blank\" rel=\"noopener\"><span class=\"resource-url\">https://smarkform.bitifet.net/<wbr>#how-smarkform-works</span><img class=\"resource-qr\" src=\"/assets/presentations/qr-nested-data.png\" alt=\"Código QR enlazando al recorrido de SmarkForm en la página principal.\"></a></div>"
+      },
+      "label": {
+        "en": "Nested structure. Ordinary JSON.",
+        "es": "Estructura anidada. JSON ordinario."
+      },
+      "noteId": "notes-slide-13",
+      "noteBodyId": "notes-slide-13-body"
+    },
+    {
+      "id": "slide-14",
+      "notes": {
+        "en": "<p>A calculator is not what people usually call a form, yet it still has components, values, relationships, and interactions. Use the linked Beyond Forms guide to demonstrate the keyboard-friendly calculator. Keep the focus on the same two principles: components are described declaratively and hierarchy supplies context.</p>",
+        "es": "<p>Una calculadora no es lo que la gente suele llamar formulario, pero aun así tiene componentes, valores, relaciones e interacciones. Usa la guía Más allá de los formularios enlazada para demostrar la calculadora usable por teclado. Mantén el foco en los mismos dos principios: los componentes se describen declarativamente y la jerarquía aporta el contexto.</p>"
+      },
+      "content": {
+        "en": "<p class=\"eyebrow\">Beyond forms…</p><h2 id=\"calculator-heading\">Example: A simple calculator</h2>\n        <a class=\"public-link\" href=\"/guides/beyond_forms#example-calculator:preview_fs\" target=\"_blank\" rel=\"noopener\">https://smarkform.bitifet.net/guides/beyond_forms#example-calculator:preview_fs</a>\n        <img class=\"resource-qr\" src=\"/assets/presentations/qr-calculator.png\" alt=\"QR code linking to the calculator example.\">",
+        "es": "<p class=\"eyebrow\">Más allá de los formularios…</p><h2 id=\"calculator-heading\">Ejemplo: una calculadora sencilla</h2>\n        <a class=\"public-link\" href=\"/guides/beyond_forms#example-calculator:preview_fs\" target=\"_blank\" rel=\"noopener\">https://smarkform.bitifet.net/guides/beyond_forms#example-calculator:preview_fs</a>\n        <img class=\"resource-qr\" src=\"/assets/presentations/qr-calculator.png\" alt=\"Código QR enlazando al ejemplo de calculadora.\">"
+      },
+      "label": {
+        "en": "Example: A simple calculator",
+        "es": "Ejemplo: una calculadora sencilla"
+      },
+      "noteId": "notes-slide-14",
+      "noteBodyId": "notes-slide-14-body"
+    },
+    {
+      "id": "slide-15",
+      "notes": {
+        "en": "<p>Use this as a possible application. The linked Product Catalog example demonstrates the back-office product-picker portion: editable product image, name, and price; an Add to order button; and a native details dialog for description and stock. Its viewport-sized catalog frame stays fixed as products are added; the grid reflows and tiles scale down to fit more products. The demo order summary is local UI state only. It does not provide checkout, order persistence, inventory management, payment processing, pricing rules, tax calculations, or backend services. A fuller POS could add a cart with variable-length lines, quantities, product options, and customer information.</p><h3>Removed texts</h3><p>“A possible application, not a product claim”; “What about a point-of-sale app?”; “Products — Catalog · variations · options”; “Cart — Lines · quantities · nested details”; “Customer — Contact information · preferences”; “SmarkForm can help manage structure and interactions. The application still owns the business.”; the Kanban sample URL and its QR code.</p>",
+        "es": "<p>Úsalo como una aplicación posible. El ejemplo enlazado de catálogo de productos demuestra la parte de back office para elegir productos: imagen, nombre y precio editables; un botón para añadir al pedido; y un diálogo nativo de detalles para descripción y stock. El marco del catálogo mantiene su tamaño mientras se añaden productos; la cuadrícula se reorganiza y las tarjetas se reducen para que quepan más productos. El resumen de pedido de la demo es solo estado local de la interfaz. No ofrece checkout, persistencia de pedidos, gestión de inventario, procesamiento de pagos, reglas de precios, cálculo de impuestos ni servicios de backend. Un TPV más completo podría añadir un carrito con líneas de longitud variable, cantidades, opciones de producto e información del cliente.</p>"
+      },
+      "content": {
+        "en": "<p class=\"eyebrow\">Same concept, further horizon</p><h2 id=\"pos-heading\">Example: A Point-Of-Sale app</h2>\n        <a class=\"public-link\" href=\"/showcase_examples/examples#example-examples_product_catalog:preview_fs\" target=\"_blank\" rel=\"noopener\">https://smarkform.bitifet.net/showcase_examples/examples#example-examples_product_catalog:preview_fs</a>\n        <img class=\"resource-qr\" src=\"/assets/presentations/qr-product-catalog.png\" alt=\"QR code linking to the Product Catalog Back Office example.\">",
+        "es": "<p class=\"eyebrow\">El mismo concepto, un horizonte más amplio</p><h2 id=\"pos-heading\">Ejemplo: una app de punto de venta</h2>\n        <a class=\"public-link\" href=\"/showcase_examples/examples#example-examples_product_catalog:preview_fs\" target=\"_blank\" rel=\"noopener\">https://smarkform.bitifet.net/showcase_examples/examples#example-examples_product_catalog:preview_fs</a>\n        <img class=\"resource-qr\" src=\"/assets/presentations/qr-product-catalog.png\" alt=\"Código QR enlazando al ejemplo de back office de catálogo de productos.\">"
+      },
+      "label": {
+        "en": "Example: A Point-Of-Sale app",
+        "es": "Ejemplo: una app de punto de venta"
+      },
+      "noteId": "notes-slide-15",
+      "noteBodyId": "notes-slide-15-body"
+    },
+    {
+      "id": "slide-16",
+      "notes": {
+        "en": "<p>The developer remains in control of markup, structure, styling, and application logic. SmarkForm provides reusable infrastructure so the developer can focus more attention on the actual application.</p>",
+        "es": "<p>Quien desarrolla mantiene el control del marcado, la estructura, los estilos y la lógica de aplicación. SmarkForm aporta infraestructura reutilizable para que puedas dedicar más atención a la aplicación en sí.</p>"
+      },
+      "content": {
+        "en": "<p class=\"eyebrow\">The design principle</p><h2 id=\"principle-heading\">Keep the freedom of HTML.<br>Lose the <span class=\"accent\">repetitive plumbing.</span></h2>\n        <div class=\"diagram\"><div class=\"box\"><strong>Your application</strong><p>Markup · CSS · semantics · business logic</p></div><span class=\"arrow\" aria-hidden=\"true\">+</span><div class=\"box\"><strong>SmarkForm</strong><p>Reusable component structure and interactions</p></div></div>",
+        "es": "<p class=\"eyebrow\">El principio de diseño</p><h2 id=\"principle-heading\">Mantén la libertad del HTML.<br>Deja atrás la <span class=\"accent\">fontanería repetitiva.</span></h2>\n        <div class=\"diagram\"><div class=\"box\"><strong>Tu aplicación</strong><p>Marcado · CSS · semántica · lógica de negocio</p></div><span class=\"arrow\" aria-hidden=\"true\">+</span><div class=\"box\"><strong>SmarkForm</strong><p>Estructura e interacciones de componentes reutilizables</p></div></div>"
+      },
+      "label": {
+        "en": "Keep the freedom of HTML. Lose the repetitive plumbing.",
+        "es": "Mantén la libertad del HTML. Deja atrás la fontanería repetitiva."
+      },
+      "noteId": "notes-slide-16",
+      "noteBodyId": "notes-slide-16-body"
+    },
+    {
+      "id": "slide-17",
+      "notes": {
+        "en": "<p>Close with the short summary: forms remain fundamental, but developers need not rebuild the same infrastructure repeatedly.</p>",
+        "es": "<p>Cierra con el resumen breve: los formularios siguen siendo fundamentales, pero no hace falta reconstruir la misma infraestructura una y otra vez.</p>"
+      },
+      "content": {
+        "en": "<img class=\"closing-logo\" src=\"/assets/logo/smarkform_dark.svg\" alt=\"SmarkForm\">\n        <br />\n        <p class=\"eyebrow\">Build the form. Not the plumbing.</p><h2 id=\"closing-heading\">Let's bring web forms <span class=\"accent\">back to the future.</span></h2>\n        <p class=\"lead\">Keep the freedom of HTML. Lose the repetitive form plumbing.</p>",
+        "es": "<img class=\"closing-logo\" src=\"/assets/logo/smarkform_dark.svg\" alt=\"SmarkForm\">\n        <br />\n        <p class=\"eyebrow\">Construye el formulario. No la fontanería.</p><h2 id=\"closing-heading\">Traigamos los formularios web <span class=\"accent\">de vuelta al futuro.</span></h2>\n        <p class=\"lead\">Mantén la libertad del HTML. Deja atrás la fontanería repetitiva de formularios.</p>"
+      },
+      "label": {
+        "en": "Let's bring web forms back to the future.",
+        "es": "Traigamos los formularios web de vuelta al futuro."
+      },
+      "noteId": "notes-slide-17",
+      "noteBodyId": "notes-slide-17-body"
+    },
+    {
+      "id": "slide-18",
+      "notes": {
+        "en": "<p>Invite questions and give the audience time to scan or open the Documentation, GitHub, and npm links.</p>",
+        "es": "<p>Invita a hacer preguntas y da tiempo al público para escanear o abrir los enlaces de Documentación, GitHub y npm.</p>"
+      },
+      "content": {
+        "en": "<img class=\"closing-logo\" src=\"/assets/logo/smarkform_dark.svg\" alt=\"SmarkForm\">\n        <h2 id=\"thankyou-heading\">Thank you!</h2>\n        <div class=\"closing-links\">\n          <a class=\"closing-link\" href=\"/\" target=\"_blank\" rel=\"noopener\"><strong>Documentation</strong><img class=\"resource-qr\" src=\"/assets/presentations/qr-docs.png\" alt=\"QR code linking to SmarkForm documentation.\"><small>https://smarkform.bitifet.net/</small></a>\n          <a class=\"closing-link\" href=\"https://github.com/bitifet/SmarkForm\" target=\"_blank\" rel=\"noopener\"><strong>GitHub</strong><img class=\"resource-qr\" src=\"/assets/presentations/qr-github.png\" alt=\"QR code linking to the SmarkForm GitHub repository.\"><small>https://github.com/bitifet/SmarkForm</small></a>\n          <a class=\"closing-link\" href=\"https://www.npmjs.com/package/smarkform\" target=\"_blank\" rel=\"noopener\"><strong>npm</strong><img class=\"resource-qr\" src=\"/assets/presentations/qr-npm.png\" alt=\"QR code linking to the SmarkForm npm package.\"><small>https://www.npmjs.com/package/smarkform</small></a>\n        </div>\n        <h3>Any questions?</h3>",
+        "es": "<img class=\"closing-logo\" src=\"/assets/logo/smarkform_dark.svg\" alt=\"SmarkForm\">\n        <h2 id=\"thankyou-heading\">¡Gracias!</h2>\n        <div class=\"closing-links\">\n          <a class=\"closing-link\" href=\"/\" target=\"_blank\" rel=\"noopener\"><strong>Documentación</strong><img class=\"resource-qr\" src=\"/assets/presentations/qr-docs.png\" alt=\"Código QR enlazando a la documentación de SmarkForm.\"><small>https://smarkform.bitifet.net/</small></a>\n          <a class=\"closing-link\" href=\"https://github.com/bitifet/SmarkForm\" target=\"_blank\" rel=\"noopener\"><strong>GitHub</strong><img class=\"resource-qr\" src=\"/assets/presentations/qr-github.png\" alt=\"Código QR enlazando al repositorio de SmarkForm en GitHub.\"><small>https://github.com/bitifet/SmarkForm</small></a>\n          <a class=\"closing-link\" href=\"https://www.npmjs.com/package/smarkform\" target=\"_blank\" rel=\"noopener\"><strong>npm</strong><img class=\"resource-qr\" src=\"/assets/presentations/qr-npm.png\" alt=\"Código QR enlazando al paquete npm de SmarkForm.\"><small>https://www.npmjs.com/package/smarkform</small></a>\n        </div>\n        <h3>¿Preguntas?</h3>"
+      },
+      "label": {
+        "en": "Thank you!",
+        "es": "¡Gracias!"
+      },
+      "noteId": "notes-slide-18",
+      "noteBodyId": "notes-slide-18-body"
+    }
+  ]
+}
+  </script>
   <main class="deck" id="deck" aria-label="SmarkForm presentation">
     <div class="progress" id="progress" role="progressbar" aria-label="Presentation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
 
     <section class="slide visual-slide logo-slide active" aria-hidden="false" tabindex="-1" aria-label="SmarkForm">
       <img class="visual-image" src="/assets/logo/smarkform_dark_compact.svg" alt="SmarkForm">
-      <aside class="speaker-note"><h2>Speaker notes</h2><p>Welcome the audience. Set a technical but accessible tone. The presentation tells the story behind SmarkForm; it is not a feature catalogue or a pitch to stop writing JavaScript.</p></aside>
+      <aside class="speaker-note" id="notes-slide-1" data-note-slide="1">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-1-mode" aria-live="polite">Normal — press i to edit</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-1-body"><p>Welcome the audience. Set a technical but accessible tone. The presentation tells the story behind SmarkForm; it is not a feature catalogue or a pitch to stop writing JavaScript.</p></div>
+      </aside>
     </section>
 
     <section class="slide visual-slide login-slide" aria-hidden="true" tabindex="-1" aria-label="Login form screenshot" inert>
       <img class="visual-image" src="/assets/presentations/login-form.png" alt="Login form screenshot with an empty password field showing the placeholder ‘Type your password’ and an invalid-credentials message.">
-      <aside class="speaker-note"><h2>Speaker notes</h2><p>Let the audience recognize the small frustration. Enter submitting a login form is normal; the point is that users form expectations and inconsistent interactions can surprise them. Then broaden from this small example to real applications.</p></aside>
+      <aside class="speaker-note" id="notes-slide-2" data-note-slide="2">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-2-mode" aria-live="polite">Normal — press i to edit</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-2-body"><p>Let the audience recognize the small frustration. Enter submitting a login form is normal; the point is that users form expectations and inconsistent interactions can surprise them. Then broaden from this small example to real applications.</p></div>
+      </aside>
     </section>
 
     <section class="slide visual-slide" aria-hidden="true" tabindex="-1" aria-label="Race registration photo" inert>
       <img class="visual-image" src="/assets/presentations/Race.png" alt="A crowd of adults and children taking part in a road race.">
-      <aside class="speaker-note"><h2>Speaker notes</h2><p>Tell the story of registering yourself, your wife, and your twin daughters for a race. The important point is the repeated structure: several registrations, similar information, and only some details changing. Optional aside: “Even their surnames are identical!”</p></aside>
+      <aside class="speaker-note" id="notes-slide-3" data-note-slide="3">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-3-mode" aria-live="polite">Normal — press i to edit</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-3-body"><p>Tell the story of registering yourself, your wife, and your twin daughters for a race. The important point is the repeated structure: several registrations, similar information, and only some details changing. Optional aside: “Even their surnames are identical!”</p></div>
+      </aside>
     </section>
 
     <section class="slide video-slide visual-slide" aria-hidden="true" tabindex="-1" aria-label="SmarkForm hero video" inert>
       <video id="hero-video" tabindex="0" playsinline preload="metadata" aria-label="SmarkForm hero video. Press Enter to play or pause, Backspace to restart, and use arrow keys to navigate slides." aria-keyshortcuts="Enter Backspace"><source src="/assets/hero/SmarkForm_hero_web.mp4" type="video/mp4"></video>
-      <aside class="speaker-note"><h2>Speaker notes</h2><p>Play the video (it starts paused; Enter plays or pauses it, Backspace restarts it, Space toggles the bottom navigation bar, and clicking the video reveals its controls) and then briefly tell the origin story of the video: the initial idea was a proof of concept after asking an agent to configure a video-specialized agent. It was useful enough to grow into a more substantial project.</p></aside>
+      <aside class="speaker-note" id="notes-slide-4" data-note-slide="4">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-4-mode" aria-live="polite">Normal — press i to edit</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-4-body"><p>Play the video (it starts paused; Enter plays or pauses it, Backspace restarts it, Space toggles the bottom navigation bar, and clicking the video reveals its controls) and then briefly tell the origin story of the video: the initial idea was a proof of concept after asking an agent to configure a video-specialized agent. It was useful enough to grow into a more substantial project.</p></div>
+      </aside>
     </section>
 
     <section class="slide visual-slide" aria-hidden="true" tabindex="-1" aria-label="SmarkForm hero video frame" inert>
       <img class="visual-image" src="/assets/presentations/videoframe_116871.png" alt="A frame from the SmarkForm introduction video, showing the SmarkForm name and tagline.">
-      <aside class="speaker-note"><h2>Speaker notes</h2><p>SmarkForm does not eliminate JavaScript or application-specific behavior. The goal is to stop repeating generic infrastructure from form to form, while keeping the application developer in control.</p></aside>
+      <aside class="speaker-note" id="notes-slide-5" data-note-slide="5">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-5-mode" aria-live="polite">Normal — press i to edit</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-5-body"><p>SmarkForm does not eliminate JavaScript or application-specific behavior. The goal is to stop repeating generic infrastructure from form to form, while keeping the application developer in control.</p></div>
+      </aside>
     </section>
 
     <section class="slide dry-slide" aria-hidden="true" tabindex="-1" aria-labelledby="dry-heading" inert>
       <span class="dry-echo html" aria-hidden="true">HTML</span><span class="dry-echo css" aria-hidden="true">CSS</span><span class="dry-echo js" aria-hidden="true">JS</span>
       <span class="dry-echo a11y" aria-hidden="true">a11y</span><span class="dry-echo ux" aria-hidden="true">UX</span><span class="dry-echo ui" aria-hidden="true">UI</span><span class="dry-echo dx" aria-hidden="true">DX</span><span class="dry-echo dom" aria-hidden="true">DOM</span>
       <div class="content"><h2 class="dry-word" id="dry-heading">DRY</h2>
-        <aside class="speaker-note"><h2>Speaker notes</h2><p>Each recurring responsibility is solvable. The cost is solving them repeatedly, with project-specific edge cases and maintenance. The interesting part of the application is usually not the plumbing.</p></aside>
       </div>
+        <aside class="speaker-note" id="notes-slide-6" data-note-slide="6">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-6-mode" aria-live="polite">Normal — press i to edit</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-6-body"><p>Each recurring responsibility is solvable. The cost is solving them repeatedly, with project-specific edge cases and maintenance. The interesting part of the application is usually not the plumbing.</p></div>
+      </aside>
     </section>
 
     <section class="slide repetition-slide" aria-hidden="true" tabindex="-1" aria-labelledby="repetition-heading" inert>
       <div class="content"><h2 id="repetition-heading">Developers repeat <span class="accent">code.</span><br>Users repeat <span class="accent">learning.</span></h2>
         <div class="grid"><article class="card"><h3>Developers</h3><ul><li>Reimplement familiar behavior</li><li>Maintain similar code paths</li><li>Revisit the same edge cases</li></ul></article><article class="card"><h3>Users</h3><ul><li>Adapt to different interfaces</li><li>Relearn familiar tasks</li><li>Encounter inconsistent behavior</li></ul></article></div>
-        <aside class="speaker-note"><h2>Speaker notes</h2><p>HTML 2.0 included forms in 1995. More than three decades later, forms are still fundamental to the web, even as the applications around them have changed dramatically. Perhaps it is time to rethink the repeated work around forms. Then move on to the next slide.</p></aside>
       </div>
+        <aside class="speaker-note" id="notes-slide-7" data-note-slide="7">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-7-mode" aria-live="polite">Normal — press i to edit</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-7-body"><p>HTML 2.0 included forms in 1995. More than three decades later, forms are still fundamental to the web, even as the applications around them have changed dramatically. Perhaps it is time to rethink the repeated work around forms. Then move on to the next slide.</p></div>
+      </aside>
     </section>
 
     <section class="slide visual-slide ringtone-slide" aria-hidden="true" tabindex="-1" aria-label="Back to the Future" inert>
       <img class="visual-image" src="/assets/presentations/Back_to_the_Future.png" alt="The DeLorean from Back to the Future leaving a trail of fire and lightning.">
       <span id="ring-status" class="sr-only" aria-live="polite"></span>
-      <aside class="speaker-note"><h2>Speaker notes</h2><p>Optional comic beat: press R to play the Nokia ringtone and pretend the phone is ringing. Answer as though the call is from your wife asking you to register the family for a race; apologize and say it will only take a minute. Press R again to stop the ringtone. Transition: “Fortunately, I have a link to a remake of that registration form, built the way I would like it to work…”</p></aside>
+      <aside class="speaker-note" id="notes-slide-8" data-note-slide="8">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-8-mode" aria-live="polite">Normal — press i to edit</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-8-body"><p>Optional comic beat: press R to play the Nokia ringtone and pretend the phone is ringing. Answer as though the call is from your wife asking you to register the family for a race; apologize and say it will only take a minute. Press R again to stop the ringtone. Transition: “Fortunately, I have a link to a remake of that registration form, built the way I would like it to work…”</p></div>
+      </aside>
     </section>
 
     <section class="slide center-link-slide" aria-hidden="true" tabindex="-1" aria-labelledby="race-link-heading" inert>
       <div class="content"><p class="eyebrow">Real use case</p><h2 id="race-link-heading">Example: Race registration form</h2>
         <a class="public-link" href="/showcase_examples/showcase#example-race:preview_fs" target="_blank" rel="noopener">https://smarkform.bitifet.net/showcase_examples/showcase#example-race:preview_fs</a>
         <img class="resource-qr" src="/assets/presentations/qr-race.png" alt="QR code linking to the Race Registration example.">
-        <aside class="speaker-note"><h2>Speaker notes</h2><p>Transition from the phone gag. Open the SmarkForm version of the Race Registration System in a new tab. Fill the first participant, duplicate it for siblings, edit only differing values, add another participant if useful, and inspect the resulting structured data. Briefly show the HTML and JavaScript source, then return to the presentation tab.</p></aside>
       </div>
+        <aside class="speaker-note" id="notes-slide-9" data-note-slide="9">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-9-mode" aria-live="polite">Normal — press i to edit</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-9-body"><p>Transition from the phone gag. Open the SmarkForm version of the Race Registration System in a new tab. Fill the first participant, duplicate it for siblings, edit only differing values, add another participant if useful, and inspect the resulting structured data. Briefly show the HTML and JavaScript source, then return to the presentation tab.</p></div>
+      </aside>
     </section>
 
     <section class="slide center-link-slide" aria-hidden="true" tabindex="-1" aria-labelledby="kanban-link-heading" inert>
       <div class="content"><p class="eyebrow">Complex problems, simple interfaces</p><h2 id="kanban-link-heading">Example: Kanban board</h2>
         <a class="public-link" href="/showcase_examples/examples#example-examples_project_kanban:preview_fs" target="_blank" rel="noopener">https://smarkform.bitifet.net/showcase_examples/examples#example-examples_project_kanban:preview_fs</a>
         <img class="resource-qr" src="/assets/presentations/qr-kanban.png" alt="QR code linking to the Project Kanban example.">
-        <aside class="speaker-note"><h2>Speaker notes</h2><p>Show a few interactions: move a task between columns, reorder it, open its details, inspect the structured state, and try the keyboard navigation. Briefly show the simple markup and the mixin-based repeated task structure. Avoid a tour of every feature; describe the board as an advanced example built with SmarkForm, not a bundled application.</p></aside>
       </div>
+        <aside class="speaker-note" id="notes-slide-10" data-note-slide="10">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-10-mode" aria-live="polite">Normal — press i to edit</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-10-body"><p>Show a few interactions: move a task between columns, reorder it, open its details, inspect the structured state, and try the keyboard navigation. Briefly show the simple markup and the mixin-based repeated task structure. Avoid a tour of every feature; describe the board as an advanced example built with SmarkForm, not a bundled application.</p></div>
+      </aside>
     </section>
 
     <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="model-heading" inert>
       <div class="content"><p class="eyebrow">The component model</p><h2 id="model-heading">A hierarchy that <span class="accent">describes itself.</span></h2>
         <div class="grid"><article class="card"><h3>Describe components</h3><p>A few markup attributes describe a component and its behavior (for example, a default value or a list limit).</p></article><article class="card"><h3>Use their position</h3><p>Triggers can address components in their local context or target other components with absolute or relative paths.</p></article></div>
         <p class="quote">Describe the <span class="accent">component</span> in <span class="accent">markup.</span><br>Let the <span class="accent">hierarchy</span> provide the <span class="accent">context.</span></p>
-        <aside class="speaker-note"><h2>Speaker notes</h2><p>This is the key technical explanation. Discovery follows component hierarchy; declarative markup describes components. Together, these give SmarkForm the context to manage components without requiring authors to manually register and wire every child. The Semantic Web was personal inspiration for the author, not a standard SmarkForm implements. Around 2015, those ideas were tried in another project still in production, and lessons from it influenced SmarkForm.</p></aside>
       </div>
+        <aside class="speaker-note" id="notes-slide-11" data-note-slide="11">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-11-mode" aria-live="polite">Normal — press i to edit</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-11-body"><p>This is the key technical explanation. Discovery follows component hierarchy; declarative markup describes components. Together, these give SmarkForm the context to manage components without requiring authors to manually register and wire every child. The Semantic Web was personal inspiration for the author, not a standard SmarkForm implements. Around 2015, those ideas were tried in another project still in production, and lessons from it influenced SmarkForm.</p></div>
+      </aside>
     </section>
 
     <section class="slide resource-slide" aria-hidden="true" tabindex="-1" aria-labelledby="field-model-heading" inert>
       <div class="content"><p class="eyebrow">Everything is a field</p><h2 id="field-model-heading">Forms return <span class="accent">objects.</span> Lists return <span class="accent">arrays.</span></h2>
         <div class="resource-media"><img src="/assets/readme/field_model.svg" alt="Animated diagram of SmarkForm's unified field model: forms return objects, lists return arrays, and value fields return individual values; composite fields can nest." loading="lazy"></div>
         <div class="resource-row"><div class="resource-copy"><p>A list is specified as a single field (remember that forms are fields too) that is used for each item in the list. Forms and lists compose recursively.</p></div><a class="resource-link" href="/start_here/core_concepts" target="_blank" rel="noopener"><span class="resource-url">https://smarkform.bitifet.net/<wbr>start_here/<wbr>core_concepts</span><img class="resource-qr" src="/assets/presentations/qr-core-concepts.png" alt="QR code linking to Core Concepts."></a></div>
-        <aside class="speaker-note"><h2>Speaker notes</h2><p>Use the diagram to reinforce that forms and lists are fields, not separate unrelated mechanisms. A list returns an array; the item field type decides whether its values are scalars, objects, or another composite structure.</p></aside>
       </div>
+        <aside class="speaker-note" id="notes-slide-12" data-note-slide="12">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-12-mode" aria-live="polite">Normal — press i to edit</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-12-body"><p>Use the diagram to reinforce that forms and lists are fields, not separate unrelated mechanisms. A list returns an array; the item field type decides whether its values are scalars, objects, or another composite structure.</p></div>
+      </aside>
     </section>
 
     <section class="slide resource-slide" aria-hidden="true" tabindex="-1" aria-labelledby="nested-heading" inert>
       <div class="content"><p class="eyebrow">From markup to data</p><h2 id="nested-heading">Nested structure. <span class="accent">Ordinary JSON.</span></h2>
         <div class="resource-media"><img src="/assets/readme/nested_data.gif" alt="Animation demonstrating nested SmarkForm form data changing in response to edits." loading="lazy"></div>
         <div class="resource-row"><div class="resource-copy"><p>A hierarchy of forms and lists becomes a nested data value.</p></div><a class="resource-link" href="/#how-smarkform-works" target="_blank" rel="noopener"><span class="resource-url">https://smarkform.bitifet.net/<wbr>#how-smarkform-works</span><img class="resource-qr" src="/assets/presentations/qr-nested-data.png" alt="QR code linking to the homepage's SmarkForm walkthrough."></a></div>
-        <aside class="speaker-note"><h2>Speaker notes</h2><p>Pause long enough for the animation to make sense. Point out the relationship between the visible components and their structured values. Link to the homepage for a fuller walkthrough rather than repeating documentation here.</p></aside>
       </div>
+        <aside class="speaker-note" id="notes-slide-13" data-note-slide="13">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-13-mode" aria-live="polite">Normal — press i to edit</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-13-body"><p>Pause long enough for the animation to make sense. Point out the relationship between the visible components and their structured values. Link to the homepage for a fuller walkthrough rather than repeating documentation here.</p></div>
+      </aside>
     </section>
 
     <section class="slide center-link-slide" aria-hidden="true" tabindex="-1" aria-labelledby="calculator-heading" inert>
       <div class="content"><p class="eyebrow">Beyond forms…</p><h2 id="calculator-heading">Example: A simple calculator</h2>
         <a class="public-link" href="/guides/beyond_forms#example-calculator:preview_fs" target="_blank" rel="noopener">https://smarkform.bitifet.net/guides/beyond_forms#example-calculator:preview_fs</a>
         <img class="resource-qr" src="/assets/presentations/qr-calculator.png" alt="QR code linking to the calculator example.">
-        <aside class="speaker-note"><h2>Speaker notes</h2><p>A calculator is not what people usually call a form, yet it still has components, values, relationships, and interactions. Use the linked Beyond Forms guide to demonstrate the keyboard-friendly calculator. Keep the focus on the same two principles: components are described declaratively and hierarchy supplies context.</p></aside>
       </div>
+        <aside class="speaker-note" id="notes-slide-14" data-note-slide="14">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-14-mode" aria-live="polite">Normal — press i to edit</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-14-body"><p>A calculator is not what people usually call a form, yet it still has components, values, relationships, and interactions. Use the linked Beyond Forms guide to demonstrate the keyboard-friendly calculator. Keep the focus on the same two principles: components are described declaratively and hierarchy supplies context.</p></div>
+      </aside>
     </section>
 
     <section class="slide center-link-slide" aria-hidden="true" tabindex="-1" aria-labelledby="pos-heading" inert>
       <div class="content"><p class="eyebrow">Same concept, further horizon</p><h2 id="pos-heading">Example: A Point-Of-Sale app</h2>
         <a class="public-link" href="/showcase_examples/examples#example-examples_product_catalog:preview_fs" target="_blank" rel="noopener">https://smarkform.bitifet.net/showcase_examples/examples#example-examples_product_catalog:preview_fs</a>
         <img class="resource-qr" src="/assets/presentations/qr-product-catalog.png" alt="QR code linking to the Product Catalog Back Office example.">
-        <aside class="speaker-note"><h2>Speaker notes</h2><p>Use this as a possible application. The linked Product Catalog example demonstrates the back-office product-picker portion: editable product image, name, and price; an Add to order button; and a native details dialog for description and stock. Its viewport-sized catalog frame stays fixed as products are added; the grid reflows and tiles scale down to fit more products. The demo order summary is local UI state only. It does not provide checkout, order persistence, inventory management, payment processing, pricing rules, tax calculations, or backend services. A fuller POS could add a cart with variable-length lines, quantities, product options, and customer information.</p><h3>Removed texts</h3><p>“A possible application, not a product claim”; “What about a point-of-sale app?”; “Products — Catalog · variations · options”; “Cart — Lines · quantities · nested details”; “Customer — Contact information · preferences”; “SmarkForm can help manage structure and interactions. The application still owns the business.”; the Kanban sample URL and its QR code.</p></aside>
       </div>
+        <aside class="speaker-note" id="notes-slide-15" data-note-slide="15">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-15-mode" aria-live="polite">Normal — press i to edit</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-15-body"><p>Use this as a possible application. The linked Product Catalog example demonstrates the back-office product-picker portion: editable product image, name, and price; an Add to order button; and a native details dialog for description and stock. Its viewport-sized catalog frame stays fixed as products are added; the grid reflows and tiles scale down to fit more products. The demo order summary is local UI state only. It does not provide checkout, order persistence, inventory management, payment processing, pricing rules, tax calculations, or backend services. A fuller POS could add a cart with variable-length lines, quantities, product options, and customer information.</p><h3>Removed texts</h3><p>“A possible application, not a product claim”; “What about a point-of-sale app?”; “Products — Catalog · variations · options”; “Cart — Lines · quantities · nested details”; “Customer — Contact information · preferences”; “SmarkForm can help manage structure and interactions. The application still owns the business.”; the Kanban sample URL and its QR code.</p></div>
+      </aside>
     </section>
 
     <section class="slide" aria-hidden="true" tabindex="-1" aria-labelledby="principle-heading" inert>
       <div class="content"><p class="eyebrow">The design principle</p><h2 id="principle-heading">Keep the freedom of HTML.<br>Lose the <span class="accent">repetitive plumbing.</span></h2>
         <div class="diagram"><div class="box"><strong>Your application</strong><p>Markup · CSS · semantics · business logic</p></div><span class="arrow" aria-hidden="true">+</span><div class="box"><strong>SmarkForm</strong><p>Reusable component structure and interactions</p></div></div>
-        <aside class="speaker-note"><h2>Speaker notes</h2><p>The developer remains in control of markup, structure, styling, and application logic. SmarkForm provides reusable infrastructure so the developer can focus more attention on the actual application.</p></aside>
       </div>
+        <aside class="speaker-note" id="notes-slide-16" data-note-slide="16">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-16-mode" aria-live="polite">Normal — press i to edit</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-16-body"><p>The developer remains in control of markup, structure, styling, and application logic. SmarkForm provides reusable infrastructure so the developer can focus more attention on the actual application.</p></div>
+      </aside>
     </section>
 
     <section class="slide closing-slide" aria-hidden="true" tabindex="-1" aria-labelledby="closing-heading" inert>
@@ -336,8 +990,15 @@
         <br />
         <p class="eyebrow">Build the form. Not the plumbing.</p><h2 id="closing-heading">Let's bring web forms <span class="accent">back to the future.</span></h2>
         <p class="lead">Keep the freedom of HTML. Lose the repetitive form plumbing.</p>
-        <aside class="speaker-note"><h2>Speaker notes</h2><p>Close with the short summary: forms remain fundamental, but developers need not rebuild the same infrastructure repeatedly.</p></aside>
       </div>
+        <aside class="speaker-note" id="notes-slide-17" data-note-slide="17">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-17-mode" aria-live="polite">Normal — press i to edit</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-17-body"><p>Close with the short summary: forms remain fundamental, but developers need not rebuild the same infrastructure repeatedly.</p></div>
+      </aside>
     </section>
 
     <section class="slide closing-slide thankyou-slide" aria-hidden="true" tabindex="-1" aria-labelledby="thankyou-heading" inert>
@@ -349,8 +1010,15 @@
           <a class="closing-link" href="https://www.npmjs.com/package/smarkform" target="_blank" rel="noopener"><strong>npm</strong><img class="resource-qr" src="/assets/presentations/qr-npm.png" alt="QR code linking to the SmarkForm npm package."><small>https://www.npmjs.com/package/smarkform</small></a>
         </div>
         <h3>Any questions?</h3>
-        <aside class="speaker-note"><h2>Speaker notes</h2><p>Invite questions and give the audience time to scan or open the Documentation, GitHub, and npm links.</p></aside>
       </div>
+        <aside class="speaker-note" id="notes-slide-18" data-note-slide="18">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-18-mode" aria-live="polite">Normal — press i to edit</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-18-body"><p>Invite questions and give the audience time to scan or open the Documentation, GitHub, and npm links.</p></div>
+      </aside>
     </section>
 
     <dialog class="timer-dialog" id="timer-dialog" aria-labelledby="timer-heading">
@@ -384,7 +1052,8 @@
     <button type="button" id="next" aria-label="Next slide" title="Next slide (Right arrow / Page Down)">→</button>
     <output class="counter" id="counter" aria-live="polite">1 / 18</output>
     <span class="spacer"></span>
-    <span class="help">←/→ navigate · Space hide/show controls · Enter video · Backspace rewind · T timer · R ringtone · N notes · Alt+N notes JSON · F fullscreen · Esc</span>
+    <span class="help" id="controls-help">←/→ navigate · Space hide/show controls · Enter video · Backspace rewind · T timer · R ringtone · N notes · I edit · Alt+N notes JSON · F fullscreen · Esc</span>
+    <label class="lang-switcher" title="Language / Idioma"><span class="sr-only" id="lang-label">Language</span><select id="lang-select" aria-labelledby="lang-label"><option value="en">EN</option><option value="es">ES</option></select></label>
     <button type="button" class="notes-label" id="notes-toggle" aria-pressed="false" aria-label="Show speaker notes" title="Toggle speaker notes (N)">Notes</button>
     <button type="button" id="fullscreen-toggle" aria-label="Enter presentation fullscreen" title="Toggle fullscreen (F)">⛶</button>
   </nav>
@@ -409,6 +1078,8 @@
       const timerConfirmNo = document.getElementById('timer-confirm-no');
       const notesJsonDialog = document.getElementById('notes-json-dialog');
       const notesJsonOutput = document.getElementById('notes-json-output');
+      const notesJsonCopy = document.getElementById('notes-json-copy');
+      const notesJsonDownload = document.getElementById('notes-json-download');
       ringtone.preload = 'auto';
       ringtone.loop = true;
       ringtone.volume = 1;
@@ -421,15 +1092,127 @@
       let timerRunning = false;
       let pendingTimerConfirmation = null;
       let notesVisible = false;
+      let notesInsertMode = false;
+      let notesFullscreen = false;
       const defaultProgressEndColor = '#67e8f9';
 
-      slides.forEach(slide => {
-        const notes = slide.querySelector('.speaker-note');
-        if (!notes) return;
-        notes.contentEditable = 'true';
-        notes.setAttribute('aria-label', 'Editable speaker notes');
-        notes.title = 'Editable speaker notes';
-      });
+      const presentationTexts = JSON.parse(document.getElementById('presentation-texts').textContent);
+      let currentLang = presentationTexts.defaultLang || 'en';
+      const langSelect = document.getElementById('lang-select');
+
+      function t(obj) {
+        if (obj == null) return '';
+        if (typeof obj === 'string') return obj;
+        return obj[currentLang] ?? obj[presentationTexts.defaultLang] ?? Object.values(obj)[0] ?? '';
+      }
+      function ui(key, vars = {}) {
+        let text = t(presentationTexts.ui?.[key]);
+        for (const [name, value] of Object.entries(vars)) text = String(text).replaceAll(`{${name}}`, String(value));
+        return text;
+      }
+      function syncCurrentNoteToJson() {
+        const body = currentNoteBody();
+        const slideText = presentationTexts.slides[current];
+        if (body && slideText && slideText.notes) slideText.notes[currentLang] = body.innerHTML.trim();
+      }
+      function renderPresentationTexts() {
+        document.documentElement.lang = currentLang;
+        slides.forEach((slide, index) => {
+          const slideText = presentationTexts.slides[index] || {};
+          const body = (slideText.noteBodyId && document.getElementById(slideText.noteBodyId))
+            || slide.querySelector('.speaker-note-body');
+          if (body && slideText.notes) body.innerHTML = t(slideText.notes);
+          const content = slide.querySelector('.content');
+          if (content && slideText.content && t(slideText.content)) content.innerHTML = t(slideText.content);
+          if (slideText.label) slide.setAttribute('aria-label', t(slideText.label));
+          const attrs = slideText.attrs || {};
+          if (attrs.imgAlt) {
+            const img = slide.querySelector('img.visual-image, .resource-media img');
+            if (img) img.alt = t(attrs.imgAlt);
+          }
+          if (attrs.videoAria) {
+            const video = slide.querySelector('video');
+            if (video) video.setAttribute('aria-label', t(attrs.videoAria));
+          }
+        });
+        document.getElementById('presentation-controls').setAttribute('aria-label', ui('presentationLabel') || 'Presentation controls');
+        progress.setAttribute('aria-label', ui('progressLabel'));
+        document.getElementById('previous').setAttribute('aria-label', ui('previousSlide'));
+        document.getElementById('previous').title = ui('previousSlide') + ' (Left arrow / Page Up)';
+        document.getElementById('next').setAttribute('aria-label', ui('nextSlide'));
+        document.getElementById('next').title = ui('nextSlide') + ' (Right arrow / Page Down)';
+        notesButton.textContent = ui('notesButton');
+        notesButton.setAttribute('aria-label', notesVisible ? ui('notesHide') : ui('notesShow'));
+        document.getElementById('fullscreen-toggle').setAttribute('aria-label', document.fullscreenElement ? ui('fullscreenExit') : ui('fullscreenEnter'));
+        document.getElementById('fullscreen-toggle').title = (document.fullscreenElement ? ui('fullscreenExit') : ui('fullscreenEnter')) + ' (F)';
+        document.getElementById('controls-help').textContent = ui('help');
+        document.getElementById('lang-label').textContent = ui('languageLabel');
+        document.getElementById('timer-heading').textContent = ui('timerHeading');
+        document.getElementById('timer-close').setAttribute('aria-label', ui('timerClose'));
+        document.querySelector('label[for="expected-duration"]').textContent = ui('timerDurationLabel');
+        document.getElementById('duration-hint').textContent = ui('timerDurationHint');
+        document.querySelector('.timer-display > span').textContent = ui('timerRemaining');
+        timerToggle.setAttribute('aria-label', timerRunning ? ui('timerStop') : ui('timerStart'));
+        document.getElementById('timer-confirm-heading').textContent = ui('timerConfirmHeading');
+        timerConfirmYes.textContent = ui('timerConfirm');
+        timerConfirmNo.textContent = ui('timerCancel');
+        document.getElementById('notes-json-heading').textContent = ui('notesJsonHeading');
+        document.getElementById('notes-json-close').setAttribute('aria-label', ui('notesJsonClose'));
+        document.getElementById('notes-json-description').textContent = ui('notesJsonDescription');
+        if (notesJsonCopy.textContent !== ui('notesJsonCopied') && notesJsonCopy.textContent !== ui('notesJsonCopyFailed')) notesJsonCopy.textContent = ui('notesJsonCopy');
+        notesJsonDownload.textContent = ui('notesJsonDownload');
+        slides.forEach(slide => {
+          const h2 = slide.querySelector('.speaker-note-chrome h2');
+          if (h2) h2.textContent = ui('notesHeading');
+          const mode = slide.querySelector('.speaker-note-mode');
+          if (mode) mode.textContent = notesInsertMode ? ui('notesModeInsert') : ui('notesModeNormal');
+          const body = slide.querySelector('.speaker-note-body');
+          if (body) body.setAttribute('aria-label', ui('notesBodyAria'));
+          const fs = slide.querySelector('[data-notes-fullscreen]');
+          if (fs) {
+            fs.textContent = notesFullscreen ? ui('notesExitFullscreen') : ui('notesFullscreen');
+            fs.setAttribute('aria-label', notesFullscreen ? ui('notesExitFullscreenAria') : ui('notesFullscreenAria'));
+            fs.setAttribute('aria-pressed', String(notesFullscreen));
+          }
+        });
+        counter.value = `${current + 1} / ${slides.length}`;
+        counter.textContent = counter.value;
+        if (langSelect.value !== currentLang) langSelect.value = currentLang;
+      }
+
+      function currentNote() { return slides[current].querySelector('.speaker-note'); }
+      function currentNoteBody() { return slides[current].querySelector('.speaker-note-body'); }
+      function setNoteMode(insert) {
+        const wasInsert = notesInsertMode;
+        notesInsertMode = Boolean(insert) && notesVisible;
+        if (wasInsert && !notesInsertMode) syncCurrentNoteToJson();
+        slides.forEach(slide => {
+          const body = slide.querySelector('.speaker-note-body');
+          const mode = slide.querySelector('.speaker-note-mode');
+          if (body) {
+            body.contentEditable = notesInsertMode ? 'true' : 'false';
+            body.setAttribute('aria-label', ui('notesBodyAria'));
+            body.setAttribute('role', 'textbox');
+            body.setAttribute('aria-multiline', 'true');
+          }
+          if (mode) mode.textContent = notesInsertMode ? ui('notesModeInsert') : ui('notesModeNormal');
+        });
+        if (notesInsertMode) currentNoteBody()?.focus();
+        else if (notesVisible) currentNoteBody()?.blur?.();
+      }
+      function setNotesFullscreen(open) {
+        notesFullscreen = Boolean(open);
+        slides.forEach(slide => {
+          const notes = slide.querySelector('.speaker-note');
+          const btn = slide.querySelector('[data-notes-fullscreen]');
+          if (notes) notes.classList.toggle('fullscreen', notesFullscreen);
+          if (btn) {
+            btn.textContent = notesFullscreen ? ui('notesExitFullscreen') : ui('notesFullscreen');
+            btn.setAttribute('aria-pressed', String(notesFullscreen));
+            btn.setAttribute('aria-label', notesFullscreen ? ui('notesExitFullscreenAria') : ui('notesFullscreenAria'));
+          }
+        });
+      }
 
       function setNotes(open) {
         notesVisible = Boolean(open);
@@ -438,24 +1221,39 @@
           if (notes) notes.classList.toggle('open', notesVisible);
         });
         notesButton.setAttribute('aria-pressed', String(notesVisible));
-        notesButton.setAttribute('aria-label', notesVisible ? 'Hide speaker notes' : 'Show speaker notes');
+        notesButton.setAttribute('aria-label', notesVisible ? ui('notesHide') : ui('notesShow'));
+        setNoteMode(false);
+        if (!notesVisible) setNotesFullscreen(false);
       }
 
+      slides.forEach(slide => {
+        slide.querySelectorAll('[data-notes-fullscreen]').forEach(button => {
+          button.addEventListener('click', () => setNotesFullscreen(!notesFullscreen));
+        });
+      });
+
+      langSelect.addEventListener('change', () => {
+        if (notesInsertMode) { syncCurrentNoteToJson(); setNoteMode(false); }
+        currentLang = langSelect.value;
+        renderPresentationTexts();
+      });
+
+      renderPresentationTexts();
+      setNotes(false);
+
       function currentNotesAsJson() {
+        if (notesInsertMode) syncCurrentNoteToJson();
         return slides.map((slide, index) => {
-          const labelledHeading = slide.getAttribute('aria-labelledby');
-          const heading = labelledHeading && document.getElementById(labelledHeading);
-          const contentHeading = slide.querySelector('.content h1, .content h2');
-          const title = (heading || contentHeading)?.textContent.trim()
+          const slideText = presentationTexts.slides[index] || {};
+          const title = (slideText.label && t(slideText.label))
             || slide.getAttribute('aria-label')
             || `Slide ${index + 1}`;
-          const note = slide.querySelector('.speaker-note');
-          const noteContent = note ? note.cloneNode(true) : null;
-          if (noteContent) noteContent.querySelector('h2')?.remove();
+          const noteBody = slide.querySelector('.speaker-note-body');
           return {
             number: index + 1,
+            id: slideText.id || `slide-${String(index + 1).padStart(2, '0')}`,
             title,
-            notes: noteContent ? noteContent.innerText.trim() : '',
+            notes: noteBody ? noteBody.innerText.trim() : '',
           };
         });
       }
@@ -486,7 +1284,8 @@
         progress.style.width = `${progressPercent}%`;
         progress.setAttribute('aria-valuenow', String(progressPercent));
         updateTimerDisplay();
-        slides[current].focus({ preventScroll: true });
+        if (notesInsertMode && notesVisible) currentNoteBody()?.focus();
+        else slides[current].focus({ preventScroll: true });
       }
 
       function toggleFullscreen() {
@@ -523,7 +1322,7 @@
         ringActive = false;
         ringtone.pause();
         try { ringtone.currentTime = 0; } catch (_) {}
-        document.getElementById('ring-status').textContent = 'Nokia ringtone stopped.';
+        document.getElementById('ring-status').textContent = ui('ringStopped');
       }
 
       function startRing() {
@@ -531,10 +1330,10 @@
         try { ringtone.currentTime = 0; } catch (_) {}
         ringtone.volume = 1;
         ringActive = true;
-        document.getElementById('ring-status').textContent = 'Nokia ringtone playing. Press R again to stop.';
+        document.getElementById('ring-status').textContent = ui('ringPlaying');
         ringtone.play().catch(() => {
           ringActive = false;
-          document.getElementById('ring-status').textContent = 'The Nokia ringtone could not be played in this browser.';
+          document.getElementById('ring-status').textContent = ui('ringFailed');
         });
       }
 
@@ -621,7 +1420,7 @@
         timerRunning = false;
         presentationStartedAt = null;
         timerToggle.textContent = '▶️';
-        timerToggle.setAttribute('aria-label', 'Start presentation timer');
+        timerToggle.setAttribute('aria-label', ui('timerStart'));
         timerToggle.setAttribute('aria-pressed', 'false');
         updateTimerDisplay();
       }
@@ -629,7 +1428,7 @@
       function startTimer() {
         const duration = parseExpectedDuration(durationInput.value);
         if (duration === null) {
-          durationInput.setCustomValidity('Enter the duration as hh:mm, for example 00:25.');
+          durationInput.setCustomValidity(ui('timerInvalidDuration'));
           durationInput.reportValidity();
           return;
         }
@@ -640,7 +1439,7 @@
         presentationStartedAt = performance.now();
         timerRunning = true;
         timerToggle.textContent = '⏹️';
-        timerToggle.setAttribute('aria-label', 'Stop presentation timer');
+        timerToggle.setAttribute('aria-label', ui('timerStop'));
         timerToggle.setAttribute('aria-pressed', 'true');
         updateTimerDisplay();
         timerInterval = setInterval(updateTimerDisplay, 250);
@@ -657,7 +1456,7 @@
         }
         const nextDuration = parseExpectedDuration(typedValue);
         if (nextDuration === null) {
-          durationInput.setCustomValidity('Enter the duration as hh:mm, for example 00:25.');
+          durationInput.setCustomValidity(ui('timerInvalidDuration'));
           durationInput.reportValidity();
           durationInput.value = committedDurationText;
           durationInput.setCustomValidity('');
@@ -668,7 +1467,7 @@
         if (timerRunning && nextDuration !== expectedDurationMs) {
           const previousText = committedDurationText;
           openTimerConfirmation(
-            `Change the expected duration from ${previousText} to ${nextText}?`,
+            ui('timerChangeConfirm', {from: previousText, to: nextText}),
             () => {
               expectedDurationMs = nextDuration;
               committedDurationText = nextText;
@@ -692,7 +1491,7 @@
           startTimer();
           return;
         }
-        openTimerConfirmation('Stop the countdown and reset the presentation timer?', stopTimer);
+        openTimerConfirmation(ui('timerStopConfirm'), stopTimer);
       });
       timerConfirmYes.addEventListener('click', () => {
         resolveTimerConfirmation(true);
@@ -704,13 +1503,11 @@
       });
       timerConfirm.addEventListener('cancel', () => resolveTimerConfirmation(false));
       document.getElementById('timer-close').addEventListener('click', () => timerDialog.close());
-      const notesJsonCopy = document.getElementById('notes-json-copy');
-      const notesJsonDownload = document.getElementById('notes-json-download');
       notesJsonCopy.addEventListener('click', async () => {
         const text = notesJsonOutput.textContent || '';
         try {
           await navigator.clipboard.writeText(text);
-          notesJsonCopy.textContent = 'Copied!';
+          notesJsonCopy.textContent = ui('notesJsonCopied');
         } catch (_error) {
           notesJsonOutput.focus();
           const selection = window.getSelection();
@@ -719,9 +1516,9 @@
           selection.removeAllRanges();
           selection.addRange(range);
           const copied = document.execCommand?.('copy');
-          notesJsonCopy.textContent = copied ? 'Copied!' : 'Copy failed';
+          notesJsonCopy.textContent = copied ? ui('notesJsonCopied') : ui('notesJsonCopyFailed');
         }
-        window.setTimeout(() => { notesJsonCopy.textContent = 'Copy JSON'; }, 1500);
+        window.setTimeout(() => { notesJsonCopy.textContent = ui('notesJsonCopy'); }, 1500);
       });
       notesJsonDownload.addEventListener('click', () => {
         const text = notesJsonOutput.textContent || '';
@@ -746,24 +1543,35 @@
       });
       document.addEventListener('fullscreenchange', () => {
         const button = document.getElementById('fullscreen-toggle');
-        button.setAttribute('aria-label', document.fullscreenElement ? 'Exit presentation fullscreen' : 'Enter presentation fullscreen');
+        button.setAttribute('aria-label', document.fullscreenElement ? ui('fullscreenExit') : ui('fullscreenEnter'));
+        button.title = (document.fullscreenElement ? ui('fullscreenExit') : ui('fullscreenEnter')) + ' (F)';
       });
 
       document.addEventListener('keydown', event => {
         const target = event.target;
-        const notesEditor = target.closest && target.closest('.speaker-note[contenteditable="true"]');
+        const noteBody = target.closest && target.closest('.speaker-note-body');
+        const inNotesInsert = notesInsertMode && notesVisible && Boolean(noteBody);
         const editing = target.matches('input, textarea, select, [contenteditable="true"]') || target.isContentEditable;
-        if (event.key.toLowerCase() === 'n' && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
-          && !event.repeat && !timerDialog.open && !timerConfirm.open && (!editing || notesEditor)) {
-          event.preventDefault();
-          openNotesJson();
-          return;
-        }
+
         if (event.key === 'Escape') {
           if (notesJsonDialog.open || timerDialog.open || timerConfirm.open) return;
-          if (notesVisible) { setNotes(false); event.preventDefault(); }
+          if (inNotesInsert) { setNoteMode(false); event.preventDefault(); return; }
+          if (notesFullscreen) { setNotesFullscreen(false); event.preventDefault(); return; }
+          if (notesVisible) { setNotes(false); event.preventDefault(); return; }
           if (document.fullscreenElement) document.exitFullscreen?.();
           stopRing();
+          return;
+        }
+
+        if (inNotesInsert) {
+          if (event.key === 'Tab') event.preventDefault();
+          return;
+        }
+
+        if (event.key.toLowerCase() === 'n' && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
+          && !event.repeat && !timerDialog.open && !timerConfirm.open) {
+          event.preventDefault();
+          openNotesJson();
           return;
         }
         if (event.key.toLowerCase() === 't' && !editing && !event.altKey && !event.ctrlKey && !event.metaKey && !event.repeat && !notesJsonDialog.open && !timerConfirm.open) {
@@ -773,6 +1581,7 @@
         }
         if (notesJsonDialog.open || timerDialog.open || timerConfirm.open) return;
         if (event.key === ' ') {
+          if (target.closest('button, a, input, textarea, select, [contenteditable="true"]')) return;
           event.preventDefault();
           if (!event.repeat) toggleControls();
           return;
@@ -783,6 +1592,7 @@
           ringActive ? stopRing() : startRing();
           return;
         }
+        if (event.key.toLowerCase() === 'i' && notesVisible && !event.repeat) { event.preventDefault(); setNoteMode(true); return; }
         if (event.key.toLowerCase() === 'n' && !event.shiftKey) { event.preventDefault(); setNotes(!notesVisible); return; }
         if (event.key.toLowerCase() === 'f') { event.preventDefault(); toggleFullscreen(); return; }
         if (event.key === 'Enter' && !event.repeat && slides[current].classList.contains('video-slide')) {

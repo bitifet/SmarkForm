@@ -34,23 +34,39 @@ test('presentation Space toggles only the navigation bar and progress spans the 
         .toBe(await page.evaluate(() => window.innerWidth));
 });
 
-test('presentation notes stay visible between slides, are editable, and export as titled JSON', async ({ page }) => {
+test('presentation notes stay visible between slides, use vim modes, and export as titled JSON', async ({ page }) => {
     await page.setContent(htmlWithStubAudio());
 
     const notesButton = page.locator('#notes-toggle');
     const activeSlide = page.locator('.slide.active');
     const firstNotes = activeSlide.locator('.speaker-note');
-    await expect(firstNotes).toHaveAttribute('contenteditable', 'true');
+    const firstBody = activeSlide.locator('.speaker-note-body');
+    await expect(firstBody).toHaveAttribute('contenteditable', 'false');
     await notesButton.click();
     await expect(firstNotes).toBeVisible();
+    await expect(firstBody).toHaveAttribute('contenteditable', 'false');
+    await expect(firstNotes.locator('.speaker-note-mode')).toContainText('Normal');
+
+    await page.keyboard.press('i');
+    await expect(firstBody).toHaveAttribute('contenteditable', 'true');
+    await expect(firstNotes.locator('.speaker-note-mode')).toContainText('Insert');
+    await page.keyboard.press('Escape');
+    await expect(firstBody).toHaveAttribute('contenteditable', 'false');
+    await expect(firstNotes).toBeVisible();
+
     await page.keyboard.press('ArrowRight');
     const secondSlide = page.locator('.slide.active');
     const secondNotes = secondSlide.locator('.speaker-note');
+    const secondBody = secondSlide.locator('.speaker-note-body');
     await expect(secondNotes).toBeVisible();
     await expect(notesButton).toHaveAttribute('aria-pressed', 'true');
 
-    await secondNotes.locator('p').evaluate(node => { node.textContent = 'Updated notes for review.'; });
-    await secondNotes.locator('p').focus();
+    await page.keyboard.press('i');
+    await expect(secondBody).toHaveAttribute('contenteditable', 'true');
+    await secondBody.locator('p').evaluate(node => { node.textContent = 'Updated notes for review.'; });
+    await page.keyboard.press('Escape');
+    await expect(secondBody).toHaveAttribute('contenteditable', 'false');
+
     await page.keyboard.press('Alt+N');
 
     const dialog = page.locator('#notes-json-dialog');
@@ -95,6 +111,56 @@ test('presentation notes stay visible between slides, are editable, and export a
     await page.locator('#next').click();
     await expect(page.locator('.slide.active .speaker-note')).toBeHidden();
     await expect(notesButton).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('presentation notes fullscreen and insert mode do not capture space', async ({ page }) => {
+    await page.setContent(htmlWithStubAudio());
+
+    const notesButton = page.locator('#notes-toggle');
+    const controls = page.locator('#presentation-controls');
+    await notesButton.click();
+    const notes = page.locator('.slide.active .speaker-note');
+    const body = page.locator('.slide.active .speaker-note-body');
+    await page.keyboard.press('i');
+    await expect(body).toHaveAttribute('contenteditable', 'true');
+    await page.keyboard.press('Space');
+    await expect(controls).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(body).toHaveAttribute('contenteditable', 'false');
+    await expect(notes).toBeVisible();
+
+    await notes.locator('[data-notes-fullscreen]').click();
+    await expect(notes).toHaveClass(/fullscreen/);
+    await page.keyboard.press('Escape');
+    await expect(notes).not.toHaveClass(/fullscreen/);
+    await expect(notes).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(notes).toBeHidden();
+});
+
+test('presentation language switch renders translated texts and notes come from JSON source', async ({ page }) => {
+    await page.setContent(htmlWithStubAudio());
+
+    const firstBody = page.locator('.slide.active .speaker-note-body');
+    await expect(firstBody).toContainText('Welcome the audience.');
+    await expect(page.locator('#notes-toggle')).toHaveText('Notes');
+    await expect(page.locator('#controls-help')).toContainText('navigate');
+
+    await page.locator('#lang-select').selectOption('es');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+    await expect(page.locator('#notes-toggle')).toHaveText('Notas');
+    await expect(page.locator('#controls-help')).toContainText('navegar');
+    await expect(firstBody).toContainText('Da la bienvenida al público.');
+    await expect(page.locator('#previous')).toHaveAttribute('aria-label', 'Diapositiva anterior');
+
+    await page.locator('#notes-toggle').click();
+    await page.keyboard.press('i');
+    await firstBody.locator('p').evaluate(node => { node.textContent = 'Nota editada.'; });
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Alt+N');
+    const notes = JSON.parse(await page.locator('#notes-json-output').textContent());
+    expect(notes[0]).toMatchObject({number: 1, id: 'slide-01', notes: 'Nota editada.'});
 });
 
 test('holding the video play shortcut does not pause on a repeated keydown', async ({ page }) => {
