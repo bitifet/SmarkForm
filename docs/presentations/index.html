@@ -161,8 +161,9 @@
     .timer-confirm p { margin: 0 0 1.2rem; font-size: 1.1rem; }
     .timer-confirm-actions { display: flex; justify-content: flex-end; gap: .7rem; }
     .timer-confirm button, .timer-close, .notes-json-dialog button { min-height: 2.7rem; padding: .55rem .85rem; border: 1px solid var(--line); border-radius: .55rem; color: var(--ink); background: #292a48; font: inherit; cursor: pointer; }
-    .notes-json-dialog { width: min(54rem, calc(100vw - 2rem)); max-height: min(88vh, 52rem); overflow: auto; }
-    .notes-json-dialog pre { max-height: 65vh; overflow: auto; margin: 1rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: .65rem; background: #111225; color: #e9e3ff; font: .9rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; }
+    .notes-json-dialog { width: min(54rem, calc(100vw - 2rem)); max-height: min(88vh, 52rem); overflow: hidden; }
+    .notes-json-dialog[open] { display: flex; flex-direction: column; }
+    .notes-json-dialog pre { flex: 1 1 auto; min-height: 0; overflow: auto; margin: 1rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: .65rem; background: #111225; color: #e9e3ff; font: .9rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; }
     .notes-json-actions { justify-content: flex-start; margin-top: 1rem; }
     .notes-json-dialog .timer-close:focus-visible, .notes-json-dialog pre:focus-visible, .notes-json-dialog button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
     .timer-confirm button:focus-visible, .timer-close:focus-visible, .timer-toggle:focus-visible, .timer-dialog input:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
@@ -226,8 +227,8 @@
   </style>
 </head>
 <body>
-  <script id="presentation-texts" type="application/json">
-{
+  <script>
+    const PRESENTATION_TEXTS = {
   "defaultLang": "en",
   "languages": [
     {
@@ -759,7 +760,7 @@
       "noteBodyId": "notes-slide-18-body"
     }
   ]
-}
+};
   </script>
   <main class="deck" id="deck" aria-label="SmarkForm presentation">
     <div class="progress" id="progress" role="progressbar" aria-label="Presentation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
@@ -1096,7 +1097,7 @@
       let notesFullscreen = false;
       const defaultProgressEndColor = '#67e8f9';
 
-      const presentationTexts = JSON.parse(document.getElementById('presentation-texts').textContent);
+      const presentationTexts = PRESENTATION_TEXTS;
       let currentLang = presentationTexts.defaultLang || 'en';
       const langSelect = document.getElementById('lang-select');
 
