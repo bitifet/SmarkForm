@@ -438,7 +438,8 @@
         }
       },
       "noteId": "notes-slide-1",
-      "noteBodyId": "notes-slide-1-body"
+      "noteBodyId": "notes-slide-1-body",
+      "weight": 0.55
     },
     {
       "id": "slide-02",
@@ -461,7 +462,8 @@
         }
       },
       "noteId": "notes-slide-2",
-      "noteBodyId": "notes-slide-2-body"
+      "noteBodyId": "notes-slide-2-body",
+      "weight": 0.5
     },
     {
       "id": "slide-03",
@@ -484,7 +486,8 @@
         }
       },
       "noteId": "notes-slide-3",
-      "noteBodyId": "notes-slide-3-body"
+      "noteBodyId": "notes-slide-3-body",
+      "weight": 0.55
     },
     {
       "id": "slide-04",
@@ -507,7 +510,8 @@
         }
       },
       "noteId": "notes-slide-4",
-      "noteBodyId": "notes-slide-4-body"
+      "noteBodyId": "notes-slide-4-body",
+      "weight": 0.45
     },
     {
       "id": "slide-05",
@@ -530,7 +534,8 @@
         }
       },
       "noteId": "notes-slide-5",
-      "noteBodyId": "notes-slide-5-body"
+      "noteBodyId": "notes-slide-5-body",
+      "weight": 0.75
     },
     {
       "id": "slide-06",
@@ -553,7 +558,8 @@
         }
       },
       "noteId": "notes-slide-6",
-      "noteBodyId": "notes-slide-6-body"
+      "noteBodyId": "notes-slide-6-body",
+      "weight": 0.35
     },
     {
       "id": "slide-07",
@@ -570,7 +576,8 @@
         "es": "DRY"
       },
       "noteId": "notes-slide-7",
-      "noteBodyId": "notes-slide-7-body"
+      "noteBodyId": "notes-slide-7-body",
+      "weight": 0.55
     },
     {
       "id": "slide-08",
@@ -587,7 +594,8 @@
         "es": "Los desarrolladores repiten código. Los usuarios repiten aprendizaje."
       },
       "noteId": "notes-slide-8",
-      "noteBodyId": "notes-slide-8-body"
+      "noteBodyId": "notes-slide-8-body",
+      "weight": 0.55
     },
     {
       "id": "slide-09",
@@ -610,7 +618,8 @@
         }
       },
       "noteId": "notes-slide-9",
-      "noteBodyId": "notes-slide-9-body"
+      "noteBodyId": "notes-slide-9-body",
+      "weight": 0.3
     },
     {
       "id": "slide-10",
@@ -627,7 +636,8 @@
         "es": "Ejemplo: formulario de inscripción a una carrera"
       },
       "noteId": "notes-slide-10",
-      "noteBodyId": "notes-slide-10-body"
+      "noteBodyId": "notes-slide-10-body",
+      "weight": 0.65
     },
     {
       "id": "slide-11",
@@ -644,7 +654,8 @@
         "es": "Ejemplo: tablero Kanban"
       },
       "noteId": "notes-slide-11",
-      "noteBodyId": "notes-slide-11-body"
+      "noteBodyId": "notes-slide-11-body",
+      "weight": 0.65
     },
     {
       "id": "slide-12",
@@ -661,7 +672,8 @@
         "es": "Una jerarquía que se describe a sí misma."
       },
       "noteId": "notes-slide-12",
-      "noteBodyId": "notes-slide-12-body"
+      "noteBodyId": "notes-slide-12-body",
+      "weight": 0.75
     },
     {
       "id": "slide-13",
@@ -678,7 +690,8 @@
         "es": "Los formularios devuelven objetos. Las listas devuelven arrays."
       },
       "noteId": "notes-slide-13",
-      "noteBodyId": "notes-slide-13-body"
+      "noteBodyId": "notes-slide-13-body",
+      "weight": 0.75
     },
     {
       "id": "slide-14",
@@ -695,7 +708,8 @@
         "es": "Estructura anidada. JSON ordinario."
       },
       "noteId": "notes-slide-14",
-      "noteBodyId": "notes-slide-14-body"
+      "noteBodyId": "notes-slide-14-body",
+      "weight": 0.55
     },
     {
       "id": "slide-15",
@@ -712,7 +726,8 @@
         "es": "Ejemplo: una calculadora sencilla"
       },
       "noteId": "notes-slide-15",
-      "noteBodyId": "notes-slide-15-body"
+      "noteBodyId": "notes-slide-15-body",
+      "weight": 0.6
     },
     {
       "id": "slide-16",
@@ -729,7 +744,8 @@
         "es": "Ejemplo: una app de punto de venta"
       },
       "noteId": "notes-slide-16",
-      "noteBodyId": "notes-slide-16-body"
+      "noteBodyId": "notes-slide-16-body",
+      "weight": 0.55
     },
     {
       "id": "slide-17",
@@ -746,7 +762,8 @@
         "es": "Mantén la libertad del HTML. Deja atrás la fontanería repetitiva."
       },
       "noteId": "notes-slide-17",
-      "noteBodyId": "notes-slide-17-body"
+      "noteBodyId": "notes-slide-17-body",
+      "weight": 0.4
     },
     {
       "id": "slide-18",
@@ -763,7 +780,8 @@
         "es": "Traigamos los formularios web de vuelta al futuro."
       },
       "noteId": "notes-slide-18",
-      "noteBodyId": "notes-slide-18-body"
+      "noteBodyId": "notes-slide-18-body",
+      "weight": 0.75
     },
     {
       "id": "slide-19",
@@ -780,7 +798,8 @@
         "es": "¡Gracias!"
       },
       "noteId": "notes-slide-19",
-      "noteBodyId": "notes-slide-19-body"
+      "noteBodyId": "notes-slide-19-body",
+      "weight": 0.35
     }
   ]
 };
@@ -1429,18 +1448,22 @@
           document.documentElement.style.setProperty('--progress-end-color', defaultProgressEndColor);
           return;
         }
-        const durationPerSlide = expectedDurationMs / slides.length;
-        const expectedEnd = presentationStartedAt + durationPerSlide * (current + 1);
-        const expectedMiddle = expectedEnd - durationPerSlide / 2;
+        // The yellow→green→red interval stays the same for every slide
+        // (total duration divided by the number of slides). Only the expected
+        // midpoint moves, according to each slide's relative weight.
+        const interval = expectedDurationMs / slides.length;
+        const weight = slideWeights[current] ?? 1 / slides.length;
+        const offset = slideWeightOffsets[current] ?? current / slides.length;
+        const expectedMiddle = presentationStartedAt + expectedDurationMs * (offset + weight / 2);
         const difference = now - expectedMiddle;
         const yellow = '#facc15';
         const green = '#22c55e';
         const red = '#ef4444';
         let color;
-        if (difference < -durationPerSlide) color = yellow;
-        else if (difference > durationPerSlide) color = red;
-        else if (difference <= 0) color = interpolateColor(yellow, green, (difference + durationPerSlide) / durationPerSlide);
-        else color = interpolateColor(green, red, difference / durationPerSlide);
+        if (difference < -interval) color = yellow;
+        else if (difference > interval) color = red;
+        else if (difference <= 0) color = interpolateColor(yellow, green, (difference + interval) / interval);
+        else color = interpolateColor(green, red, difference / interval);
         document.documentElement.style.setProperty('--progress-end-color', color);
       }
 

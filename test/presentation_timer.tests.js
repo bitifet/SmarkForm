@@ -163,12 +163,20 @@ test('presentation language switch renders translated texts and notes come from 
     expect(notes[0]).toMatchObject({number: 1, id: 'slide-01', notes: 'Nota editada.'});
 });
 
-test('presentation slide texts place the messy-forms slide after the cover', () => {
+test('presentation slide texts define weights and the messy-forms slide follows the cover', () => {
     const match = presentationHtml.match(/const PRESENTATION_TEXTS\s*=\s*([\s\S]*?);\s*<\/script>/);
     expect(match).not.toBeNull();
     const data = JSON.parse(match[1]);
     expect(data.slides[0].label.en).toBe('SmarkForm');
-    expect(data.slides[1].label.en).toBe('Messy forms');
+    expect(data.slides[1]).toMatchObject({
+        label: {en: 'Messy forms'},
+        weight: expect.any(Number),
+    });
+    for (const slide of data.slides) {
+        expect(typeof slide.weight).toBe('number');
+        expect(slide.weight).toBeGreaterThan(0);
+        expect(slide.weight).toBeLessThanOrEqual(1);
+    }
 });
 
 test('holding the video play shortcut does not pause on a repeated keydown', async ({ page }) => {
