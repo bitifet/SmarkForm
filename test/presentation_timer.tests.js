@@ -74,7 +74,7 @@ test('presentation notes stay visible between slides, use vim modes, and export 
     const notes = JSON.parse(await page.locator('#notes-json-output').textContent());
     expect(notes).toHaveLength(await page.locator('.slide').count());
     expect(notes[0]).toMatchObject({number:1, title:'SmarkForm'});
-    expect(notes[0].notes).toContain('Welcome the audience.');
+    expect(notes[0].notes).toContain('Welcome and thanks.');
     expect(notes[1]).toMatchObject({number:2, title:'Messy forms', notes:'Updated notes for review.'});
 
     await page.evaluate(() => {
@@ -143,7 +143,7 @@ test('presentation language switch renders translated texts and notes come from 
     await page.setContent(htmlWithStubAudio());
 
     const firstBody = page.locator('.slide.active .speaker-note-body');
-    await expect(firstBody).toContainText('Welcome the audience.');
+    await expect(firstBody).toContainText('Welcome and thanks.');
     await expect(page.locator('#notes-toggle')).toHaveText('Notes');
     await expect(page.locator('#controls-help')).toContainText('navigate');
 
@@ -151,7 +151,7 @@ test('presentation language switch renders translated texts and notes come from 
     await expect(page.locator('html')).toHaveAttribute('lang', 'es');
     await expect(page.locator('#notes-toggle')).toHaveText('Notas');
     await expect(page.locator('#controls-help')).toContainText('navegar');
-    await expect(firstBody).toContainText('Da la bienvenida al público.');
+    await expect(firstBody).toContainText('Bienvenida y agradecimientos.');
     await expect(page.locator('#previous')).toHaveAttribute('aria-label', 'Diapositiva anterior');
 
     await page.locator('#notes-toggle').click();
