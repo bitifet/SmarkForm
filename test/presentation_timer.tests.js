@@ -63,7 +63,7 @@ test('presentation notes stay visible between slides, use vim modes, and export 
 
     await page.keyboard.press('i');
     await expect(secondBody).toHaveAttribute('contenteditable', 'true');
-    await secondBody.locator('p').evaluate(node => { node.textContent = 'Updated notes for review.'; });
+    await secondBody.evaluate(node => { node.innerHTML = '<p>Updated notes for review.</p>'; });
     await page.keyboard.press('Escape');
     await expect(secondBody).toHaveAttribute('contenteditable', 'false');
 
@@ -75,7 +75,7 @@ test('presentation notes stay visible between slides, use vim modes, and export 
     expect(notes).toHaveLength(await page.locator('.slide').count());
     expect(notes[0]).toMatchObject({number:1, title:'SmarkForm'});
     expect(notes[0].notes).toContain('Welcome the audience.');
-    expect(notes[1]).toMatchObject({number:2, title:'Login form screenshot', notes:'Updated notes for review.'});
+    expect(notes[1]).toMatchObject({number:2, title:'Messy forms', notes:'Updated notes for review.'});
 
     await page.evaluate(() => {
         window.__copiedNotesJson = null;
@@ -91,7 +91,7 @@ test('presentation notes stay visible between slides, use vim modes, and export 
     await expect(page.locator('#notes-json-copy')).toHaveText('Copied!');
     expect(JSON.parse(await page.evaluate(() => window.__copiedNotesJson))[1]).toMatchObject({
         number: 2,
-        title: 'Login form screenshot',
+        title: 'Messy forms',
         notes: 'Updated notes for review.',
     });
 
@@ -156,15 +156,24 @@ test('presentation language switch renders translated texts and notes come from 
 
     await page.locator('#notes-toggle').click();
     await page.keyboard.press('i');
-    await firstBody.locator('p').evaluate(node => { node.textContent = 'Nota editada.'; });
+    await firstBody.evaluate(node => { node.innerHTML = '<p>Nota editada.</p>'; });
     await page.keyboard.press('Escape');
     await page.keyboard.press('Alt+N');
     const notes = JSON.parse(await page.locator('#notes-json-output').textContent());
     expect(notes[0]).toMatchObject({number: 1, id: 'slide-01', notes: 'Nota editada.'});
 });
 
+test('presentation slide texts place the messy-forms slide after the cover', () => {
+    const match = presentationHtml.match(/const PRESENTATION_TEXTS\s*=\s*([\s\S]*?);\s*<\/script>/);
+    expect(match).not.toBeNull();
+    const data = JSON.parse(match[1]);
+    expect(data.slides[0].label.en).toBe('SmarkForm');
+    expect(data.slides[1].label.en).toBe('Messy forms');
+});
+
 test('holding the video play shortcut does not pause on a repeated keydown', async ({ page }) => {
     await page.setContent(htmlWithStubAudio());
+    await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
