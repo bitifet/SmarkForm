@@ -155,12 +155,10 @@ function smarkformSyncPreviewQr(container) {
     var qr = doc && doc.querySelector('.smarkform-maximized-qr');
     var link = qr && qr.querySelector('a');
     var image = qr && qr.querySelector('img');
-    var urlText = qr && qr.querySelector('.smarkform-maximized-qr-url');
     if (!link || !image) return;
     var shareUrl = new URL(window.location.href);
     shareUrl.hash = container.id + ':preview_fs';
     link.href = shareUrl.href;
-    if (urlText) urlText.textContent = shareUrl.href;
     image.src = 'https://api.qrserver.com/v1/create-qr-code/?size=320x320&format=png&data='
         + encodeURIComponent(shareUrl.href);
 }
@@ -608,7 +606,7 @@ function smarkformBuildEditorHtml(htmlSrc, hasDemoValue) {
 + '></textarea>\n'
 + '<button type="button" class="smarkform-editor-clear" aria-label="Clear JSON playground" title="Clear JSON playground">❌</button>\n'
 + '</div>\n'
-        + '        <div class="smarkform-maximized-qr"><a target="_blank" rel="noopener" aria-label="Open this example in a fullscreen preview"><img alt="QR code linking to this example preview"><span>Scan to open this example</span><span class="smarkform-maximized-qr-url"></span></a></div>\n'
+        + '        <div class="smarkform-maximized-qr"><a target="_blank" rel="noopener" aria-label="Open this example in a fullscreen preview"><img alt="QR code linking to this example preview"></a></div>\n'
         + '    </div>\n'
         + p.closeTag
         + (p.after || ''); /* append sibling <template> elements outside the form */
@@ -676,9 +674,8 @@ function smarkformRenderIframe(iframe, data, srcs, done) {
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-editor-arrow-horizontal{display:inline;}'
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr{display:flex;min-width:0;min-height:0;align-items:center;justify-content:center;text-align:center;}'
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr a{display:flex;max-width:100%;flex-direction:column;align-items:center;gap:.5rem;color:inherit;text-decoration:none;font:.8rem/1.3 system-ui,sans-serif;}'
-           + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr-url{max-width:100%;overflow-wrap:anywhere;text-align:center;user-select:text;-webkit-user-select:text;}'
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr img{display:block;width:min(100%,18rem);max-height:70vh;aspect-ratio:1;object-fit:contain;background:#fff;}'
-           + '@media (orientation:landscape){body.smarkform-maximized.smarkform-has-editor #myForm>.smarkform-editor-stack{display:grid;grid-template-columns:minmax(0,1fr) minmax(16rem,34vw) minmax(8rem,18vw);grid-template-rows:minmax(0,1fr) auto;gap:.5rem .75rem;align-items:stretch;}body.smarkform-maximized.smarkform-has-editor [data-smark-name="demo"]{grid-column:1;grid-row:1/3;}body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions-rail{grid-column:2;grid-row:2;}body.smarkform-maximized.smarkform-has-editor .smarkform-json-editor{grid-column:2;grid-row:1;width:100%;height:100%;overflow:hidden;}body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr{grid-column:3;grid-row:1/3;}}'
+           + '@media (orientation:landscape){body.smarkform-maximized.smarkform-has-editor #myForm>.smarkform-editor-stack{display:grid;grid-template-columns:minmax(0,1fr) minmax(16rem,34vw) minmax(8rem,18vw);grid-template-rows:minmax(0,1fr) auto;gap:.5rem .75rem;align-items:stretch;}body.smarkform-maximized.smarkform-has-editor [data-smark-name="demo"]{grid-column:1;grid-row:1/3;}body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions-rail{grid-column:2;grid-row:2;}body.smarkform-maximized.smarkform-has-editor .smarkform-json-editor{grid-column:2/4;grid-row:1;width:100%;height:100%;overflow:hidden;}body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr{grid-column:3;grid-row:2;}}'
            + '@media (orientation:portrait){body.smarkform-maximized.smarkform-has-editor #myForm>.smarkform-editor-stack{display:grid;grid-template-columns:minmax(0,1fr) minmax(7rem,30vw);grid-template-rows:minmax(0,1fr) minmax(0,30vh) auto;grid-template-rows:minmax(0,1fr) minmax(0,30dvh) auto;gap:.4rem;}body.smarkform-maximized.smarkform-has-editor [data-smark-name="demo"]{grid-column:1/3;grid-row:1;}body.smarkform-maximized.smarkform-has-editor .smarkform-json-editor{grid-column:1/3;grid-row:2;min-height:0;overflow:hidden;}body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions-rail{grid-column:1;grid-row:3;}body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr{grid-column:2;grid-row:3;}body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr img{width:min(100%,24vh);max-height:24vh;}body.smarkform-maximized.smarkform-has-editor .smarkform-json-editor-input{max-height:100%!important;}}';
     var S = 'script';
      var runtimeJs = data.jsRuntime && data.jsRuntime !== '-' ? data.jsRuntime : '';

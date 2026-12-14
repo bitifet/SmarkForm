@@ -582,7 +582,9 @@ test('sampletabs maximized editor keeps horizontal buttons under the textarea an
     await expect(stack).toBeVisible();
     await expect.poll(() => stack.evaluate(node => getComputedStyle(node).display)).toBe('grid');
     await expect.poll(() => frame.locator('.smarkform-json-editor').evaluate(node => getComputedStyle(node).gridColumnStart)).toBe('2');
+    await expect.poll(() => frame.locator('.smarkform-json-editor').evaluate(node => getComputedStyle(node).gridColumnEnd)).toBe('4');
     await expect.poll(() => qr.evaluate(node => getComputedStyle(node).gridColumnStart)).toBe('3');
+    await expect.poll(() => qr.evaluate(node => getComputedStyle(node).gridRowStart)).toBe('2');
     await expect(qr).toBeVisible();
     await expect.poll(() => rail.evaluate(node => getComputedStyle(node).transform)).toBe('none');
     await expect.poll(() => rail.evaluate(node => getComputedStyle(node).flexDirection)).toBe('column');
@@ -593,37 +595,42 @@ test('sampletabs maximized editor keeps horizontal buttons under the textarea an
         const actions = body.querySelector('.smarkform-editor-actions-rail');
         const qr = body.querySelector('.smarkform-maximized-qr');
         const textarea = body.querySelector('.smarkform-json-editor-input');
+        const qrImage = body.querySelector('.smarkform-maximized-qr img');
         const stack = body.querySelector('.smarkform-editor-stack');
         const buttons = Array.from(body.querySelectorAll('.smarkform-editor-actions button'));
         return {
             editor: editor.getBoundingClientRect().toJSON(),
             actions: actions.getBoundingClientRect().toJSON(),
             qr: qr.getBoundingClientRect().toJSON(),
+            qrImage: qrImage.getBoundingClientRect().toJSON(),
             textarea: textarea.getBoundingClientRect().toJSON(),
             stack: stack.getBoundingClientRect().toJSON(),
             buttonRects: buttons.map(button => button.getBoundingClientRect().toJSON()),
             qrHref: qr.querySelector('a').href,
             qrSrc: qr.querySelector('img').src,
-            qrVisibleLink: qr.querySelector('.smarkform-maximized-qr-url').textContent,
+            qrText: qr.textContent.trim(),
         };
     });
     expect(editorLayout.editor.height).toBeLessThan(editorLayout.stack.height);
     expect(editorLayout.actions.top).toBeGreaterThanOrEqual(editorLayout.editor.bottom - 1);
-    expect(editorLayout.qr.left).toBeGreaterThanOrEqual(editorLayout.editor.right - 1);
-    expect(editorLayout.qr.width).toBeGreaterThan(editorLayout.editor.width / 2);
+    expect(editorLayout.qr.top).toBeGreaterThanOrEqual(editorLayout.editor.bottom - 1);
+    expect(editorLayout.qr.left).toBeGreaterThanOrEqual(editorLayout.actions.right - 1);
+    expect(Math.abs((editorLayout.qrImage.left + editorLayout.qrImage.width / 2)
+        - (editorLayout.qr.left + editorLayout.qr.width / 2))).toBeLessThan(2);
+    expect(editorLayout.editor.width).toBeGreaterThan(editorLayout.actions.width);
     expect(editorLayout.buttonRects).toHaveLength(4);
     expect(editorLayout.buttonRects.every(rect => rect.width > rect.height)).toBe(true);
     expect(editorLayout.qrHref).toBe('about:blank#example-max:preview_fs');
-    expect(editorLayout.qrVisibleLink).toBe(editorLayout.qrHref);
     expect(editorLayout.qrSrc).toContain('api.qrserver.com/v1/create-qr-code/');
+    expect(editorLayout.qrText).toBe('');
     expect(decodeURIComponent(new URL(editorLayout.qrSrc).searchParams.get('data')))
         .toBe(editorLayout.qrHref);
 
     await container.locator('.tab-label[data-tab="html"]').click();
     await expect.poll(() => frame.locator('.smarkform-maximized-qr a').getAttribute('href'))
         .toBe('about:blank#example-max:preview_fs');
-    await expect.poll(() => frame.locator('.smarkform-maximized-qr-url').textContent())
-        .toBe('about:blank#example-max:preview_fs');
+    await expect.poll(() => frame.locator('.smarkform-maximized-qr').evaluate(node => node.textContent.trim()))
+        .toBe('');
 });
 
 test('sampletabs keeps the editor stacked in a maximized portrait preview', async ({ page }) => {
