@@ -604,6 +604,7 @@ test('sampletabs maximized editor keeps horizontal buttons under the textarea an
             buttonRects: buttons.map(button => button.getBoundingClientRect().toJSON()),
             qrHref: qr.querySelector('a').href,
             qrSrc: qr.querySelector('img').src,
+            qrVisibleLink: qr.querySelector('.smarkform-maximized-qr-url').textContent,
         };
     });
     expect(editorLayout.editor.height).toBeLessThan(editorLayout.stack.height);
@@ -613,12 +614,15 @@ test('sampletabs maximized editor keeps horizontal buttons under the textarea an
     expect(editorLayout.buttonRects).toHaveLength(4);
     expect(editorLayout.buttonRects.every(rect => rect.width > rect.height)).toBe(true);
     expect(editorLayout.qrHref).toBe('about:blank#example-max:preview_fs');
+    expect(editorLayout.qrVisibleLink).toBe(editorLayout.qrHref);
     expect(editorLayout.qrSrc).toContain('api.qrserver.com/v1/create-qr-code/');
     expect(decodeURIComponent(new URL(editorLayout.qrSrc).searchParams.get('data')))
         .toBe(editorLayout.qrHref);
 
     await container.locator('.tab-label[data-tab="html"]').click();
     await expect.poll(() => frame.locator('.smarkform-maximized-qr a').getAttribute('href'))
+        .toBe('about:blank#example-max:preview_fs');
+    await expect.poll(() => frame.locator('.smarkform-maximized-qr-url').textContent())
         .toBe('about:blank#example-max:preview_fs');
 });
 
