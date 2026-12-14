@@ -172,11 +172,51 @@ test('presentation slide texts define weights and the messy-forms slide follows 
         label: {en: 'Messy forms'},
         weight: expect.any(Number),
     });
+    expect(data.slides[6].label.en).toBe('Developers repeat code. Users repeat learning.');
+    expect(data.slides[7].label.en).toBe('DRY');
+    expect(data.slides[6].notes.en).toContain('recurring cost');
+    expect(data.slides[7].notes.en).toContain('principle that addresses');
+    expect(data.slides[3].notes.es).toContain('¡¡Y encima por duplicado!!');
+    expect(data.slides[4].notes.en).toContain('fall asleep');
+    expect(data.slides[5].notes.en).toContain('proof of concept');
     for (const slide of data.slides) {
         expect(typeof slide.weight).toBe('number');
         expect(slide.weight).toBeGreaterThan(0);
         expect(slide.weight).toBeLessThanOrEqual(1);
     }
+});
+
+test('presentation help hints are contextual and omit the redundant notes-edit hint', async ({ page }) => {
+    await page.setContent(htmlWithStubAudio());
+    const help = page.locator('#controls-help');
+    await expect(help).not.toContainText('R ringtone');
+    await expect(help).not.toContainText('I edit');
+    for (let index = 0; index < 8; index++) await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.slide.active')).toHaveClass(/ringtone-slide/);
+    await expect(help).toContainText('R ringtone');
+    await page.keyboard.press('ArrowRight');
+    await expect(help).not.toContainText('R ringtone');
+    await page.locator('#lang-select').selectOption('es');
+    await expect(help).not.toContainText('R tono');
+    await page.keyboard.press('ArrowLeft');
+    await expect(help).toContainText('R tono');
+});
+
+test('speaker notes show each slide duration from the normalized weight', async ({ page }) => {
+    await page.setContent(htmlWithStubAudio());
+    await page.keyboard.press('t');
+    await page.locator('#expected-duration').fill('00:01');
+    await page.locator('#timer-toggle').click();
+    await expect(page.locator('.slide.active [data-slide-duration]')).toHaveText('00:00:03');
+    await expect(page.locator('.slide.active [data-slide-duration]'))
+        .toHaveAttribute('title', 'Expected time for this slide: 00:00:03');
+
+    await page.locator('#timer-close').click();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.slide.active [data-slide-duration]')).toHaveText('00:00:02');
+    await page.locator('#lang-select').selectOption('es');
+    await expect(page.locator('.slide.active [data-slide-duration]'))
+        .toHaveAttribute('title', 'Tiempo previsto para esta diapositiva: 00:00:02');
 });
 
 test('holding the video play shortcut does not pause on a repeated keydown', async ({ page }) => {

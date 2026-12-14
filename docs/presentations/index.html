@@ -186,6 +186,7 @@
     .speaker-note-chrome { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-bottom: .7rem; }
     .speaker-note-chrome h2 { margin: 0; font-size: 1rem; letter-spacing: .06em; text-transform: uppercase; }
     .speaker-note-mode { color: var(--cyan); font-size: .85rem; }
+    .speaker-note-duration { color: var(--muted); font: .8rem ui-monospace, SFMono-Regular, Consolas, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .speaker-note-actions { display: flex; gap: .5rem; margin-left: auto; }
     .speaker-note-actions button { min-height: 2.2rem; padding: .35rem .7rem; border: 1px solid var(--line); border-radius: .5rem; color: var(--ink); background: #292a48; font: inherit; font-size: .85rem; cursor: pointer; }
     .speaker-note-actions button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
@@ -396,8 +397,8 @@
       "es": "Descargar JSON"
     },
     "help": {
-      "en": "←/→ navigate · Space hide/show controls · Enter video · Backspace rewind · T timer · R ringtone · N notes · I edit · Alt+N notes JSON · F fullscreen · Esc",
-      "es": "←/→ navegar · Espacio mostrar/ocultar controles · Enter vídeo · Retroceso rebobinar · T temporizador · R tono · N notas · I editar · Alt+N JSON de notas · F pantalla completa · Esc"
+      "en": "←/→ navigate · Space hide/show controls · Enter video · Backspace rewind · T timer · N notes · Alt+N notes JSON · F fullscreen · Esc",
+      "es": "←/→ navegar · Espacio mostrar/ocultar controles · Enter vídeo · Retroceso rebobinar · T temporizador · N notas · Alt+N JSON de notas · F pantalla completa · Esc"
     },
     "languageLabel": {
       "en": "Language",
@@ -414,6 +415,14 @@
     "ringFailed": {
       "en": "The Nokia ringtone could not be played in this browser.",
       "es": "No se pudo reproducir el tono Nokia en este navegador."
+    },
+    "helpRingtone": {
+      "en": "←/→ navigate · Space hide/show controls · Enter video · Backspace rewind · T timer · R ringtone · N notes · Alt+N notes JSON · F fullscreen · Esc",
+      "es": "←/→ navegar · Espacio mostrar/ocultar controles · Enter vídeo · Retroceso rebobinar · T temporizador · R tono · N notas · Alt+N JSON de notas · F pantalla completa · Esc"
+    },
+    "slideDurationTitle": {
+      "en": "Expected time for this slide: {duration}",
+      "es": "Tiempo previsto para esta diapositiva: {duration}"
     }
   },
   "slides": [
@@ -492,8 +501,8 @@
     {
       "id": "slide-04",
       "notes": {
-        "en": "<ul>\n  <li>...and she always sends me to register her and the girls.</li>\n  <li>We all live under the same roof.</li>\n  <li>The girls are identical twins, too.</li>\n  <li>Even their surnames are the same.</li>\n  <li>Their ID number only differs by one digit and the letter, because they couldn't find two consecutive numbers with the same letter.</li>\n  <li>And they did look...</li>\n</ul>",
-        "es": "<ul>\n  <li>...y siempre me manda inscribirla a ella y a las niñas.</li>\n  <li>Todos vivimos bajo el mismo techo.</li>\n  <li>Las niñas, además, son gemelas idénticas.</li>\n  <li>Hasta los apellidos tienen igual.</li>\n  <li>El DNI sólo cambia un dígito y la letra porque no encontraron dos consecutivos con la misma letra.</li>\n  <li>Que los buscaron...</li>\n</ul>"
+        "en": "<ul>\n  <li>...and she always sends me to register her and the girls.</li>\n  <li>We all live under the same roof.</li>\n  <li>The girls are identical twins, too.</li>\n  <li>Even their surnames are the same.</li>\n  <li>Their ID numbers differ by just one digit and the letter, because they couldn't find two consecutive numbers with the same letter.</li>\n  <li>And they did look...</li>\n  <li>With how long the clerk took to issue two ID cards, I bet that is exactly what they were doing...</li>\n  <li>Okay, let's not be too hard on them... Given how public administration works, I can only imagine what the forms they had to fill out were like...</li>\n  <li>And on top of that, in duplicate! That is how you end up with so many siblings whose surnames are spelled differently...</li>\n</ul>",
+        "es": "<ul>\n  <li>...y siempre me manda inscribirla a ella y a las niñas.</li>\n  <li>Todos vivimos bajo el mismo techo.</li>\n  <li>Las niñas, además, son gemelas idénticas.</li>\n  <li>Hasta los apellidos tienen igual.</li>\n  <li>El DNI sólo cambia un dígito y la letra porque no encontraron dos consecutivos con la misma letra.</li>\n  <li>Que los buscaron...</li>\n  <li>Con lo que tardó el funcionario para dos carnets, fijo que tuvo que estar haciendo eso...</li>\n  <li>Bueno, va... no seamos malos... Que, tratándose de la administración pública, no me quiero imaginar cómo serían los formularios que tuvo que rellenar...</li>\n  <li>¡¡Y encima por duplicado!! Así salen tantos hermanos con apellidos que se escriben distinto...</li>\n</ul>"
       },
       "content": {
         "en": "",
@@ -516,8 +525,8 @@
     {
       "id": "slide-05",
       "notes": {
-        "en": "<p>Play the video (it starts paused; Enter plays or pauses it, Backspace restarts it, Space toggles the bottom navigation bar, and clicking the video reveals its controls) and then briefly tell the origin story of the video: the initial idea was a proof of concept after asking an agent to configure a video-specialized agent. It was useful enough to grow into a more substantial project.</p>",
-        "es": "<p>Reproduce el vídeo (empieza en pausa; Enter lo reproduce o pausa, Retroceso lo reinicia, Espacio alterna la barra inferior de navegación y hacer clic en el vídeo muestra sus controles) y luego cuenta brevemente el origen del vídeo: la idea inicial fue una prueba de concepto tras pedir a un agente que configurara un agente especializado en vídeo. Fue lo bastante útil como para convertirse en un proyecto más serio.</p>"
+        "en": "<ul>\n  <li>Anyway, what can I tell you...</li>\n  <li>Well, I'm not that cruel, so before you all fall asleep, let's watch a slightly more entertaining video than me...</li>\n  <li>...even if it is a bit of a spoiler. That way, anyone who finds it interesting will be more motivated, and anyone who doesn't can fall asleep with a clear conscience.</li>\n  <li>( ▶️ Press <code>Enter</code> to play the video...)</li>\n  <li>[ ➡️ Next ] when it finishes.</li>\n</ul>",
+        "es": "<ul>\n  <li>En fin, qué os voy a contar...</li>\n  <li>Bueno, como no soy tan malo, antes de que os durmáis, vamos a ver un vídeo un poco más ameno que yo...</li>\n  <li>...aunque sea un poco spoiler. Pero así, quienes crean que puede interesarles estarán más motivados y quienes no, ya podrán dormirse con la conciencia tranquila.</li>\n  <li>( ▶️ <code>Enter</code> para reproducir el vídeo...)</li>\n  <li>[ ➡️ Siguiente ] al terminar.</li>\n</ul>"
       },
       "content": {
         "en": "",
@@ -540,8 +549,8 @@
     {
       "id": "slide-06",
       "notes": {
-        "en": "<p>SmarkForm does not eliminate JavaScript or application-specific behavior. The goal is to stop repeating generic infrastructure from form to form, while keeping the application developer in control.</p>",
-        "es": "<p>SmarkForm no elimina JavaScript ni el comportamiento específico de la aplicación. El objetivo es dejar de repetir infraestructura genérica de formulario en formulario, manteniendo el control en quien desarrolla la aplicación.</p>"
+        "en": "<ul>\n  <li>It is curious that this video was initially meant to be just a proof of concept...</li>\n  <li>I asked an agent whether, with the models available in OpenCode Go and Zen, it would be possible to configure an agent that could make a video like this from a few screen recordings.</li>\n  <li>It told me that none of them could generate video itself. But if I provided the screen recordings, it could use the available video-editing tools to put something similar together.</li>\n  <li>I asked it to prepare the agent configuration, reviewed it, and made a few test screen recordings without putting in much effort, since this was only a proof of concept.</li>\n  <li>It turned out so well that I decided to use it for the SmarkForm website homepage. The only change I asked for was to add the scene listing the other features, because otherwise it felt like, “Is that all...?”</li>\n  <li>And most importantly, none of what you saw was faked: the code snippets came from screen recordings where I scrolled by hand to show them. Not a comma was added or removed: the code you saw is ALL that is needed to implement the examples shown in the video. No tricks...</li>\n  <li>...apart from the library itself, of course.</li>\n  <li>But that is the point... [ ➡️ Next ]</li>\n</ul>",
+        "es": "<ul>\n  <li>Es curioso porque este vídeo inicialmente sólo tenía que ser una prueba de concepto...</li>\n  <li>Le pregunté a un agente si, con los modelos disponibles en OpenCode Go y Zen, se podría configurar un agente capaz de generar un vídeo de estas características a partir de unos cuantos screencasts.</li>\n  <li>Me dijo que ninguno podía generar vídeo propiamente. Pero que, si le proporcionaba los screencasts, podría utilizar las herramientas de edición de vídeo disponibles para componer algo parecido.</li>\n  <li>Le pedí que me preparara la configuración del agente, la revisé y preparé unos pocos screencasts de prueba, sin esmerarme demasiado porque sólo se trataba de una prueba de concepto.</li>\n  <li>Salió tan bien que decidí usarlo para la portada de la web de SmarkForm. El único retoque que le pedí fue añadir la escena que enumera el resto de funcionalidades, porque, si no, quedaba como en plan «¿esto es todo...?»</li>\n  <li>Y lo más importante es que nada de lo que habéis visto es falso: los fragmentos de código que habéis visto pasar provienen de sendos screencasts en los que hice scroll a mano para mostrarlos, y no sobra ni falta ninguna coma: el código que habéis visto es TODO lo que se necesita para implementar los ejemplos que aparecen en el vídeo. Sin trampa ni cartón...</li>\n  <li>...aparte de la librería propiamente dicha, claro.</li>\n  <li>Pero de eso se trata... [ ➡️ Siguiente ]</li>\n</ul>"
       },
       "content": {
         "en": "",
@@ -564,26 +573,8 @@
     {
       "id": "slide-07",
       "notes": {
-        "en": "<p>Each recurring responsibility is solvable. The cost is solving them repeatedly, with project-specific edge cases and maintenance. The interesting part of the application is usually not the plumbing.</p>",
-        "es": "<p>Cada responsabilidad recurrente tiene solución. El coste está en resolverlas una y otra vez, con casos límite específicos de cada proyecto y mantenimiento. Lo interesante de la aplicación normalmente no es la fontanería.</p>"
-      },
-      "content": {
-        "en": "<h2 class=\"dry-word\" id=\"dry-heading\">DRY</h2>",
-        "es": "<h2 class=\"dry-word\" id=\"dry-heading\">DRY</h2>"
-      },
-      "label": {
-        "en": "DRY",
-        "es": "DRY"
-      },
-      "noteId": "notes-slide-7",
-      "noteBodyId": "notes-slide-7-body",
-      "weight": 0.55
-    },
-    {
-      "id": "slide-08",
-      "notes": {
-        "en": "<p>HTML 2.0 included forms in 1995. More than three decades later, forms are still fundamental to the web, even as the applications around them have changed dramatically. Perhaps it is time to rethink the repeated work around forms. Then move on to the next slide.</p>",
-        "es": "<p>HTML 2.0 incluyó formularios en 1995. Más de tres décadas después, los formularios siguen siendo fundamentales en la web, aunque las aplicaciones que los rodean hayan cambiado enormemente. Quizá sea hora de replantear el trabajo repetido alrededor de los formularios. Luego pasa a la siguiente diapositiva.</p>"
+        "en": "<p>Now step back from the implementation and look at the recurring cost around forms. Developers repeat familiar behavior, maintain similar paths, and revisit the same edge cases; users have to relearn inconsistent interfaces. Forms have been part of the web since HTML 2.0 in 1995, and they remain fundamental. Let that repetition problem land before revealing the principle on the next slide.</p>",
+        "es": "<p>Ahora apartémonos un momento de la implementación y miremos el coste recurrente que rodea a los formularios. Los desarrolladores repiten comportamientos conocidos, mantienen rutas similares y vuelven a resolver los mismos casos límite; los usuarios tienen que reaprender interfaces inconsistentes. Los formularios están en la web desde HTML 2.0, en 1995, y siguen siendo fundamentales. Deja que cale el problema de la repetición antes de presentar el principio de la siguiente diapositiva.</p>"
       },
       "content": {
         "en": "<h2 id=\"repetition-heading\">Developers repeat <span class=\"accent\">code.</span><br>Users repeat <span class=\"accent\">learning.</span></h2>\n        <div class=\"grid\"><article class=\"card\"><h3>Developers</h3><ul><li>Reimplement familiar behavior</li><li>Maintain similar code paths</li><li>Revisit the same edge cases</li></ul></article><article class=\"card\"><h3>Users</h3><ul><li>Adapt to different interfaces</li><li>Relearn familiar tasks</li><li>Encounter inconsistent behavior</li></ul></article></div>",
@@ -592,6 +583,24 @@
       "label": {
         "en": "Developers repeat code. Users repeat learning.",
         "es": "Los desarrolladores repiten código. Los usuarios repiten aprendizaje."
+      },
+      "noteId": "notes-slide-7",
+      "noteBodyId": "notes-slide-7-body",
+      "weight": 0.55
+    },
+    {
+      "id": "slide-08",
+      "notes": {
+        "en": "<p>Here is the principle that addresses that repetition: DRY — Don’t Repeat Yourself. SmarkForm aims to make common form behavior reusable and declarative, while leaving application-specific behavior in the application developer’s hands. Then move on to the next example.</p>",
+        "es": "<p>Este es el principio que aborda esa repetición: DRY — Don’t Repeat Yourself («no te repitas»). SmarkForm busca que los comportamientos comunes de los formularios sean reutilizables y declarativos, mientras deja el comportamiento específico de cada aplicación en manos de quien la desarrolla. Después, pasa al siguiente ejemplo.</p>"
+      },
+      "content": {
+        "en": "<h2 class=\"dry-word\" id=\"dry-heading\">DRY</h2>",
+        "es": "<h2 class=\"dry-word\" id=\"dry-heading\">DRY</h2>"
+      },
+      "label": {
+        "en": "DRY",
+        "es": "DRY"
       },
       "noteId": "notes-slide-8",
       "noteBodyId": "notes-slide-8-body",
@@ -813,6 +822,7 @@
         <div class="speaker-note-chrome">
           <h2>Speaker notes</h2>
           <span class="speaker-note-mode" id="notes-slide-1-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
         <div class="speaker-note-body" id="notes-slide-1-body"><ul>
@@ -829,6 +839,7 @@
         <div class="speaker-note-chrome">
           <h2>Speaker notes</h2>
           <span class="speaker-note-mode" id="notes-slide-2-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
         <div class="speaker-note-body" id="notes-slide-2-body"><ul>
@@ -847,6 +858,7 @@
         <div class="speaker-note-chrome">
           <h2>Speaker notes</h2>
           <span class="speaker-note-mode" id="notes-slide-3-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
         <div class="speaker-note-body" id="notes-slide-3-body"><ul>
@@ -866,6 +878,7 @@
         <div class="speaker-note-chrome">
           <h2>Speaker notes</h2>
           <span class="speaker-note-mode" id="notes-slide-4-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
         <div class="speaker-note-body" id="notes-slide-4-body"><ul>
@@ -873,8 +886,11 @@
   <li>We all live under the same roof.</li>
   <li>The girls are identical twins, too.</li>
   <li>Even their surnames are the same.</li>
-  <li>Their ID number only differs by one digit and the letter, because they couldn't find two consecutive numbers with the same letter.</li>
+  <li>Their ID numbers differ by just one digit and the letter, because they couldn't find two consecutive numbers with the same letter.</li>
   <li>And they did look...</li>
+  <li>With how long the clerk took to issue two ID cards, I bet that is exactly what they were doing...</li>
+  <li>Okay, let's not be too hard on them... Given how public administration works, I can only imagine what the forms they had to fill out were like...</li>
+  <li>And on top of that, in duplicate! That is how you end up with so many siblings whose surnames are spelled differently...</li>
 </ul></div>
       </aside>
     </section>
@@ -885,9 +901,16 @@
         <div class="speaker-note-chrome">
           <h2>Speaker notes</h2>
           <span class="speaker-note-mode" id="notes-slide-5-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
-        <div class="speaker-note-body" id="notes-slide-5-body"><p>Play the video (it starts paused; Enter plays or pauses it, Backspace restarts it, Space toggles the bottom navigation bar, and clicking the video reveals its controls) and then briefly tell the origin story of the video: the initial idea was a proof of concept after asking an agent to configure a video-specialized agent. It was useful enough to grow into a more substantial project.</p></div>
+        <div class="speaker-note-body" id="notes-slide-5-body"><ul>
+  <li>Anyway, what can I tell you...</li>
+  <li>Well, I'm not that cruel, so before you all fall asleep, let's watch a slightly more entertaining video than me...</li>
+  <li>...even if it is a bit of a spoiler. That way, anyone who finds it interesting will be more motivated, and anyone who doesn't can fall asleep with a clear conscience.</li>
+  <li>( ▶️ Press <code>Enter</code> to play the video...)</li>
+  <li>[ ➡️ Next ] when it finishes.</li>
+</ul></div>
       </aside>
     </section>
 
@@ -897,9 +920,34 @@
         <div class="speaker-note-chrome">
           <h2>Speaker notes</h2>
           <span class="speaker-note-mode" id="notes-slide-6-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
-        <div class="speaker-note-body" id="notes-slide-6-body"><p>SmarkForm does not eliminate JavaScript or application-specific behavior. The goal is to stop repeating generic infrastructure from form to form, while keeping the application developer in control.</p></div>
+        <div class="speaker-note-body" id="notes-slide-6-body"><ul>
+  <li>It is curious that this video was initially meant to be just a proof of concept...</li>
+  <li>I asked an agent whether, with the models available in OpenCode Go and Zen, it would be possible to configure an agent that could make a video like this from a few screen recordings.</li>
+  <li>It told me that none of them could generate video itself. But if I provided the screen recordings, it could use the available video-editing tools to put something similar together.</li>
+  <li>I asked it to prepare the agent configuration, reviewed it, and made a few test screen recordings without putting in much effort, since this was only a proof of concept.</li>
+  <li>It turned out so well that I decided to use it for the SmarkForm website homepage. The only change I asked for was to add the scene listing the other features, because otherwise it felt like, “Is that all...?”</li>
+  <li>And most importantly, none of what you saw was faked: the code snippets came from screen recordings where I scrolled by hand to show them. Not a comma was added or removed: the code you saw is ALL that is needed to implement the examples shown in the video. No tricks...</li>
+  <li>...apart from the library itself, of course.</li>
+  <li>But that is the point... [ ➡️ Next ]</li>
+</ul></div>
+      </aside>
+    </section>
+
+    <section class="slide repetition-slide" aria-hidden="true" tabindex="-1" aria-labelledby="repetition-heading" inert>
+      <div class="content"><h2 id="repetition-heading">Developers repeat <span class="accent">code.</span><br>Users repeat <span class="accent">learning.</span></h2>
+        <div class="grid"><article class="card"><h3>Developers</h3><ul><li>Reimplement familiar behavior</li><li>Maintain similar code paths</li><li>Revisit the same edge cases</li></ul></article><article class="card"><h3>Users</h3><ul><li>Adapt to different interfaces</li><li>Relearn familiar tasks</li><li>Encounter inconsistent behavior</li></ul></article></div>
+      </div>
+        <aside class="speaker-note" id="notes-slide-7" data-note-slide="7">
+        <div class="speaker-note-chrome">
+          <h2>Speaker notes</h2>
+          <span class="speaker-note-mode" id="notes-slide-7-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
+          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
+        </div>
+        <div class="speaker-note-body" id="notes-slide-7-body"><p>Now step back from the implementation and look at the recurring cost around forms. Developers repeat familiar behavior, maintain similar paths, and revisit the same edge cases; users have to relearn inconsistent interfaces. Forms have been part of the web since HTML 2.0 in 1995, and they remain fundamental. Let that repetition problem land before revealing the principle on the next slide.</p></div>
       </aside>
     </section>
 
@@ -908,27 +956,14 @@
       <span class="dry-echo a11y" aria-hidden="true">a11y</span><span class="dry-echo ux" aria-hidden="true">UX</span><span class="dry-echo ui" aria-hidden="true">UI</span><span class="dry-echo dx" aria-hidden="true">DX</span><span class="dry-echo dom" aria-hidden="true">DOM</span>
       <div class="content"><h2 class="dry-word" id="dry-heading">DRY</h2>
       </div>
-        <aside class="speaker-note" id="notes-slide-7" data-note-slide="7">
-        <div class="speaker-note-chrome">
-          <h2>Speaker notes</h2>
-          <span class="speaker-note-mode" id="notes-slide-7-mode" aria-live="polite">Normal — press i to edit</span>
-          <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
-        </div>
-        <div class="speaker-note-body" id="notes-slide-7-body"><p>Each recurring responsibility is solvable. The cost is solving them repeatedly, with project-specific edge cases and maintenance. The interesting part of the application is usually not the plumbing.</p></div>
-      </aside>
-    </section>
-
-    <section class="slide repetition-slide" aria-hidden="true" tabindex="-1" aria-labelledby="repetition-heading" inert>
-      <div class="content"><h2 id="repetition-heading">Developers repeat <span class="accent">code.</span><br>Users repeat <span class="accent">learning.</span></h2>
-        <div class="grid"><article class="card"><h3>Developers</h3><ul><li>Reimplement familiar behavior</li><li>Maintain similar code paths</li><li>Revisit the same edge cases</li></ul></article><article class="card"><h3>Users</h3><ul><li>Adapt to different interfaces</li><li>Relearn familiar tasks</li><li>Encounter inconsistent behavior</li></ul></article></div>
-      </div>
         <aside class="speaker-note" id="notes-slide-8" data-note-slide="8">
         <div class="speaker-note-chrome">
           <h2>Speaker notes</h2>
           <span class="speaker-note-mode" id="notes-slide-8-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
-        <div class="speaker-note-body" id="notes-slide-8-body"><p>HTML 2.0 included forms in 1995. More than three decades later, forms are still fundamental to the web, even as the applications around them have changed dramatically. Perhaps it is time to rethink the repeated work around forms. Then move on to the next slide.</p></div>
+        <div class="speaker-note-body" id="notes-slide-8-body"><p>Here is the principle that addresses that repetition: DRY — Don’t Repeat Yourself. SmarkForm aims to make common form behavior reusable and declarative, while leaving application-specific behavior in the application developer’s hands. Then move on to the next example.</p></div>
       </aside>
     </section>
 
@@ -939,6 +974,7 @@
         <div class="speaker-note-chrome">
           <h2>Speaker notes</h2>
           <span class="speaker-note-mode" id="notes-slide-9-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
         <div class="speaker-note-body" id="notes-slide-9-body"><p>Optional comic beat: press R to play the Nokia ringtone and pretend the phone is ringing. Answer as though the call is from your wife asking you to register the family for a race; apologize and say it will only take a minute. Press R again to stop the ringtone. Transition: “Fortunately, I have a link to a remake of that registration form, built the way I would like it to work…”</p></div>
@@ -954,6 +990,7 @@
         <div class="speaker-note-chrome">
           <h2>Speaker notes</h2>
           <span class="speaker-note-mode" id="notes-slide-10-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
         <div class="speaker-note-body" id="notes-slide-10-body"><p>Transition from the phone gag. Open the SmarkForm version of the Race Registration System in a new tab. Fill the first participant, duplicate it for siblings, edit only differing values, add another participant if useful, and inspect the resulting structured data. Briefly show the HTML and JavaScript source, then return to the presentation tab.</p></div>
@@ -969,6 +1006,7 @@
         <div class="speaker-note-chrome">
           <h2>Speaker notes</h2>
           <span class="speaker-note-mode" id="notes-slide-11-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
         <div class="speaker-note-body" id="notes-slide-11-body"><p>Show a few interactions: move a task between columns, reorder it, open its details, inspect the structured state, and try the keyboard navigation. Briefly show the simple markup and the mixin-based repeated task structure. Avoid a tour of every feature; describe the board as an advanced example built with SmarkForm, not a bundled application.</p></div>
@@ -984,6 +1022,7 @@
         <div class="speaker-note-chrome">
           <h2>Speaker notes</h2>
           <span class="speaker-note-mode" id="notes-slide-12-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
         <div class="speaker-note-body" id="notes-slide-12-body"><p>This is the key technical explanation. Discovery follows component hierarchy; declarative markup describes components. Together, these give SmarkForm the context to manage components without requiring authors to manually register and wire every child. The Semantic Web was personal inspiration for the author, not a standard SmarkForm implements. Around 2015, those ideas were tried in another project still in production, and lessons from it influenced SmarkForm.</p></div>
@@ -999,6 +1038,7 @@
         <div class="speaker-note-chrome">
           <h2>Speaker notes</h2>
           <span class="speaker-note-mode" id="notes-slide-13-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
         <div class="speaker-note-body" id="notes-slide-13-body"><p>Use the diagram to reinforce that forms and lists are fields, not separate unrelated mechanisms. A list returns an array; the item field type decides whether its values are scalars, objects, or another composite structure.</p></div>
@@ -1014,6 +1054,7 @@
         <div class="speaker-note-chrome">
           <h2>Speaker notes</h2>
           <span class="speaker-note-mode" id="notes-slide-14-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
         <div class="speaker-note-body" id="notes-slide-14-body"><p>Pause long enough for the animation to make sense. Point out the relationship between the visible components and their structured values. Link to the homepage for a fuller walkthrough rather than repeating documentation here.</p></div>
@@ -1029,6 +1070,7 @@
         <div class="speaker-note-chrome">
           <h2>Speaker notes</h2>
           <span class="speaker-note-mode" id="notes-slide-15-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
         <div class="speaker-note-body" id="notes-slide-15-body"><p>A calculator is not what people usually call a form, yet it still has components, values, relationships, and interactions. Use the linked Beyond Forms guide to demonstrate the keyboard-friendly calculator. Keep the focus on the same two principles: components are described declaratively and hierarchy supplies context.</p></div>
@@ -1044,6 +1086,7 @@
         <div class="speaker-note-chrome">
           <h2>Speaker notes</h2>
           <span class="speaker-note-mode" id="notes-slide-16-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
         <div class="speaker-note-body" id="notes-slide-16-body"><p>Use this as a possible application. The linked Product Catalog example demonstrates the back-office product-picker portion: editable product image, name, and price; an Add to order button; and a native details dialog for description and stock. Its viewport-sized catalog frame stays fixed as products are added; the grid reflows and tiles scale down to fit more products. The demo order summary is local UI state only. It does not provide checkout, order persistence, inventory management, payment processing, pricing rules, tax calculations, or backend services. A fuller POS could add a cart with variable-length lines, quantities, product options, and customer information.</p><h3>Removed texts</h3><p>“A possible application, not a product claim”; “What about a point-of-sale app?”; “Products — Catalog · variations · options”; “Cart — Lines · quantities · nested details”; “Customer — Contact information · preferences”; “SmarkForm can help manage structure and interactions. The application still owns the business.”; the Kanban sample URL and its QR code.</p></div>
@@ -1058,6 +1101,7 @@
         <div class="speaker-note-chrome">
           <h2>Speaker notes</h2>
           <span class="speaker-note-mode" id="notes-slide-17-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
         <div class="speaker-note-body" id="notes-slide-17-body"><p>The developer remains in control of markup, structure, styling, and application logic. SmarkForm provides reusable infrastructure so the developer can focus more attention on the actual application.</p></div>
@@ -1074,6 +1118,7 @@
         <div class="speaker-note-chrome">
           <h2>Speaker notes</h2>
           <span class="speaker-note-mode" id="notes-slide-18-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
         <div class="speaker-note-body" id="notes-slide-18-body"><p>Close with the short summary: forms remain fundamental, but developers need not rebuild the same infrastructure repeatedly.</p></div>
@@ -1094,6 +1139,7 @@
         <div class="speaker-note-chrome">
           <h2>Speaker notes</h2>
           <span class="speaker-note-mode" id="notes-slide-19-mode" aria-live="polite">Normal — press i to edit</span>
+          <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
         <div class="speaker-note-body" id="notes-slide-19-body"><p>Invite questions and give the audience time to scan or open the Documentation, GitHub, and npm links.</p></div>
@@ -1129,9 +1175,9 @@
   <nav class="controls" id="presentation-controls" aria-label="Presentation controls" aria-hidden="false">
     <button type="button" id="previous" aria-label="Previous slide" title="Previous slide (Left arrow / Page Up)">←</button>
     <button type="button" id="next" aria-label="Next slide" title="Next slide (Right arrow / Page Down)">→</button>
-    <output class="counter" id="counter" aria-live="polite">1 / 18</output>
+    <output class="counter" id="counter" aria-live="polite">1 / 19</output>
     <span class="spacer"></span>
-    <span class="help" id="controls-help">←/→ navigate · Space hide/show controls · Enter video · Backspace rewind · T timer · R ringtone · N notes · I edit · Alt+N notes JSON · F fullscreen · Esc</span>
+    <span class="help" id="controls-help">←/→ navigate · Space hide/show controls · Enter video · Backspace rewind · T timer · N notes · Alt+N notes JSON · F fullscreen · Esc</span>
     <label class="lang-switcher" title="Language / Idioma"><span class="sr-only" id="lang-label">Language</span><select id="lang-select" aria-labelledby="lang-label"><option value="en">EN</option><option value="es">ES</option></select></label>
     <button type="button" class="notes-label" id="notes-toggle" aria-pressed="false" aria-label="Show speaker notes" title="Toggle speaker notes (N)">Notes</button>
     <button type="button" id="fullscreen-toggle" aria-label="Enter presentation fullscreen" title="Toggle fullscreen (F)">⛶</button>
@@ -1204,6 +1250,11 @@
         for (const [name, value] of Object.entries(vars)) text = String(text).replaceAll(`{${name}}`, String(value));
         return text;
       }
+      function updateControlsHelp() {
+        document.getElementById('controls-help').textContent = slides[current]?.classList.contains('ringtone-slide')
+          ? t(presentationTexts.ui.helpRingtone)
+          : ui('help');
+      }
       function syncCurrentNoteToJson() {
         const body = currentNoteBody();
         const slideText = presentationTexts.slides[current];
@@ -1239,7 +1290,8 @@
         notesButton.setAttribute('aria-label', notesVisible ? ui('notesHide') : ui('notesShow'));
         document.getElementById('fullscreen-toggle').setAttribute('aria-label', document.fullscreenElement ? ui('fullscreenExit') : ui('fullscreenEnter'));
         document.getElementById('fullscreen-toggle').title = (document.fullscreenElement ? ui('fullscreenExit') : ui('fullscreenEnter')) + ' (F)';
-        document.getElementById('controls-help').textContent = ui('help');
+        updateControlsHelp();
+        updateSlideDurationDisplays();
         document.getElementById('lang-label').textContent = ui('languageLabel');
         document.getElementById('timer-heading').textContent = ui('timerHeading');
         document.getElementById('timer-close').setAttribute('aria-label', ui('timerClose'));
@@ -1272,6 +1324,16 @@
         counter.value = `${current + 1} / ${slides.length}`;
         counter.textContent = counter.value;
         if (langSelect.value !== currentLang) langSelect.value = currentLang;
+      }
+
+      function updateSlideDurationDisplays() {
+        slides.forEach((slide, index) => {
+          const display = slide.querySelector('[data-slide-duration]');
+          if (!display) return;
+          const duration = expectedDurationMs ? formatCountdown(expectedDurationMs * slideWeights[index]) : '--:--:--';
+          display.textContent = duration;
+          display.title = ui('slideDurationTitle', {duration});
+        });
       }
 
       function currentNote() { return slides[current].querySelector('.speaker-note'); }
@@ -1377,6 +1439,7 @@
         const progressPercent = slides.length > 1 ? current / (slides.length - 1) * 100 : 100;
         progress.style.width = `${progressPercent}%`;
         progress.setAttribute('aria-valuenow', String(progressPercent));
+        updateControlsHelp();
         updateTimerDisplay();
         if (notesInsertMode && notesVisible) currentNoteBody()?.focus();
         else slides[current].focus({ preventScroll: true });
@@ -1486,6 +1549,7 @@
       }
 
       function updateTimerDisplay() {
+        updateSlideDurationDisplays();
         if (!timerRunning || presentationStartedAt === null || !expectedDurationMs) {
           countdownDisplay.textContent = expectedDurationMs ? formatCountdown(expectedDurationMs) : '--:--:--';
           updateProgressEndColor();
