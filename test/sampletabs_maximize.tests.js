@@ -181,6 +181,8 @@ test('sampletabs maximize toggles the viewport overlay and restores with Escape'
     const frame = page.frameLocator('.smarkform-preview-frame');
     await frame.locator('.smarkform-editor-clear').focus();
     await frame.locator('.smarkform-editor-clear').press('Tab');
+    await expect(frame.locator('.smarkform-maximized-qr a')).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(container.locator('.tab-label[data-tab="preview"]')).toBeFocused();
     await frame.locator('.smarkform-editor-clear').focus();
     await page.keyboard.press('Escape');
@@ -564,21 +566,60 @@ test('direct fullscreen hash restores scroll to the example when leaving fullscr
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 });
 
-test('sampletabs maximized editor moves to the right and rotates its action rail in landscape', async ({ page }) => {
+test('sampletabs maximized editor keeps horizontal buttons under the textarea and shows a share QR in landscape', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.setContent(sampletabsFixture().html);
     const container = page.locator('#example-max');
-    await container.locator('.smarkform-maximize-btn').click();
-
     const frame = page.frameLocator('.smarkform-preview-frame');
     const stack = frame.locator('.smarkform-editor-stack');
     const rail = frame.locator('.smarkform-editor-actions');
+    const qr = frame.locator('.smarkform-maximized-qr');
+    await expect(qr).toBeHidden();
+    await expect(frame.locator('.smarkform-editor-arrow-vertical').first()).toBeVisible();
+    await expect(frame.locator('.smarkform-editor-arrow-horizontal').first()).toBeHidden();
+    await container.locator('.smarkform-maximize-btn').click();
+
     await expect(stack).toBeVisible();
     await expect.poll(() => stack.evaluate(node => getComputedStyle(node).display)).toBe('grid');
-    await expect.poll(() => frame.locator('.smarkform-json-editor').evaluate(node => getComputedStyle(node).gridColumnStart)).toBe('3');
-    await expect.poll(() => rail.evaluate(node => getComputedStyle(node).transform)).not.toBe('none');
-    const railBox = await rail.boundingBox();
-    expect(railBox.height).toBeGreaterThan(railBox.width);
+    await expect.poll(() => frame.locator('.smarkform-json-editor').evaluate(node => getComputedStyle(node).gridColumnStart)).toBe('2');
+    await expect.poll(() => qr.evaluate(node => getComputedStyle(node).gridColumnStart)).toBe('3');
+    await expect(qr).toBeVisible();
+    await expect.poll(() => rail.evaluate(node => getComputedStyle(node).transform)).toBe('none');
+    await expect.poll(() => rail.evaluate(node => getComputedStyle(node).flexDirection)).toBe('column');
+    await expect(frame.locator('.smarkform-editor-arrow-vertical').first()).toBeHidden();
+    await expect(frame.locator('.smarkform-editor-arrow-horizontal').first()).toBeVisible();
+    const editorLayout = await frame.locator('body').evaluate(body => {
+        const editor = body.querySelector('.smarkform-json-editor');
+        const actions = body.querySelector('.smarkform-editor-actions-rail');
+        const qr = body.querySelector('.smarkform-maximized-qr');
+        const textarea = body.querySelector('.smarkform-json-editor-input');
+        const stack = body.querySelector('.smarkform-editor-stack');
+        const buttons = Array.from(body.querySelectorAll('.smarkform-editor-actions button'));
+        return {
+            editor: editor.getBoundingClientRect().toJSON(),
+            actions: actions.getBoundingClientRect().toJSON(),
+            qr: qr.getBoundingClientRect().toJSON(),
+            textarea: textarea.getBoundingClientRect().toJSON(),
+            stack: stack.getBoundingClientRect().toJSON(),
+            buttonRects: buttons.map(button => button.getBoundingClientRect().toJSON()),
+            qrHref: qr.querySelector('a').href,
+            qrSrc: qr.querySelector('img').src,
+        };
+    });
+    expect(editorLayout.editor.height).toBeLessThan(editorLayout.stack.height);
+    expect(editorLayout.actions.top).toBeGreaterThanOrEqual(editorLayout.editor.bottom - 1);
+    expect(editorLayout.qr.left).toBeGreaterThanOrEqual(editorLayout.editor.right - 1);
+    expect(editorLayout.qr.width).toBeGreaterThan(editorLayout.editor.width / 2);
+    expect(editorLayout.buttonRects).toHaveLength(4);
+    expect(editorLayout.buttonRects.every(rect => rect.width > rect.height)).toBe(true);
+    expect(editorLayout.qrHref).toBe('about:blank#example-max:preview_fs');
+    expect(editorLayout.qrSrc).toContain('api.qrserver.com/v1/create-qr-code/');
+    expect(decodeURIComponent(new URL(editorLayout.qrSrc).searchParams.get('data')))
+        .toBe(editorLayout.qrHref);
+
+    await container.locator('.tab-label[data-tab="html"]').click();
+    await expect.poll(() => frame.locator('.smarkform-maximized-qr a').getAttribute('href'))
+        .toBe('about:blank#example-max:preview_fs');
 });
 
 test('sampletabs keeps the editor stacked in a maximized portrait preview', async ({ page }) => {
@@ -588,20 +629,28 @@ test('sampletabs keeps the editor stacked in a maximized portrait preview', asyn
 
     const frame = page.frameLocator('.smarkform-preview-frame');
     const stack = frame.locator('.smarkform-editor-stack');
-    await expect.poll(() => stack.evaluate(node => getComputedStyle(node).display)).toBe('flex');
+    await expect.poll(() => stack.evaluate(node => getComputedStyle(node).display)).toBe('grid');
     await expect.poll(() => frame.locator('.smarkform-editor-actions').evaluate(node => getComputedStyle(node).transform)).toBe('none');
+    await expect(frame.locator('.smarkform-maximized-qr')).toBeVisible();
+    await expect.poll(() => frame.locator('.smarkform-editor-actions').evaluate(node => getComputedStyle(node).flexDirection)).toBe('column');
     const portraitEditorLayout = await frame.locator('body').evaluate(body => {
         const editor = body.querySelector('.smarkform-json-editor');
         const demo = body.querySelector('[data-smark-name="demo"]');
+        const actions = body.querySelector('.smarkform-editor-actions-rail');
+        const qr = body.querySelector('.smarkform-maximized-qr');
         return {
             viewportHeight: document.documentElement.clientHeight,
             editorHeight: editor.getBoundingClientRect().height,
             demoHeight: demo.getBoundingClientRect().height,
+            actionsWidth: actions.getBoundingClientRect().width,
+            qrWidth: qr.getBoundingClientRect().width,
         };
     });
     expect(portraitEditorLayout.editorHeight)
-        .toBeLessThanOrEqual(portraitEditorLayout.viewportHeight * 0.4 + 2);
+        .toBeLessThanOrEqual(portraitEditorLayout.viewportHeight * 0.3 + 2);
     expect(portraitEditorLayout.demoHeight).toBeGreaterThan(100);
+    expect(portraitEditorLayout.qrWidth).toBeGreaterThan(0);
+    expect(portraitEditorLayout.actionsWidth).toBeGreaterThan(portraitEditorLayout.qrWidth);
 });
 
 test('normal sampletab editor does not constrain authored textarea flex sizing', async ({ page }) => {
