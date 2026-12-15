@@ -25,6 +25,7 @@
       --line: #46486a;
       --progress-end-color: #67e8f9;
       --shadow: 0 1.5rem 5rem #07071199;
+      --notes-controls-space: 4.2rem;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-synthesis: none;
     }
@@ -180,9 +181,10 @@
     .cta:hover, .cta:focus-visible { border-color: var(--cyan); color: white; background: #3b3260; }
     .cta.primary { border-color: transparent; color: #100d20; background: linear-gradient(100deg, var(--purple), var(--pink)); }
     .cta:focus-visible, a:focus-visible, button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
-    .speaker-note { display: none; position: fixed; z-index: 20; inset: auto 0 4.2rem; max-height: 36vh; overflow: auto; padding: 1.2rem max(1.2rem, calc((100vw - 75rem)/2)); border-top: 1px solid var(--line); background: #111225f2; box-shadow: 0 -1rem 3rem #0008; backdrop-filter: blur(12px); }
+    .speaker-note { display: none; position: fixed; z-index: 20; inset: auto 0 var(--notes-controls-space); max-height: 36vh; overflow: auto; padding: 1.2rem max(1.2rem, calc((100vw - 75rem)/2)); border-top: 1px solid var(--line); background: #111225f2; box-shadow: 0 -1rem 3rem #0008; backdrop-filter: blur(12px); transition: bottom .2s ease, max-height .2s ease; }
     .speaker-note.open { display: block; }
     .speaker-note.fullscreen { top: 0; bottom: 0; max-height: none; inset: 0; z-index: 40; padding: 1.2rem max(1.2rem, calc((100vw - 75rem)/2)) 2rem; }
+    body.controls-hidden .speaker-note:not(.fullscreen) { inset: auto 0 0; max-height: calc(36vh + var(--notes-controls-space)); }
     .speaker-note-chrome { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-bottom: .7rem; }
     .speaker-note-chrome h2 { margin: 0; font-size: 1rem; letter-spacing: .06em; text-transform: uppercase; }
     .speaker-note-mode { color: var(--cyan); font-size: .85rem; }

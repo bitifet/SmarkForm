@@ -34,6 +34,44 @@ test('presentation Space toggles only the navigation bar and progress spans the 
         .toBe(await page.evaluate(() => window.innerWidth));
 });
 
+test('hiding the controls gives open speaker notes the freed bottom space', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.setContent(htmlWithStubAudio());
+    const navigation = page.locator('#presentation-controls');
+    const notes = page.locator('.slide.active .speaker-note');
+    await page.locator('#notes-toggle').click();
+    await notes.locator('.speaker-note-body').evaluate(node => {
+        node.innerHTML = '<div style="height:260px"></div>';
+    });
+    await page.locator('.slide.active').focus();
+
+    const measure = () => notes.evaluate(node => ({
+        bottom: parseFloat(getComputedStyle(node).bottom),
+        maxHeight: parseFloat(getComputedStyle(node).maxHeight),
+        height: node.getBoundingClientRect().height,
+    }));
+    const collapsed = await measure();
+    expect(collapsed.bottom).toBeGreaterThan(0);
+
+    await page.keyboard.press('Space');
+    await expect(navigation).toBeHidden();
+    await expect.poll(async () => (await measure()).bottom).toBe(0);
+    const expanded = await measure();
+    expect(expanded.maxHeight).toBeGreaterThan(collapsed.maxHeight + 50);
+    expect(expanded.height).toBeGreaterThan(collapsed.height + 20);
+
+    await page.keyboard.press('Space');
+    await expect(navigation).toBeVisible();
+    await expect.poll(async () => (await measure()).bottom).toBe(collapsed.bottom);
+    await expect.poll(async () => (await measure()).maxHeight).toBe(collapsed.maxHeight);
+    expect((await measure()).height).toBe(collapsed.height);
+
+    await notes.locator('[data-notes-fullscreen]').click();
+    await expect(notes).toHaveClass(/fullscreen/);
+    await expect.poll(() => notes.evaluate(node => parseFloat(getComputedStyle(node).bottom))).toBe(0);
+    expect(await notes.evaluate(node => getComputedStyle(node).maxHeight)).toBe('none');
+});
+
 test('presentation notes stay visible between slides, use vim modes, and export as titled JSON', async ({ page }) => {
     await page.setContent(htmlWithStubAudio());
 
