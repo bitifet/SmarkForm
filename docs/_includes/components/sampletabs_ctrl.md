@@ -597,6 +597,7 @@ function smarkformBuildEditorHtml(htmlSrc, hasDemoValue) {
         + '    title="Clear the whole form"\n'
         + '    >\u274c Clear</button></span>\n'
         + '          </div>\n'
+        + '          <div class="smarkform-maximized-qr-hint" aria-hidden="true">Scan QR on your device <span class="smarkform-maximized-qr-hint-arrow">→</span></div>\n'
         + '        </div>\n'
 + '<div class="smarkform-json-editor">\n'
 + '<textarea\n'
@@ -643,7 +644,7 @@ function smarkformRenderIframe(iframe, data, srcs, done) {
          + '.smarkform-editor-clear{position:absolute;right:.45rem;bottom:.45rem;width:1.5rem;height:1.5rem;margin:0;padding:0;border:0;border-radius:50%;background:#c62828;color:#fff;font-size:.8rem;line-height:1;opacity:0;pointer-events:none;transition:opacity .15s ease;}'
          + '.smarkform-json-editor:hover .smarkform-editor-clear{opacity:1;pointer-events:auto;}'
           + '.smarkform-editor-clear:hover{background:#8e0000;}';
-     baseCss += '.smarkform-editor-arrow-horizontal{display:none;}.smarkform-maximized-qr{display:none;}';
+     baseCss += '.smarkform-editor-arrow-horizontal{display:none;}.smarkform-maximized-qr{display:none;}.smarkform-maximized-qr-hint{display:none;}';
     var darkModeCss = 'body{background:#202020!important;color:#e9e9e9!important}'
         + 'label{color:#e9e9e9!important}'
         + 'input,textarea,select,button{background:#3a3a3a!important;color:#e9e9e9!important;border-color:#44434d!important}'
@@ -667,7 +668,8 @@ function smarkformRenderIframe(iframe, data, srcs, done) {
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions{display:flex;flex:0 0 auto;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:.35rem;}'
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-json-editor{display:flex;flex:1 1 35%;flex-direction:column;min-height:0;width:100%;}'
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-json-editor-input{flex:1 1 auto;width:100%!important;height:100%;min-height:0!important;max-height:none!important;resize:none;}'
-           + 'body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions-rail{min-height:0;overflow:visible;}'
+           + 'body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions-rail{min-height:0;overflow:visible;display:flex;flex-direction:column;align-items:stretch;}'
+            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr-hint{display:block;margin-top:.45rem;color:#777;font:italic .72rem/1.3 system-ui,sans-serif;text-align:right;white-space:nowrap;}'
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions>span{display:flex;flex:0 0 auto;}'
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions button{width:100%;white-space:nowrap;}'
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-editor-arrow-vertical{display:none;}'

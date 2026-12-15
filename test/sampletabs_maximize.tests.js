@@ -580,7 +580,9 @@ test('sampletabs maximized editor keeps horizontal buttons under the textarea an
     const stack = frame.locator('.smarkform-editor-stack');
     const rail = frame.locator('.smarkform-editor-actions');
     const qr = frame.locator('.smarkform-maximized-qr');
+    const qrHint = frame.locator('.smarkform-maximized-qr-hint');
     await expect(qr).toBeHidden();
+    await expect(qrHint).toBeHidden();
     await expect(frame.locator('.smarkform-editor-arrow-vertical').first()).toBeVisible();
     await expect(frame.locator('.smarkform-editor-arrow-horizontal').first()).toBeHidden();
     await container.locator('.smarkform-maximize-btn').click();
@@ -592,6 +594,8 @@ test('sampletabs maximized editor keeps horizontal buttons under the textarea an
     await expect.poll(() => qr.evaluate(node => getComputedStyle(node).gridColumnStart)).toBe('3');
     await expect.poll(() => qr.evaluate(node => getComputedStyle(node).gridRowStart)).toBe('2');
     await expect(qr).toBeVisible();
+    await expect(qrHint).toBeVisible();
+    await expect(qrHint).toContainText('Scan QR on your device');
     await expect.poll(() => rail.evaluate(node => getComputedStyle(node).transform)).toBe('none');
     await expect.poll(() => rail.evaluate(node => getComputedStyle(node).flexDirection)).toBe('column');
     await expect(frame.locator('.smarkform-editor-arrow-vertical').first()).toBeHidden();
