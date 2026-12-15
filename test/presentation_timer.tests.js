@@ -226,7 +226,8 @@ test('presentation language switch renders translated texts and notes come from 
 test('presentation slide texts define weights and the messy-forms slide follows the cover', () => {
     const match = presentationHtml.match(/const PRESENTATION_TEXTS\s*=\s*([\s\S]*?);\s*<\/script>/);
     expect(match).not.toBeNull();
-    const data = JSON.parse(match[1]);
+    // Note bodies are JS template literals so authors can edit their line breaks directly.
+    const data = eval('(' + match[1] + ')');
     expect(data.slides[0].label.en).toBe('SmarkForm');
     expect(data.slides[1]).toMatchObject({
         label: {en: 'Messy forms'},
@@ -236,6 +237,8 @@ test('presentation slide texts define weights and the messy-forms slide follows 
     expect(data.slides[7].label.en).toBe('DRY');
     expect(data.slides[6].notes.en).toContain('been around for more than 30 years');
     expect(data.slides[7].notes.en).toContain('modern frameworks');
+    expect(data.slides[7].notes.en).toContain('native <i>vanilla</i> HTML components');
+    expect(data.slides[7].notes.es).toContain('componentes nativos de HTML <i>vanilla</i>');
     expect(data.slides[7].notes.es).toContain('traer los formularios de vuelta al futuro');
     expect(data.slides[3].notes.es).toContain('¡¡Y encima por duplicado!!');
     expect(data.slides[4].notes.en).toContain('fall asleep');
