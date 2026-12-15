@@ -618,7 +618,13 @@ test('sampletabs maximized editor keeps horizontal buttons under the textarea an
             buttonRects: buttons.map(button => button.getBoundingClientRect().toJSON()),
             qrHref: qr.querySelector('a').href,
             qrSrc: qr.querySelector('img').src,
-            qrText: qr.textContent.trim(),
+            qrUrlText: ((qr.querySelector('.smarkform-maximized-qr-url') || {}).textContent || '').trim(),
+            qrUrlVisible: (() => {
+                const el = qr.querySelector('.smarkform-maximized-qr-url');
+                if (!el) return false;
+                const style = getComputedStyle(el);
+                return style.display !== 'none' && style.visibility !== 'hidden';
+            })(),
         };
     });
     expect(editorLayout.editor.height).toBeLessThan(editorLayout.stack.height);
@@ -632,15 +638,16 @@ test('sampletabs maximized editor keeps horizontal buttons under the textarea an
     expect(editorLayout.buttonRects.every(rect => rect.width > rect.height)).toBe(true);
     expect(editorLayout.qrHref).toBe('about:blank#example-max:preview_fs');
     expect(editorLayout.qrSrc).toContain('api.qrserver.com/v1/create-qr-code/');
-    expect(editorLayout.qrText).toBe('');
+    expect(editorLayout.qrUrlText).toBe('about:blank#example-max:preview_fs');
+    expect(editorLayout.qrUrlVisible).toBe(false);
     expect(decodeURIComponent(new URL(editorLayout.qrSrc).searchParams.get('data')))
         .toBe(editorLayout.qrHref);
 
     await container.locator('.tab-label[data-tab="html"]').click();
     await expect.poll(() => frame.locator('.smarkform-maximized-qr a').getAttribute('href'))
         .toBe('about:blank#example-max:preview_fs');
-    await expect.poll(() => frame.locator('.smarkform-maximized-qr').evaluate(node => node.textContent.trim()))
-        .toBe('');
+    await expect.poll(() => frame.locator('.smarkform-maximized-qr-url').textContent())
+        .toBe('about:blank#example-max:preview_fs');
 });
 
 test('sampletabs keeps the editor stacked in a maximized portrait preview', async ({ page }) => {
@@ -791,9 +798,11 @@ test('maximized QR can be dragged to fullscreen and back', async ({ page }) => {
 
     const frame = page.frameLocator('.smarkform-preview-frame');
     const qr = frame.locator('.smarkform-maximized-qr');
+    const qrUrl = frame.locator('.smarkform-maximized-qr-url');
     await expect(qr).toBeVisible();
     await expect(qr).not.toHaveClass(/smarkform-maximized-qr-fullscreen/);
     await expect(qr).toHaveAttribute('title', 'Drag to enlarge QR; drag again to restore');
+    await expect(qrUrl).toBeHidden();
 
     const box = await qr.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -817,8 +826,11 @@ test('maximized QR can be dragged to fullscreen and back', async ({ page }) => {
         return { width: r.width, height: r.height };
     });
     const minDim = Math.min(fullscreenBox.vw, fullscreenBox.vh);
-    expect(Math.abs(imgBox.width - minDim * 0.8)).toBeLessThan(30);
-    expect(Math.abs(imgBox.height - minDim * 0.8)).toBeLessThan(30);
+    expect(imgBox.width).toBeGreaterThan(minDim * 0.55);
+    expect(imgBox.width).toBeLessThan(minDim * 0.75);
+    expect(Math.abs(imgBox.width - imgBox.height)).toBeLessThan(2);
+    await expect(qrUrl).toBeVisible();
+    await expect(qrUrl).toContainText('#example-max:preview_fs');
 
     const center = await qr.boundingBox();
     await page.mouse.move(center.x + center.width / 2, center.y + center.height / 2);
@@ -828,6 +840,7 @@ test('maximized QR can be dragged to fullscreen and back', async ({ page }) => {
 
     await expect(qr).not.toHaveClass(/smarkform-maximized-qr-fullscreen/);
     await expect(qr).toHaveAttribute('title', 'Drag to enlarge QR; drag again to restore');
+    await expect(qrUrl).toBeHidden();
     const restoredBox = await qr.boundingBox();
     expect(restoredBox.width).toBeLessThan(fullscreenBox.width);
 });
