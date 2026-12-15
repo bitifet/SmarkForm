@@ -606,7 +606,7 @@ function smarkformBuildEditorHtml(htmlSrc, hasDemoValue) {
 + '></textarea>\n'
 + '<button type="button" class="smarkform-editor-clear" aria-label="Clear JSON playground" title="Clear JSON playground">❌</button>\n'
 + '</div>\n'
-        + '        <div class="smarkform-maximized-qr"><a target="_blank" rel="noopener" aria-label="Open this example in a fullscreen preview"><img alt="QR code linking to this example preview"></a></div>\n'
+        + '        <div class="smarkform-maximized-qr" title="Drag to enlarge QR; drag again to restore"><a target="_blank" rel="noopener" aria-label="Open this example in a fullscreen preview"><img alt="QR code linking to this example preview"></a></div>\n'
         + '    </div>\n'
         + p.closeTag
         + (p.after || ''); /* append sibling <template> elements outside the form */
@@ -738,7 +738,8 @@ function smarkformRenderIframe(iframe, data, srcs, done) {
                 function endDrag() {
                     if (!moved) return;
                     suppressClick = true;
-                    qr.classList.toggle('smarkform-maximized-qr-fullscreen');
+                    var fullscreen = qr.classList.toggle('smarkform-maximized-qr-fullscreen');
+                    qr.title = fullscreen ? 'Drag to restore QR' : 'Drag to enlarge QR; drag again to restore';
                 }
                 qr.addEventListener('pointerup', endDrag);
                 qr.addEventListener('pointercancel', function() { moved = false; });

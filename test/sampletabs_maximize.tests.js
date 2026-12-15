@@ -789,6 +789,7 @@ test('maximized QR can be dragged to fullscreen and back', async ({ page }) => {
     const qr = frame.locator('.smarkform-maximized-qr');
     await expect(qr).toBeVisible();
     await expect(qr).not.toHaveClass(/smarkform-maximized-qr-fullscreen/);
+    await expect(qr).toHaveAttribute('title', 'Drag to enlarge QR; drag again to restore');
 
     const box = await qr.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -797,6 +798,7 @@ test('maximized QR can be dragged to fullscreen and back', async ({ page }) => {
     await page.mouse.up();
 
     await expect(qr).toHaveClass(/smarkform-maximized-qr-fullscreen/);
+    await expect(qr).toHaveAttribute('title', 'Drag to restore QR');
     const fullscreenBox = await qr.evaluate(node => {
         const r = node.getBoundingClientRect();
         return { x: r.x, y: r.y, width: r.width, height: r.height, vw: window.innerWidth, vh: window.innerHeight };
@@ -821,6 +823,7 @@ test('maximized QR can be dragged to fullscreen and back', async ({ page }) => {
     await page.mouse.up();
 
     await expect(qr).not.toHaveClass(/smarkform-maximized-qr-fullscreen/);
+    await expect(qr).toHaveAttribute('title', 'Drag to enlarge QR; drag again to restore');
     const restoredBox = await qr.boundingBox();
     expect(restoredBox.width).toBeLessThan(fullscreenBox.width);
 });
