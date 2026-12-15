@@ -186,7 +186,8 @@ endcapture %}
 {% raw %} <!-- }}} --> {% endraw %}
 
 {% raw %} <!-- event_planner_js {{{ --> {% endraw %}
-{% capture event_planner_js %}const delay = ms=>new Promise(resolve=>setTimeout(resolve, ms));
+{% capture event_planner_js %}
+const delay = ms=>new Promise(resolve=>setTimeout(resolve, ms));
 {{""}}myForm.onAll("afterRender", async function(ev) {
     if (ev.context.parent?.options.type !== "list") return;
     const item = ev.context.targetNode;
