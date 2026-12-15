@@ -672,9 +672,12 @@ function smarkformRenderIframe(iframe, data, srcs, done) {
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions button{width:100%;white-space:nowrap;}'
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-editor-arrow-vertical{display:none;}'
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-editor-arrow-horizontal{display:inline;}'
-           + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr{display:flex;min-width:0;min-height:0;align-items:center;justify-content:center;text-align:center;}'
+           + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr{display:flex;min-width:0;min-height:0;align-items:center;justify-content:center;text-align:center;touch-action:none;cursor:grab;user-select:none;}'
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr a{display:flex;max-width:100%;flex-direction:column;align-items:center;gap:.5rem;color:inherit;text-decoration:none;font:.8rem/1.3 system-ui,sans-serif;}'
-           + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr img{display:block;width:min(100%,18rem);max-height:70vh;aspect-ratio:1;object-fit:contain;background:#fff;}'
+           + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr img{display:block;width:min(100%,18rem);max-height:70vh;aspect-ratio:1;object-fit:contain;background:#fff;-webkit-user-drag:none;}'
+            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr.smarkform-maximized-qr-fullscreen{position:fixed!important;inset:0!important;z-index:9999;display:flex!important;align-items:center;justify-content:center;background:#fff;margin:0!important;padding:0!important;grid-column:auto!important;grid-row:auto!important;cursor:grabbing;}'
+            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr.smarkform-maximized-qr-fullscreen a{width:80vmin;height:80vmin;max-width:80vmin!important;max-height:80vmin!important;}'
+            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr.smarkform-maximized-qr-fullscreen img{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;}'
            + '@media (orientation:landscape){body.smarkform-maximized.smarkform-has-editor #myForm>.smarkform-editor-stack{display:grid;grid-template-columns:minmax(0,1fr) minmax(16rem,34vw) minmax(8rem,18vw);grid-template-rows:minmax(0,1fr) auto;gap:.5rem .75rem;align-items:stretch;}body.smarkform-maximized.smarkform-has-editor [data-smark-name="demo"]{grid-column:1;grid-row:1/3;}body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions-rail{grid-column:2;grid-row:2;}body.smarkform-maximized.smarkform-has-editor .smarkform-json-editor{grid-column:2/4;grid-row:1;width:100%;height:100%;overflow:hidden;}body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr{grid-column:3;grid-row:2;}}'
            + '@media (orientation:portrait){body.smarkform-maximized.smarkform-has-editor #myForm>.smarkform-editor-stack{display:grid;grid-template-columns:minmax(0,1fr) minmax(7rem,30vw);grid-template-rows:minmax(0,1fr) minmax(0,30vh) auto;grid-template-rows:minmax(0,1fr) minmax(0,30dvh) auto;gap:.4rem;}body.smarkform-maximized.smarkform-has-editor [data-smark-name="demo"]{grid-column:1/3;grid-row:1;}body.smarkform-maximized.smarkform-has-editor .smarkform-json-editor{grid-column:1/3;grid-row:2;min-height:0;overflow:hidden;}body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions-rail{grid-column:1;grid-row:3;}body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr{grid-column:2;grid-row:3;}body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr img{width:min(100%,24vh);max-height:24vh;}body.smarkform-maximized.smarkform-has-editor .smarkform-json-editor-input{max-height:100%!important;}}';
     var S = 'script';
@@ -718,6 +721,34 @@ function smarkformRenderIframe(iframe, data, srcs, done) {
                     editorTextarea.dispatchEvent(new Event('change', {bubbles: true}));
                     editorTextarea.focus();
                 });
+            }
+        } catch(e) {}
+        try {
+            var qr = this.contentDocument.querySelector('.smarkform-maximized-qr');
+            if (qr) {
+                var moved = false, startX = 0, startY = 0, suppressClick = false;
+                qr.addEventListener('pointerdown', function(e) {
+                    if (e.button !== 0) return;
+                    moved = false; startX = e.clientX; startY = e.clientY; suppressClick = false;
+                    if (qr.setPointerCapture) qr.setPointerCapture(e.pointerId);
+                });
+                qr.addEventListener('pointermove', function(e) {
+                    if (Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY) > 10) moved = true;
+                });
+                function endDrag() {
+                    if (!moved) return;
+                    suppressClick = true;
+                    qr.classList.toggle('smarkform-maximized-qr-fullscreen');
+                }
+                qr.addEventListener('pointerup', endDrag);
+                qr.addEventListener('pointercancel', function() { moved = false; });
+                qr.addEventListener('click', function(e) {
+                    if (!suppressClick) return;
+                    suppressClick = false;
+                    e.preventDefault();
+                    e.stopPropagation();
+                }, true);
+                qr.addEventListener('dragstart', function(e) { e.preventDefault(); });
             }
         } catch(e) {}
         /* Auto-size this render to current content. The content observer keeps

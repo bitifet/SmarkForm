@@ -778,3 +778,49 @@ test('sampletab geometry animation is skipped when reduced motion is requested',
     await expect(container).not.toHaveClass(/smarkform-maximized/);
     expect(await page.evaluate(() => window.__sampletabAnimations.length)).toBe(1);
 });
+
+test('maximized QR can be dragged to fullscreen and back', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.setContent(sampletabsFixture().html);
+    const container = page.locator('#example-max');
+    await container.locator('.smarkform-maximize-btn').click();
+
+    const frame = page.frameLocator('.smarkform-preview-frame');
+    const qr = frame.locator('.smarkform-maximized-qr');
+    await expect(qr).toBeVisible();
+    await expect(qr).not.toHaveClass(/smarkform-maximized-qr-fullscreen/);
+
+    const box = await qr.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2 + 40);
+    await page.mouse.up();
+
+    await expect(qr).toHaveClass(/smarkform-maximized-qr-fullscreen/);
+    const fullscreenBox = await qr.evaluate(node => {
+        const r = node.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height, vw: window.innerWidth, vh: window.innerHeight };
+    });
+    expect(fullscreenBox.x).toBeLessThan(2);
+    expect(fullscreenBox.y).toBeLessThan(2);
+    expect(fullscreenBox.width).toBeGreaterThan(fullscreenBox.vw - 2);
+    expect(fullscreenBox.height).toBeGreaterThan(fullscreenBox.vh - 2);
+
+    const imgBox = await frame.locator('.smarkform-maximized-qr img').evaluate(node => {
+        const r = node.getBoundingClientRect();
+        return { width: r.width, height: r.height };
+    });
+    const minDim = Math.min(fullscreenBox.vw, fullscreenBox.vh);
+    expect(Math.abs(imgBox.width - minDim * 0.8)).toBeLessThan(30);
+    expect(Math.abs(imgBox.height - minDim * 0.8)).toBeLessThan(30);
+
+    const center = await qr.boundingBox();
+    await page.mouse.move(center.x + center.width / 2, center.y + center.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(center.x + center.width / 2 + 120, center.y + center.height / 2 + 40);
+    await page.mouse.up();
+
+    await expect(qr).not.toHaveClass(/smarkform-maximized-qr-fullscreen/);
+    const restoredBox = await qr.boundingBox();
+    expect(restoredBox.width).toBeLessThan(fullscreenBox.width);
+});
