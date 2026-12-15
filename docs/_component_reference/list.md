@@ -642,7 +642,7 @@ then add a grade. The JSON editor shows the updated nested value.
 
 {% raw %}<!-- deep_school_groups_js {{{ -->{% endraw %}
 {% capture deep_school_groups_js -%}
-/* SmarkForm owns the actions/hotkeys; this only toggles the disclosure. */
+// SmarkForm owns the actions/hotkeys; this only toggles the disclosure.
 {
   const root = myForm.targetNode;
   const sync = () => {
@@ -1120,7 +1120,7 @@ endcapture %}
 
 {% raw %} <!-- capture cross_list_drag_js {{{ --> {% endraw %}
 {% capture cross_list_drag_js -%}
-/* SmarkForm owns the actions/hotkeys; this only toggles the disclosure. */
+// SmarkForm owns the actions/hotkeys; this only toggles the disclosure.
 {
   const root = myForm.targetNode;
 

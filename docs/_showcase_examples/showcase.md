@@ -493,7 +493,7 @@ myForm.on("BeforeAction_removeItem", async (ev) => {
   if (!window.confirm("Remove this task?")) ev.preventDefault();
 });
 
-/* SmarkForm owns the actions/hotkeys; this only toggles the disclosure. */
+// SmarkForm owns the actions/hotkeys; this only toggles the disclosure.
 {
   const root = myForm.targetNode;
 
@@ -589,7 +589,7 @@ export default async ({ expect, root, readField, writeField, page }) => {
         await menuTrigger.click();
         await menu.getByRole('button', { name: /Go Next/ }).click();
     } else {
-        /* Ctrl reveals the menu and SmarkForm's configured hotkey performs Go Next. */
+        // Ctrl reveals the menu and SmarkForm's configured hotkey performs Go Next.
         await firstTask.locator('input').focus();
         await page.keyboard.down('Control');
         await expect(menu).toBeVisible();
@@ -605,7 +605,7 @@ export default async ({ expect, root, readField, writeField, page }) => {
         { title: 'Write tests' },
     ]);
 
-    /* A manually opened menu also exposes regular depth-zero action buttons. */
+    // A manually opened menu also exposes regular depth-zero action buttons.
     const progress = root.locator('.column').nth(1);
     const runMenuAction = async (row, actionName) => {
         const trigger = row.getByRole('button', { name: 'Task actions' });
@@ -622,7 +622,7 @@ export default async ({ expect, root, readField, writeField, page }) => {
         { title: 'Fix layout' },
     ]);
 
-    /* Go Previous steps back one column and appends to the destination list. */
+    // Go Previous steps back one column and appends to the destination list.
     movedTask = progress.locator('.card').first();
     await runMenuAction(movedTask, /Go Previous/);
     expect(await readField('/todo')).toEqual([
@@ -639,7 +639,7 @@ export default async ({ expect, root, readField, writeField, page }) => {
         { title: 'Review PR' },
     ]);
 
-    /* Move Down restores the order; Remove uses the existing confirmation hook. */
+    // Move Down restores the order; Remove uses the existing confirmation hook.
     taskToMove = todo.locator('.card').first();
     await runMenuAction(taskToMove, /Move Down/);
     expect(await readField('/todo')).toEqual([

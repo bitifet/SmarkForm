@@ -135,26 +135,26 @@ myForm.on("BeforeAction_import", async (ev)=>{
     const key = ev.data;
     switch (key) {
         case "C":
-            ev.data = "0"; /* Clear display */
+            ev.data = "0"; // Clear display
             break;
         case "Del":
-            ev.data = prevValue.slice(0, -1) || "0"; /* Remove last character */
+            ev.data = prevValue.slice(0, -1) || "0"; // Remove last character
             break;
         case "=":
             try {
-                /* Evaluate expression */
+                // Evaluate expression
                 const sanitized = prevValue.replace(invalidChars, '');
                 ev.data = eval(sanitized);
             } catch (e) {
                 alert("Invalid expression");
-                ev.preventDefault(); /* Keep existing data */
+                ev.preventDefault(); // Keep existing data
             }
             break;
         default:
             if (prevValue.trim() === "0") {
-                ev.data = key; /* Replace 0 with new input */
+                ev.data = key; // Replace 0 with new input
             } else {
-                ev.data = prevValue + key; /* Append to existing value */
+                ev.data = prevValue + key; // Append to existing value
             };
     };
 });
@@ -238,15 +238,15 @@ function updateDisplay(prevValue, key) {
     switch (key.toLowerCase()) {
         case "c":
         case "delete":
-            return "0"; /* Clear display */
+            return "0"; // Clear display
             break;
         case "backspace":
-            return prevValue.slice(0, -1) || "0"; /* Remove last character */
+            return prevValue.slice(0, -1) || "0"; // Remove last character
             break;
         case "=":
-        case "enter": /* Keyboard enter key */
+        case "enter": // Keyboard enter key
             try {
-                /* Evaluate expression */
+                // Evaluate expression
                 const sanitized = prevValue.replaceAll(invalidChars, '');
                 return eval(sanitized);
             } catch (e) {
@@ -255,12 +255,12 @@ function updateDisplay(prevValue, key) {
             break;
         default:
             if (!! key.match(invalidChars)) {
-                return null; /* Let the browser handle unrelated keys. */
+                return null; // Let the browser handle unrelated keys.
             };
             if (prevValue.replace(/[0\s]+/, "") === "") {
-                return key; /* Replace 0 with new input */
+                return key; // Replace 0 with new input
             };
-            return prevValue + key; /* Append to existing value */
+            return prevValue + key; // Append to existing value
     };
 };
 

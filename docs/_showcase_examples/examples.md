@@ -519,7 +519,7 @@ card.
 
 {% raw %}<!-- examples_kanban_js {{{ -->{% endraw %}
 {% capture examples_kanban_js -%}
-/* SmarkForm owns the actions and hotkeys; this manages the task-action disclosure. */
+// SmarkForm owns the actions and hotkeys; this manages the task-action disclosure.
 {
     const root = myForm.targetNode;
     // The board is its own scrollport: use its trailing padding before flipping a menu upward.
@@ -1406,7 +1406,7 @@ export default async ({ expect, root, readField, writeField, page }) => {
             });
         const firstRow = boxes.filter(box => Math.abs(box.top - boxes[0].top) < 1);
         return {
-            /* auto-fit leaves collapsed zero-width tracks in computed CSS. */
+            // auto-fit leaves collapsed zero-width tracks in computed CSS.
             columns: style.gridTemplateColumns.trim().split(/\s+/)
                 .filter(track => parseFloat(track) > 1).length,
             columnGap: parseFloat(style.columnGap),

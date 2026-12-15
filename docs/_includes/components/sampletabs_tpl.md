@@ -256,7 +256,7 @@ const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});
 %}{{ jsHead_display }}{%
 endif %}{% if jsHidden != '-'
 %}
-/* ... (Code already discussed) ... */
+// ... (Code already discussed) ...
 {% endif
 %}{% if jsSource != '-' %}{{
     jsSource
