@@ -228,6 +228,12 @@ test('presentation slide texts define weights and the messy-forms slide follows 
     expect(match).not.toBeNull();
     // Note bodies are JS template literals so authors can edit their line breaks directly.
     const data = eval('(' + match[1] + ')');
+    const noteBlocks = [...match[1].matchAll(/"notes":\s*\{\n([\s\S]*?)\n      \}/g)];
+    expect(noteBlocks).toHaveLength(data.slides.length);
+    for (const [, body] of noteBlocks) {
+        expect(body).toContain('`');
+        expect(body).not.toContain('\\n');
+    }
     expect(data.slides[0].label.en).toBe('SmarkForm');
     expect(data.slides[1]).toMatchObject({
         label: {en: 'Messy forms'},
