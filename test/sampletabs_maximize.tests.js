@@ -191,7 +191,7 @@ test('sampletabs maximize toggles the viewport overlay and restores with Escape'
     await expect(button).toHaveText('🗖');
 });
 
-test('maximized preview centers its content with and without the playground editor', async ({ page }) => {
+test('maximized preview horizontally centers content and aligns it to the top', async ({ page }) => {
     await page.setViewportSize({width:1280, height:800});
     const example = '<div id="myForm$$"><div id="preview-content" style="width:280px;height:80px">Centered example</div></div>';
 
@@ -202,15 +202,21 @@ test('maximized preview centers its content with and without the playground edit
         const content = page.frameLocator('.smarkform-preview-frame').locator('#preview-content');
         await expect(content).toBeVisible();
         await maximize.click();
-        const offset = await content.evaluate(node => {
+        const metrics = await content.evaluate(node => {
             const contentRect = node.getBoundingClientRect();
             const parentRect = node.parentElement.getBoundingClientRect();
-            return Math.abs(
-                contentRect.left + contentRect.width / 2
-                - parentRect.left - parentRect.width / 2
-            );
+            return {
+                horizontalOffset: Math.abs(
+                    contentRect.left + contentRect.width / 2
+                    - parentRect.left - parentRect.width / 2
+                ),
+                topOffset: contentRect.top - parentRect.top,
+                parentHeight: parentRect.height,
+            };
         });
-        expect(offset).toBeLessThan(2);
+        expect(metrics.horizontalOffset).toBeLessThan(2);
+        expect(metrics.topOffset).toBeLessThan(40);
+        expect(metrics.topOffset).toBeLessThan(metrics.parentHeight / 2 - 20);
         await maximize.click();
     }
 });
