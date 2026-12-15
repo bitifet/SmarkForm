@@ -519,7 +519,6 @@ card.
 
 {% raw %}<!-- examples_kanban_js {{{ -->{% endraw %}
 {% capture examples_kanban_js -%}
-// SmarkForm owns the actions and hotkeys; this manages the task-action disclosure.
 {
     const root = myForm.targetNode;
     // The board is its own scrollport: use its trailing padding before flipping a menu upward.

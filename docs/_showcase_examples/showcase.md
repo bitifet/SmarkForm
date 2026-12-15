@@ -493,7 +493,6 @@ myForm.on("BeforeAction_removeItem", async (ev) => {
   if (!window.confirm("Remove this task?")) ev.preventDefault();
 });
 
-// SmarkForm owns the actions/hotkeys; this only toggles the disclosure.
 {
   const root = myForm.targetNode;
 
@@ -1452,7 +1451,7 @@ strings. The Color field has an authored default value.
 
 {% raw %}<!-- race_js {{{ -->{% endraw %}
 {% capture race_js -%}
-// SmarkForm handles the field values, list actions, and position labels.
+// No custom JavaScript is needed: values, list actions, and position labels are declarative.
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- race_tests {{{ -->{% endraw %}

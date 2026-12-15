@@ -653,7 +653,6 @@ myForm.on("BeforeAction_removeItem", async (ev) => {
   if (!window.confirm("Remove this task?")) ev.preventDefault();
 });
 
-// SmarkForm owns the actions/hotkeys; this only toggles the disclosure.
 {
   const root = myForm.targetNode;
 
