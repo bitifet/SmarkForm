@@ -573,8 +573,8 @@
     {
       "id": "slide-07",
       "notes": {
-        "en": "<p>Now step back from the implementation and look at the recurring cost around forms. Developers repeat familiar behavior, maintain similar paths, and revisit the same edge cases; users have to relearn inconsistent interfaces. Forms have been part of the web since HTML 2.0 in 1995, and they remain fundamental. Let that repetition problem land before revealing the principle on the next slide.</p>",
-        "es": "<p>Ahora apartémonos un momento de la implementación y miremos el coste recurrente que rodea a los formularios. Los desarrolladores repiten comportamientos conocidos, mantienen rutas similares y vuelven a resolver los mismos casos límite; los usuarios tienen que reaprender interfaces inconsistentes. Los formularios están en la web desde HTML 2.0, en 1995, y siguen siendo fundamentales. Deja que cale el problema de la repetición antes de presentar el principio de la siguiente diapositiva.</p>"
+        "en": "<ul>\n  <li>Web forms have been around for more than 30 years...</li>\n  <li>And apart from rounded corners, 32-bit colors, and fancy animations, it feels like we're still in the same place.</li>\n  <li>It's not that we don't try to improve things: we just each go our own way.</li>\n  <li>Every new project starts from scratch: new goals, different priorities, and whatever we built before no longer fits.</li>\n  <li>There is always a lot of business logic to get through... and the interface always draws the short straw.</li>\n  <li>So we start from zero. And so does the poor user.</li>\n  <li>In the end, we keep putting out different fires and losing that work with every new project.</li>\n  <li>But... [ ➡️ Next ]</li>\n</ul>",
+        "es": "<ul>\n  <li>Han pasado más de 30 años desde que aparecieron los formularios web...</li>\n  <li>Y, aparte de ponerles cantos redondeados, colores de 32 bits y animaciones virgueras, da la sensación de que seguimos en el mismo punto.</li>\n  <li>No es que no intentemos mejorar: es que cada uno va a su bola.</li>\n  <li>En cada desarrollo empezamos de nuevo: nuevos objetivos, prioridades distintas y lo que ya teníamos hecho deja de encajar.</li>\n  <li>Hay mucho trabajo que hacer en la lógica de negocio... y la interfaz es, una vez más, el último mono.</li>\n  <li>Así que partimos de cero. Y el pobre usuario también.</li>\n  <li>Al final, apagamos fuegos distintos y perdemos ese trabajo en cada proyecto nuevo.</li>\n  <li>Pero... [ ➡️ Siguiente ]</li>\n</ul>"
       },
       "content": {
         "en": "<h2 id=\"repetition-heading\">Developers repeat <span class=\"accent\">code.</span><br>Users repeat <span class=\"accent\">learning.</span></h2>\n        <div class=\"grid\"><article class=\"card\"><h3>Developers</h3><ul><li>Reimplement familiar behavior</li><li>Maintain similar code paths</li><li>Revisit the same edge cases</li></ul></article><article class=\"card\"><h3>Users</h3><ul><li>Adapt to different interfaces</li><li>Relearn familiar tasks</li><li>Encounter inconsistent behavior</li></ul></article></div>",
@@ -591,8 +591,8 @@
     {
       "id": "slide-08",
       "notes": {
-        "en": "<p>Here is the principle that addresses that repetition: DRY — Don’t Repeat Yourself. SmarkForm aims to make common form behavior reusable and declarative, while leaving application-specific behavior in the application developer’s hands. Then move on to the next example.</p>",
-        "es": "<p>Este es el principio que aborda esa repetición: DRY — Don’t Repeat Yourself («no te repitas»). SmarkForm busca que los comportamientos comunes de los formularios sean reutilizables y declarativos, mientras deja el comportamiento específico de cada aplicación en manos de quien la desarrolla. Después, pasa al siguiente ejemplo.</p>"
+        "en": "<ul>\n  <li>What if the user interface were a project in its own right — reusable and easy to plug into every new development?</li>\n  <li>Instead of building it from small, isolated components, what if we had a flexible interface that adapts to our business logic...</li>\n  <li>...without forcing the user to relearn it every time?</li>\n  <li>Someone once told me: “You can’t build complex applications without modern frameworks.”</li>\n  <li>“Fantastic,” I replied. “I want simple applications that solve complex problems — not the other way around.”</li>\n  <li>Forms are essential in almost every application...</li>\n  <li>But there are far too many details to take care of.</li>\n  <li>Maybe it's time to bring forms back to the future... [ ➡️ Next ]</li>\n</ul>",
+        "es": "<ul>\n  <li>¿Y si la interfaz de usuario fuera un proyecto en sí mismo, reutilizable e integrable en cada nuevo desarrollo?</li>\n  <li>En lugar de construirla con pequeños componentes aislados, tener una interfaz flexible que se adapte a nuestra lógica de negocio...</li>\n  <li>...y que no le cambie los esquemas al usuario cada vez.</li>\n  <li>Una vez me dijeron: «Sin los frameworks modernos no se pueden hacer aplicaciones complejas».</li>\n  <li>«¡Fantástico!», respondí: «Yo quiero hacer aplicaciones simples que resuelvan problemas complejos, no al revés».</li>\n  <li>Los formularios están presentes en casi cualquier aplicación...</li>\n  <li>Pero hay demasiados detalles que cuidar.</li>\n  <li>Quizá sea hora de traer los formularios de vuelta al futuro... [ ➡️ Siguiente ]</li>\n</ul>"
       },
       "content": {
         "en": "<h2 class=\"dry-word\" id=\"dry-heading\">DRY</h2>",
@@ -947,7 +947,16 @@
           <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
-        <div class="speaker-note-body" id="notes-slide-7-body"><p>Now step back from the implementation and look at the recurring cost around forms. Developers repeat familiar behavior, maintain similar paths, and revisit the same edge cases; users have to relearn inconsistent interfaces. Forms have been part of the web since HTML 2.0 in 1995, and they remain fundamental. Let that repetition problem land before revealing the principle on the next slide.</p></div>
+        <div class="speaker-note-body" id="notes-slide-7-body"><ul>
+  <li>Web forms have been around for more than 30 years...</li>
+  <li>And apart from rounded corners, 32-bit colors, and fancy animations, it feels like we're still in the same place.</li>
+  <li>It's not that we don't try to improve things: we just each go our own way.</li>
+  <li>Every new project starts from scratch: new goals, different priorities, and whatever we built before no longer fits.</li>
+  <li>There is always a lot of business logic to get through... and the interface always draws the short straw.</li>
+  <li>So we start from zero. And so does the poor user.</li>
+  <li>In the end, we keep putting out different fires and losing that work with every new project.</li>
+  <li>But... [ ➡️ Next ]</li>
+</ul></div>
       </aside>
     </section>
 
@@ -963,7 +972,16 @@
           <span class="speaker-note-duration" data-slide-duration title="Expected time for this slide">--:--:--</span>
           <div class="speaker-note-actions"><button type="button" class="speaker-note-fullscreen" data-notes-fullscreen aria-pressed="false" aria-label="Expand speaker notes to fullscreen">Fullscreen</button></div>
         </div>
-        <div class="speaker-note-body" id="notes-slide-8-body"><p>Here is the principle that addresses that repetition: DRY — Don’t Repeat Yourself. SmarkForm aims to make common form behavior reusable and declarative, while leaving application-specific behavior in the application developer’s hands. Then move on to the next example.</p></div>
+        <div class="speaker-note-body" id="notes-slide-8-body"><ul>
+  <li>What if the user interface were a project in its own right — reusable and easy to plug into every new development?</li>
+  <li>Instead of building it from small, isolated components, what if we had a flexible interface that adapts to our business logic...</li>
+  <li>...without forcing the user to relearn it every time?</li>
+  <li>Someone once told me: “You can’t build complex applications without modern frameworks.”</li>
+  <li>“Fantastic,” I replied. “I want simple applications that solve complex problems — not the other way around.”</li>
+  <li>Forms are essential in almost every application...</li>
+  <li>But there are far too many details to take care of.</li>
+  <li>Maybe it's time to bring forms back to the future... [ ➡️ Next ]</li>
+</ul></div>
       </aside>
     </section>
 

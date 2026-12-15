@@ -174,8 +174,9 @@ test('presentation slide texts define weights and the messy-forms slide follows 
     });
     expect(data.slides[6].label.en).toBe('Developers repeat code. Users repeat learning.');
     expect(data.slides[7].label.en).toBe('DRY');
-    expect(data.slides[6].notes.en).toContain('recurring cost');
-    expect(data.slides[7].notes.en).toContain('principle that addresses');
+    expect(data.slides[6].notes.en).toContain('been around for more than 30 years');
+    expect(data.slides[7].notes.en).toContain('modern frameworks');
+    expect(data.slides[7].notes.es).toContain('traer los formularios de vuelta al futuro');
     expect(data.slides[3].notes.es).toContain('¡¡Y encima por duplicado!!');
     expect(data.slides[4].notes.en).toContain('fall asleep');
     expect(data.slides[5].notes.en).toContain('proof of concept');
