@@ -1358,6 +1358,16 @@
 
       function currentNote() { return slides[current].querySelector('.speaker-note'); }
       function currentNoteBody() { return slides[current].querySelector('.speaker-note-body'); }
+      function scrollNotes(direction) {
+        const note = currentNote();
+        if (!note || !notesVisible) return;
+        const maxScroll = note.scrollHeight - note.clientHeight;
+        if (maxScroll <= 0) return;
+        const step = Math.max(40, note.clientHeight * .8);
+        note.scrollTop = direction < 0
+          ? Math.max(0, note.scrollTop - step)
+          : Math.min(maxScroll, note.scrollTop + step);
+      }
       function setNoteMode(insert) {
         const wasInsert = notesInsertMode;
         notesInsertMode = Boolean(insert) && notesVisible;
@@ -1769,6 +1779,11 @@
           return;
         }
         if (editing || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (notesVisible && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+          event.preventDefault();
+          scrollNotes(event.key === 'ArrowDown' ? 1 : -1);
+          return;
+        }
         if (slides[current].classList.contains('ringtone-slide') && event.key.toLowerCase() === 'r' && !event.repeat) {
           event.preventDefault();
           ringActive ? stopRing() : startRing();

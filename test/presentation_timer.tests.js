@@ -72,6 +72,28 @@ test('hiding the controls gives open speaker notes the freed bottom space', asyn
     expect(await notes.evaluate(node => getComputedStyle(node).maxHeight)).toBe('none');
 });
 
+test('arrow keys scroll open speaker notes without changing slides', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.setContent(htmlWithStubAudio());
+    await page.locator('#notes-toggle').click();
+    const notes = page.locator('.slide.active .speaker-note');
+    await notes.locator('.speaker-note-body').evaluate(node => {
+        node.innerHTML = Array.from({length: 30}, (_, index) => `<p>Note line ${index + 1}</p>`).join('');
+    });
+    await page.locator('.slide.active').focus();
+
+    await expect.poll(() => notes.evaluate(node => node.scrollHeight > node.clientHeight)).toBe(true);
+    expect(await notes.evaluate(node => node.scrollTop)).toBe(0);
+
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => notes.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
+    await expect(page.locator('.slide.active')).toHaveAttribute('aria-label', 'SmarkForm');
+
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(() => notes.evaluate(node => node.scrollTop)).toBe(0);
+    await expect(page.locator('.slide.active')).toHaveAttribute('aria-label', 'SmarkForm');
+});
+
 test('presentation notes stay visible between slides, use vim modes, and export as titled JSON', async ({ page }) => {
     await page.setContent(htmlWithStubAudio());
 
