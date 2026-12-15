@@ -844,3 +844,32 @@ test('maximized QR can be dragged to fullscreen and back', async ({ page }) => {
     const restoredBox = await qr.boundingBox();
     expect(restoredBox.width).toBeLessThan(fullscreenBox.width);
 });
+
+test('maximized no-editor preview shows QR footer and allows fullscreen QR', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.setContent(sampletabsFixture('<div id="myForm$$"><p>Simple example</p></div>', {showEditor:false}).html);
+    const container = page.locator('#example-max');
+    const frame = page.frameLocator('.smarkform-preview-frame');
+    const footer = frame.locator('.smarkform-maximized-qr-footer');
+    const qr = frame.locator('.smarkform-maximized-qr');
+    const hint = frame.locator('.smarkform-maximized-qr-hint');
+
+    await expect(footer).toBeHidden();
+    await expect(qr).toBeHidden();
+
+    await container.locator('.smarkform-maximize-btn').click();
+
+    await expect(footer).toBeVisible();
+    await expect(qr).toBeVisible();
+    await expect(hint).toBeVisible();
+    await expect(hint).toContainText('Scan QR on your device');
+
+    const box = await qr.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2 + 40);
+    await page.mouse.up();
+
+    await expect(qr).toHaveClass(/smarkform-maximized-qr-fullscreen/);
+    await expect(frame.locator('.smarkform-maximized-qr-url')).toBeVisible();
+});

@@ -646,7 +646,7 @@ function smarkformRenderIframe(iframe, data, srcs, done) {
          + '.smarkform-editor-clear{position:absolute;right:.45rem;bottom:.45rem;width:1.5rem;height:1.5rem;margin:0;padding:0;border:0;border-radius:50%;background:#c62828;color:#fff;font-size:.8rem;line-height:1;opacity:0;pointer-events:none;transition:opacity .15s ease;}'
          + '.smarkform-json-editor:hover .smarkform-editor-clear{opacity:1;pointer-events:auto;}'
           + '.smarkform-editor-clear:hover{background:#8e0000;}';
-     baseCss += '.smarkform-editor-arrow-horizontal{display:none;}.smarkform-maximized-qr{display:none;}.smarkform-maximized-qr-hint{display:none;}.smarkform-maximized-qr-url{display:none;}';
+     baseCss += '.smarkform-editor-arrow-horizontal{display:none;}.smarkform-maximized-qr{display:none;}.smarkform-maximized-qr-hint{display:none;}.smarkform-maximized-qr-url{display:none;}.smarkform-maximized-qr-footer{display:none;}';
     var darkModeCss = 'body{background:#202020!important;color:#e9e9e9!important}'
         + 'label{color:#e9e9e9!important}'
         + 'input,textarea,select,button{background:#3a3a3a!important;color:#e9e9e9!important;border-color:#44434d!important}'
@@ -658,9 +658,9 @@ function smarkformRenderIframe(iframe, data, srcs, done) {
       var isMaximized = !!(outerContainer && outerContainer.classList.contains('smarkform-maximized'));
       var bodyClasses = (isMaximized ? 'smarkform-maximized ' : '') + (hasEditor ? 'smarkform-has-editor' : '');
       var maximizedCss = 'html.smarkform-maximized,body.smarkform-maximized{height:100%;margin:0;box-sizing:border-box;}'
-          + 'body.smarkform-maximized:not(.smarkform-has-editor){min-height:100%;overflow:auto;}'
+          + 'body.smarkform-maximized:not(.smarkform-has-editor){min-height:100%;overflow:auto;display:flex;flex-direction:column;}'
           + 'body.smarkform-maximized #myForm{width:100%!important;max-width:none!important;min-height:100%;box-sizing:border-box;}'
-          + 'body.smarkform-maximized:not(.smarkform-has-editor) #myForm{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;}'
+          + 'body.smarkform-maximized:not(.smarkform-has-editor) #myForm{display:flex;flex:1 0 auto;flex-direction:column;align-items:center;justify-content:flex-start;min-height:0!important;}'
           + 'body.smarkform-maximized:not(.smarkform-has-editor) #myForm>:not(script):not(template){width:fit-content;max-width:100%;}'
           + 'body.smarkform-maximized.smarkform-has-editor{overflow:hidden;}'
           + 'body.smarkform-maximized.smarkform-has-editor #myForm{display:flex;flex-direction:column;height:100%;overflow:hidden;}'
@@ -672,17 +672,20 @@ function smarkformRenderIframe(iframe, data, srcs, done) {
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-json-editor-input{flex:1 1 auto;width:100%!important;height:100%;min-height:0!important;max-height:none!important;resize:none;}'
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions-rail{min-height:0;overflow:visible;display:flex;flex-direction:column;align-items:stretch;}'
             + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr-hint{display:block;margin-top:auto;padding-top:.75rem;color:#555;font:italic 1.1rem/1.35 system-ui,sans-serif;text-align:right;}'
+            + 'body.smarkform-maximized:not(.smarkform-has-editor) .smarkform-maximized-qr-footer{display:flex;flex-direction:column;align-items:flex-end;gap:.35rem;width:fit-content;max-width:min(14rem,92vw);margin:auto .5rem .5rem auto;padding-top:1rem;} '
+            + 'body.smarkform-maximized:not(.smarkform-has-editor) .smarkform-maximized-qr-footer .smarkform-maximized-qr-hint{display:block;margin-top:0;padding-top:0;color:#555;font:italic 1.1rem/1.35 system-ui,sans-serif;text-align:right;} '
+            + 'body.smarkform-maximized:not(.smarkform-has-editor) .smarkform-maximized-qr-footer .smarkform-maximized-qr{display:flex;min-width:0;min-height:0;align-items:center;justify-content:center;text-align:center;touch-action:none;cursor:grab;user-select:none;}'
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions>span{display:flex;flex:0 0 auto;}'
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions button{width:100%;white-space:nowrap;}'
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-editor-arrow-vertical{display:none;}'
            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-editor-arrow-horizontal{display:inline;}'
-           + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr{display:flex;min-width:0;min-height:0;align-items:center;justify-content:center;text-align:center;touch-action:none;cursor:grab;user-select:none;}'
-           + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr a{display:flex;max-width:100%;flex-direction:column;align-items:center;gap:.5rem;color:inherit;text-decoration:none;font:.8rem/1.3 system-ui,sans-serif;}'
-           + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr img{display:block;width:min(100%,18rem);max-height:70vh;aspect-ratio:1;object-fit:contain;background:#fff;-webkit-user-drag:none;}'
-            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr.smarkform-maximized-qr-fullscreen{position:fixed!important;inset:0!important;z-index:9999;display:flex!important;align-items:center;justify-content:center;background:#fff;margin:0!important;padding:1rem!important;box-sizing:border-box;grid-column:auto!important;grid-row:auto!important;cursor:grabbing;}'
-            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr.smarkform-maximized-qr-fullscreen a{width:auto!important;height:auto!important;max-width:min(92vw,70rem)!important;max-height:none!important;gap:.9rem;}'
-            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr.smarkform-maximized-qr-fullscreen img{width:min(68vmin,calc(100vh - 9rem))!important;height:min(68vmin,calc(100vh - 9rem))!important;max-width:92vw!important;max-height:calc(100vh - 9rem)!important;}'
-            + 'body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr.smarkform-maximized-qr-fullscreen .smarkform-maximized-qr-url{display:block;color:#222;font:500 1.05rem/1.4 system-ui,sans-serif;text-align:center;word-break:break-all;max-width:min(92vw,70rem);user-select:text;}'
+           + 'body.smarkform-maximized .smarkform-maximized-qr{display:flex;min-width:0;min-height:0;align-items:center;justify-content:center;text-align:center;touch-action:none;cursor:grab;user-select:none;}'
+           + 'body.smarkform-maximized .smarkform-maximized-qr a{display:flex;max-width:100%;flex-direction:column;align-items:center;gap:.5rem;color:inherit;text-decoration:none;font:.8rem/1.3 system-ui,sans-serif;}'
+           + 'body.smarkform-maximized .smarkform-maximized-qr img{display:block;width:min(100%,18rem);max-height:70vh;aspect-ratio:1;object-fit:contain;background:#fff;-webkit-user-drag:none;}'
+            + 'body.smarkform-maximized .smarkform-maximized-qr.smarkform-maximized-qr-fullscreen{position:fixed!important;inset:0!important;z-index:9999;display:flex!important;flex-direction:column;align-items:center;justify-content:space-evenly;background:#fff;margin:0!important;padding:1rem!important;box-sizing:border-box;grid-column:auto!important;grid-row:auto!important;cursor:grabbing;}'
+            + 'body.smarkform-maximized .smarkform-maximized-qr.smarkform-maximized-qr-fullscreen a{width:min(92vw,70rem)!important;height:auto!important;max-width:92vw!important;max-height:none!important;gap:1rem;}'
+            + 'body.smarkform-maximized .smarkform-maximized-qr.smarkform-maximized-qr-fullscreen img{width:min(62vmin,calc(100vh - 12rem))!important;height:min(62vmin,calc(100vh - 12rem))!important;max-width:92vw!important;max-height:calc(100vh - 12rem)!important;}'
+            + 'body.smarkform-maximized .smarkform-maximized-qr.smarkform-maximized-qr-fullscreen .smarkform-maximized-qr-url{display:block;width:calc(100vw - 2rem);max-width:calc(100vw - 2rem);color:#111;font:600 clamp(1.1rem,3.2vw,2.8rem)/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center;overflow-wrap:anywhere;word-break:break-word;user-select:text;}'
            + '@media (orientation:landscape){body.smarkform-maximized.smarkform-has-editor #myForm>.smarkform-editor-stack{display:grid;grid-template-columns:minmax(0,1fr) minmax(16rem,34vw) minmax(8rem,18vw);grid-template-rows:minmax(0,1fr) auto;gap:.5rem .75rem;align-items:stretch;}body.smarkform-maximized.smarkform-has-editor [data-smark-name="demo"]{grid-column:1;grid-row:1/3;}body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions-rail{grid-column:2;grid-row:2;}body.smarkform-maximized.smarkform-has-editor .smarkform-json-editor{grid-column:2/4;grid-row:1;width:100%;height:100%;overflow:hidden;}body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr{grid-column:3;grid-row:2;}}'
            + '@media (orientation:portrait){body.smarkform-maximized.smarkform-has-editor #myForm>.smarkform-editor-stack{display:grid;grid-template-columns:minmax(0,1fr) minmax(7rem,30vw);grid-template-rows:minmax(0,1fr) minmax(0,30vh) auto;grid-template-rows:minmax(0,1fr) minmax(0,30dvh) auto;gap:.4rem;}body.smarkform-maximized.smarkform-has-editor [data-smark-name="demo"]{grid-column:1/3;grid-row:1;}body.smarkform-maximized.smarkform-has-editor .smarkform-json-editor{grid-column:1/3;grid-row:2;min-height:0;overflow:hidden;}body.smarkform-maximized.smarkform-has-editor .smarkform-editor-actions-rail{grid-column:1;grid-row:3;}body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr{grid-column:2;grid-row:3;}body.smarkform-maximized.smarkform-has-editor .smarkform-maximized-qr img{width:min(100%,24vh);max-height:24vh;}body.smarkform-maximized.smarkform-has-editor .smarkform-json-editor-input{max-height:100%!important;}}';
     var S = 'script';
@@ -690,6 +693,7 @@ function smarkformRenderIframe(iframe, data, srcs, done) {
      var jsSrc = [srcs.js, runtimeJs].filter(Boolean).join('\n');
     var sTag = jsSrc ? '\u003c' + S + '\u003e(function(){\n' + jsSrc + '\n})();\u003c/' + S + '\u003e' : '';
     iframe.dataset.hasEditor = hasEditor ? '1' : '';
+    var qrFooter = hasEditor ? '' : '<div class="smarkform-maximized-qr-footer"><div class="smarkform-maximized-qr-hint" aria-hidden="true">Scan QR on your device <span class="smarkform-maximized-qr-hint-arrow">→</span></div><div class="smarkform-maximized-qr" title="Drag to enlarge QR; drag again to restore"><a target="_blank" rel="noopener" aria-label="Open this example in a fullscreen preview"><img alt="QR code linking to this example preview"><div class="smarkform-maximized-qr-url" aria-hidden="true"></div></a></div></div>';
     iframe.srcdoc = '<!DOCTYPE html>'
         + '\u003chtml\u003e\u003chead\u003e'
         + '\u003cmeta charset="UTF-8"\u003e'
@@ -698,6 +702,7 @@ function smarkformRenderIframe(iframe, data, srcs, done) {
         + '\u003c/head\u003e\u003cbody class="' + bodyClasses + '"\u003e'
         + (srcs.html || '')
         + (srcs.assets || '')
+        + qrFooter
         + sTag
          + '\u003c/body\u003e\u003c/html\u003e';
     iframe.onload = function() {
