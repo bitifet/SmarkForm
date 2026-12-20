@@ -239,7 +239,9 @@ const delay = ms=>new Promise(resolve=>setTimeout(resolve, ms));
 
 <h1>SmarkForm</h1>
 
-SmarkForm turns annotated HTML into a component tree whose fields, nested forms, and lists import and export structured JavaScript objects and arrays.
+<p><strong>Less JavaScript plumbing. More focus on your application.</strong></p>
+
+SmarkForm turns annotated HTML into a component tree whose fields, nested forms, and lists import and export structured JavaScript objects and arrays. It handles much of the complexity of form management, so you can focus your JavaScript on what makes your application unique.
 
 {% include components/badges.md %}
 
@@ -287,7 +289,9 @@ That markup describes a component tree. Exporting the root returns ordinary stru
 }
 ```
 
-Named fields become object properties, each list item template becomes an array element, and forms and lists can nest to any depth. SmarkForm does not render a schema or take over your application: you still own the markup, styles, semantics, validation, and submission policy.
+Named fields become object properties, each list item template becomes an array element, and forms and lists can nest to any depth. SmarkForm does not render a schema or take over your application: you still own the markup, styles, semantics, validation, and submission policy. SmarkForm handles the form-management plumbing; your JavaScript stays focused on application logic, integrations, and custom behavior.
+
+> **Read the architecture:** [Rethinking Web Forms: SmarkForm's Approach]({{ "/advanced_topics/rethinking_web_forms" | relative_url }}) explains the compositional model and DOM-first design behind this example.
 
 <figure class="SmarkForm-FieldModel">
   <img src="{{ '/assets/readme/field_model.svg' | relative_url }}"
@@ -370,10 +374,10 @@ A nested subform, a sortable list, context-driven hotkeys, and date/time coercio
 
 ## Start where you are
 
-**See it**
+**See it / try it**
 
 * [Showcase]({{ "/showcase_examples/showcase" | relative_url }}) — interactive examples at a glance.
-* [Examples]({{ "/showcase_examples/examples" | relative_url }}) — explore full, interactive project examples.
+* [Examples]({{ "/showcase_examples/examples" | relative_url }}) — fuller project examples, including the [Project Kanban]({{ "/showcase_examples/examples" | relative_url }}#project-kanban) and [Product Catalog Back Office]({{ "/showcase_examples/examples" | relative_url }}#product-catalog-back-office).
 * [Playground]({{ "/showcase_examples/playground" | relative_url }}) — experiment in the browser.
 
 **Use it now**
@@ -383,8 +387,9 @@ A nested subform, a sortable list, context-driven hotkeys, and date/time coercio
 * [Core Concepts]({{ "/start_here/core_concepts" | relative_url }}) — the component tree and data model.
 * [Using SmarkForm]({{ "/guides/using_smarkform" | relative_url }}) — the fuller developer walkthrough.
 
-**Go deeper**
+**Understand the design**
 
+* [Rethinking Web Forms]({{ "/advanced_topics/rethinking_web_forms" | relative_url }}) — the compositional model and DOM-first architecture.
 * [Guides]({{ "/guides/using_smarkform" | relative_url }}) — tasks such as import/export, traversing, events, and mixins.
 * [Component Reference]({{ "/component_reference/overview" | relative_url }}) — type-specific options and edge cases.
 * [Developer Cheatsheet]({{ "/component_reference/cheatsheet" | relative_url }}) — a compact implementation reference.

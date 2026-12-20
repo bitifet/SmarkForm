@@ -8,11 +8,16 @@
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/license-MIT-brightgreen.svg" alt="License"></a>
 </p>
 
-**Complex HTML forms without complex JavaScript.**
+**Less JavaScript plumbing. More focus on your application.**
 
 SmarkForm is a **markup-driven controller for structured HTML forms**. Annotate
 your markup with `data-smark`, and the DOM becomes a tree of **fields** that
 imports and exports as JSON.
+
+SmarkForm handles much of the complexity of form management, so developers can
+focus their JavaScript on what makes their application unique: application
+logic, integrations, custom interactions, and anything outside the library's
+built-in capabilities.
 
 <!-- 🎬 Hero — animated GIF (docs/assets/hero/SmarkForm_hero.gif, 560×315,
      6 fps) rendered from the full demo video.
@@ -189,8 +194,8 @@ Because a form and a list are just fields, the real payoff is structure: forms
 nested inside forms, lists nested inside lists, and objects nested inside
 lists — all described once, in plain HTML.
 
-Here is a three-level structure (groups → students → grades) with no
-application-specific JavaScript:
+Here is a three-level structure (groups → students → grades) with no extra
+form-wiring code:
 
 ```html
 <div id="school">
@@ -391,6 +396,20 @@ the source of truth** — your markup *is* the form definition, and the JSON dat
 model is derived from it rather than replacing it.
 
 
+## How it works
+
+SmarkForm combines two ideas:
+
+- **A compositional form model.** Fields, forms, and lists compose recursively.
+  Forms export objects, lists export arrays, and the same rules apply at any
+  nesting level.
+- **A DOM-first implementation.** The marked-up DOM and native controls are the
+  working representation of the form's structure and current values while the
+  document is open. SmarkForm manages that structure instead of asking
+  application code to keep a parallel form-state model in sync.
+
+👉 Read more: [Rethinking Web Forms: SmarkForm's Approach](https://smarkform.bitifet.net/advanced_topics/rethinking_web_forms).
+
 ## What you get
 
 **Core concepts** — how SmarkForm works:
@@ -407,7 +426,7 @@ model is derived from it rather than replacing it.
 
 **Benefits** — why you'd want it:
 
-  * Little or no manual wiring between controls and data.
+  * Less repetitive wiring between controls and data.
   * Complete freedom over layout and CSS — SmarkForm imposes neither.
   * [Framework independence](https://smarkform.bitifet.net/about/features#markup-agnostic):
     works with whatever renders your HTML.
@@ -460,6 +479,18 @@ whatever rendered it — server-side templates, vanilla JavaScript, Web
 Components, or a component framework. Point `new SmarkForm(...)` at a
 container and SmarkForm owns that form's **structure and interaction**, not
 your rendering.
+
+## What you keep control over
+
+- **HTML and CSS.** SmarkForm enhances the markup you author; it does not
+  impose a renderer, a widget system, or a fixed layout.
+- **Native semantics.** Labels, fieldsets, native inputs, and browser behavior
+  remain part of the interface.
+- **Application JavaScript.** SmarkForm handles much of the form-management
+  plumbing, but your code still owns business rules, integrations, validation
+  flows, persistence, and custom interactions.
+- **Backend responsibilities.** Server-side validation, authorization, CSRF
+  protection, and data handling remain on the server.
 
 
 ## Scope: structure and interaction, not validation
@@ -520,6 +551,9 @@ For detailed usage instructions and API reference check out the
 
   * [Quick Start](https://smarkform.bitifet.net/start_here/quick_start) —
     from an empty page to a working form.
+
+  * [Rethinking Web Forms](https://smarkform.bitifet.net/advanced_topics/rethinking_web_forms) —
+    the architectural explanation behind SmarkForm's model.
 
   * [Live Examples](https://smarkform.bitifet.net/showcase_examples/examples) —
     downloadable forms you can run locally and tinker with.
