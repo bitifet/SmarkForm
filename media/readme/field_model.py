@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Animated SVG of the README "Everything is a field" diagram.
+"""Animated SVG of the README "Fields compose into structured values" diagram.
 
 Output: ../../docs/assets/readme/field_model.svg
 
@@ -89,7 +89,7 @@ T = dict(field=0.6, split=1.8, form=3.0, list=4.2, v1=5.4, v2=6.0, v3=6.6, v4=7.
          nested=8.6, loop=10.0)
 
 # heading
-text("Everything is a field", BLACK, 30, W / 2, 50, TEXT, 0.0)
+text("Fields compose into structured values", BLACK, 30, W / 2, 50, TEXT, 0.0)
 
 # root
 node(W / 2, 112, 170, 50, "field", None, T["field"], accent=CYAN, size=28)
@@ -173,8 +173,8 @@ for i, s in enumerate(steps):
 
 svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img"
  aria-labelledby="t d">
-<title id="t">Everything is a field</title>
-<desc id="d">Every SmarkForm component is a field. Composite fields are made of fields: a form returns an object and a list returns an array. Value fields return a single value: string, number, boolean, ISO date/time strings, a #RRGGBB color or null, a data URL/object or null. Forms and lists are fields too, so they nest into JSON data of any depth.</desc>
+<title id="t">Fields compose into structured values</title>
+<desc id="d">Value-bearing SmarkForm components are fields. Composite fields are made of fields: a form returns an object and a list returns an array. Value fields return a single value: string, number, boolean, ISO date/time strings, a #RRGGBB color or null, a data URL/object or null. Forms and lists can contain other fields and compose into nested JSON. Triggers and labels are components, but are not fields and do not contribute values.</desc>
 <defs>
 <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f1630"/><stop offset="1" stop-color="{INK}"/></linearGradient>
 <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{BLUE}"/></marker>

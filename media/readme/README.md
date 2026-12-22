@@ -5,15 +5,14 @@ display as images (`<video>` is stripped there). Outputs go to `docs/assets/read
 
 | output | README section | source |
 |--------|----------------|--------|
-| `field_model.svg` | *Everything is a field* | `field_model.py` |
+| `field_model.svg` | *Fields compose into structured values* | `field_model.py` |
 | `nested_data.gif` | *Nested data and dynamic lists* | `nested_data.html` + `nested_data.mjs` |
 | `nested_data-poster.png` | 404 page / reduced-motion fallback | Frame 180 of `nested_data.gif` |
 
 ## `field_model.svg`
 
 An animated SVG version of the ASCII diagram. Nodes light up in the same order
-the README text explains them, then the "forms and lists are fields too" loop
-closes the cycle (15 s, looping).
+the README text explains how value-bearing fields compose (15 s, looping).
 
 - Text is converted to vector paths with fontTools (Lato/Hack from
   `../hero/assets/fonts/`). Images in `<img>` can't load web fonts, so this keeps

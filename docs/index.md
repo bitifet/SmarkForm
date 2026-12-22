@@ -289,9 +289,13 @@ That markup describes a component tree. Exporting the root returns ordinary stru
 }
 ```
 
-Named fields become object properties, each list item template becomes an array element, and forms and lists can nest to any depth. SmarkForm does not render a schema or take over your application: you still own the markup, styles, semantics, validation, and submission policy. SmarkForm handles the form-management plumbing; your JavaScript stays focused on application logic, integrations, and custom behavior.
+Named fields become object properties, each list item template becomes an array element, and forms and lists can nest to any depth.
 
-> **Read the architecture:** [Rethinking Web Forms: SmarkForm's Approach]({{ "/advanced_topics/rethinking_web_forms" | relative_url }}) explains the compositional model and DOM-first design behind this example.
+SmarkForm also discovers action triggers in the markup. Their position in the component tree determines the natural action context; `context` and `target` options specify other relationships when needed.
+
+You retain control of the markup, styles, semantics, validation, and submission policy. SmarkForm handles much of the form-management plumbing, leaving your JavaScript focused on application logic, integrations, and custom behavior.
+
+> **Read the architecture:** [Rethinking Web Forms]({{ "/advanced_topics/rethinking_web_forms" | relative_url }}) explains the compositional model, trigger routing, and DOM-first design behind this example.
 
 <figure class="SmarkForm-FieldModel">
   <img src="{{ '/assets/readme/field_model.svg' | relative_url }}"
@@ -389,7 +393,7 @@ A nested subform, a sortable list, context-driven hotkeys, and date/time coercio
 
 **Understand the design**
 
-* [Rethinking Web Forms]({{ "/advanced_topics/rethinking_web_forms" | relative_url }}) — the compositional model and DOM-first architecture.
+* [Rethinking Web Forms]({{ "/advanced_topics/rethinking_web_forms" | relative_url }}) — the compositional model, trigger routing, and DOM-first architecture.
 * [Guides]({{ "/guides/using_smarkform" | relative_url }}) — tasks such as import/export, traversing, events, and mixins.
 * [Component Reference]({{ "/component_reference/overview" | relative_url }}) — type-specific options and edge cases.
 * [Developer Cheatsheet]({{ "/component_reference/cheatsheet" | relative_url }}) — a compact implementation reference.
