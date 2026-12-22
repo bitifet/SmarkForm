@@ -1,7 +1,7 @@
 ---
-title: "Rethinking Web Forms: SmarkForm's Approach"
+title: "Rethinking Web Forms"
 layout: chapter
-description: "Why SmarkForm treats HTML, nested fields, and the live DOM as the source of a form's structure and value, and what that means for complex forms."
+description: "How SmarkForm combines recursive form data, declarative trigger routing, and the live DOM to manage complex HTML forms."
 permalink: "/advanced_topics/rethinking_web_forms"
 nav_order: 3
 ---
@@ -9,7 +9,7 @@ nav_order: 3
 {% include links.md %}
 {% include components/sampletabs_ctrl.md %}
 
-# {{ page.title }}
+# The DOM Is Not Just a Rendering Target: Rethinking State Management in Web Applications
 
 <details class="chaptertoc">
 <summary>
@@ -22,26 +22,28 @@ nav_order: 3
 
 ## Introduction
 
-HTML already gives us a lot of what a form needs: fields, labels, grouping,
-keyboard behavior, browser autofill, and familiar controls. For a flat contact
-form, the native model is usually enough.
+State-driven rendering is a strong fit for many interfaces: application state
+can coordinate views, asynchronous data, and interactions across a whole
+application. Forms also have a browser-native structure and lifecycle, though,
+and some applications benefit from building directly on those capabilities.
 
-The friction appears when the data is no longer flat. A real form may contain a
-nested address, a variable-length list of phone numbers, a list of line items
-where each item has its own nested fields, or a deep configuration object that
-must be sent as JSON. At that point, application code often ends up rebuilding
-the same structure twice: once in the markup, and once again as JavaScript state
-that has to be kept in sync.
+HTML controls already manage current input values, checked states, selections,
+focus, keyboard behavior, and familiar semantics; native forms also provide a
+submission mechanism. As form data becomes nested or variable-length, developers
+need a way to compose that interface into structured values and connect its
+controls to the operations that manage it.
 
-SmarkForm explores a different balance. It keeps the form in HTML, treats the
-form's structure as data, and uses the live DOM as the working representation of
-that structure while the document is open.
+SmarkForm takes a declarative, DOM-first approach to that problem. Its design
+combines a recursive form model, automatic trigger discovery and action routing,
+and the live DOM as the working representation of the form while the document
+is open.
 
 ## The data model: forms as structured data
 
 SmarkForm's component model is recursive:
 
-- A **field** is the basic unit. It has a name and a value.
+- A **field** represents a value. A named field contributes a property when it
+  is a child of a form.
 - A **form** is a field whose value is an object made of named child fields.
 - A **list** is a field whose value is an array. The type of each item is
   determined by the field type used by the list's item template (scalar, form,
@@ -59,23 +61,47 @@ attributes such as `name`, `type`, and `placeholder` still do their normal job.
 The result is a component tree that follows SmarkForm components, not every
 layout wrapper in the page.
 
+## Declarative discovery and trigger routing
+
+SmarkForm discovers components from the authored DOM and its declarative
+metadata. `data-smark` or supported `data-smark-*` attributes mark elements for
+SmarkForm; the component hierarchy gives each field its place in the form model,
+while options such as `name`, `type`, and `action` specify how it participates.
+A `role` describes the role of an already-marked component; by itself it does
+not create one.
+
+An element with an `action` is inferred to be a trigger. SmarkForm wires its
+built-in activation behavior and resolves the action against the component tree.
+By default, the trigger's placement determines its natural context: SmarkForm
+walks up the enclosing component hierarchy to the nearest component that
+implements the action. In a list item, placement can also identify the item a
+`removeItem` trigger should affect. When a trigger sits elsewhere, `context` and
+`target` options let the author make the relationship explicit.
+
+This means ordinary built-in action controls are declared in markup rather than
+manually registered and connected with DOM selectors or per-button listeners.
+Custom actions and application-specific behavior remain available when the
+built-in actions are not enough.
+
 ## The DOM-first approach
 
-SmarkForm is DOM-first: the browser DOM is not treated as a disposable view that
-must mirror a separate application-owned form model. The marked-up DOM and its
-native controls are the working representation of the form's structure and
-current values.
+The marked-up DOM and native controls are the working representation of the
+form's structure and current values. SmarkForm operates on that structure and
+provides the component model, built-in actions, and data import/export around
+it. Application code does not need to maintain a competing form-state object
+just to mirror every control.
 
-That does **not** mean JavaScript-free. SmarkForm is a JavaScript library, and
-its implementation does the work of discovering components, wiring built-in
-actions, importing data, exporting data, and coordinating list operations.
+The browser continues to manage each native control's ordinary interaction
+state. SmarkForm's JavaScript runtime discovers components, holds component
+instances and references, routes actions, and coordinates import, export, and
+list operations. The DOM-first design describes the application's form-value
+and structure ownership; it does not imply that the library has no internal
+runtime state.
 
-It also does **not** mean the DOM is a permanent database. Values live in the
-document while that document is alive. A reload, tab discard, browser crash, or
-device failure can still lose unsaved work unless the application adds explicit
-persistence. The useful distinction is about where the authoritative form state
-lives during normal interaction: in a separate application model that must be
-synchronized, or in the live DOM that SmarkForm manages.
+The live DOM is a working form, not durable storage. Values remain available
+while the document remains alive; reloads, tab discards, browser crashes, and
+device failures require an explicit persistence or recovery mechanism if the
+application needs one.
 
 ## What this means in practice
 
@@ -135,9 +161,8 @@ matching JSON value.
 
 {% raw %}<!-- rethinking_forms_contact_js {{{ -->{% endraw %}
 {% capture rethinking_forms_contact_js -%}
-// No extra form-management code is needed for this example.
-// SmarkForm discovers the structure, manages the phones list,
-// and exports/imports the nested JSON value.
+// The declared triggers manage list actions and data transfer.
+// Add application JavaScript for behavior specific to your workflow.
 {% endcapture %}
 {% raw %}<!-- }}} -->{% endraw %}
 
@@ -203,8 +228,8 @@ ordinary HTML remains available:
 
 Import and export give the form a clear data boundary. A form can be loaded
 with `import()`, edited by the user, and exported with `export()` as a plain
-JavaScript object or array. This fits naturally with JSON APIs, local drafts,
-and application state that needs a structured payload.
+JavaScript object or array. This fits naturally with JSON APIs, application-
+managed drafts, and other workflows that need a structured payload.
 
 ```javascript
 const myForm = new SmarkForm(document.getElementById("myForm"));
@@ -248,49 +273,63 @@ crashes, or device failures. If an application needs drafts or recovery, it
 should add an explicit persistence mechanism and be clear about what it can and
 cannot guarantee.
 
-## How this differs from common form workflows
+## Multi-step presentation
 
-Many form libraries are built around an application-owned state model. That can
-be a good fit, especially when the form is only one part of a larger
-component-rendered interface.
+A multi-step experience can keep its fields in one client-side form while the
+application controls which sections are visible and how users move between
+them. HTML and CSS can express the sections; application JavaScript can manage
+step navigation and, where useful, the History API can reflect navigation in
+the URL.
 
-The trade-off is that the application often owns two representations at once:
-the rendered controls and the state model that feeds them. For complex nested
-forms, developers may also write glue code for list operations, field
-registration, parsing, default values, and submit-time reshaping.
+This is an application pattern enabled by keeping the form in the live
+document. SmarkForm supplies the form model and component actions; it is not a
+router or a complete workflow engine.
 
-SmarkForm takes a different route for form-heavy interfaces. The markup declares
-the structure, the DOM holds the live values, and SmarkForm provides the
-component model and operations over that structure. Other approaches may be a
-better choice when a form must be generated from a schema, when UI is primarily
-driven by framework state, or when a framework's form ecosystem already provides
-the exact integrations a project needs.
+## State ownership as a design choice
+
+Form architectures make different choices about where structure and current
+values are represented. In a DOM-first SmarkForm form, the authored component
+hierarchy and native controls hold the live form structure and values. In a
+state-driven interface, application or library state may instead drive the
+rendered controls. Some libraries also support uncontrolled controls or combine
+these approaches; implementation details vary.
+
+SmarkForm's choice is useful when the form is naturally expressed as HTML and
+its nested data can follow that hierarchy. The declarative tree also lets
+SmarkForm route built-in actions from trigger placement, reducing the amount of
+repetitive control-to-component wiring in application code.
+
+A different model can be a better fit when the interface is generated from an
+external schema, when application state coordinates a wider interactive view,
+or when a framework's form ecosystem supplies integrations the project needs.
+The distinction is about choosing an architecture that matches the application,
+not ranking one approach above all others.
 
 ## Trade-offs and limits
 
-- **DOM-first is not universal.** Applications whose primary state is not a
-  form, or whose UI is generated entirely from runtime data, may fit better with
-  a state-driven rendering model.
-- **JavaScript is still part of the application.** SmarkForm removes a lot of
-  repetitive form-management plumbing, but application-specific behavior still
-  needs application code.
-- **HTML/CSS ownership is a responsibility.** You keep full control over markup
-  and presentation, which also means you own layout, visual design, and the
-  accessibility quality of that markup.
-- **Browser and server limits still apply.** Open-document state is not durable
-  storage, and backend rules still decide whether submitted data is accepted.
-- **Current capabilities matter.** Validation rules, remote option loading, and
-  other roadmap items should be evaluated against the current release, not
-  treated as built-in because the architecture could support them.
+- **Choose the model that fits the interface.** Schema-generated interfaces,
+  or applications where state coordinates a wider interactive view, may be
+  better served by a schema renderer or state-driven architecture.
+- **Application behavior remains application behavior.** Business logic,
+  integrations, custom interactions, and behavior outside built-in capabilities
+  belong in application JavaScript.
+- **HTML/CSS ownership includes author responsibilities.** Developers control
+  markup and presentation and remain responsible for semantics, accessibility,
+  and validation policy.
+- **The document and backend have separate lifecycles.** Open-document values
+  are not durable storage; backend rules still determine whether submitted data
+  is accepted.
+- **Evaluate the current release.** Validation rules, remote option loading,
+  and other roadmap items should be checked against the implemented capabilities.
 
 ## Conclusion
 
-SmarkForm combines a recursive, declarative form data model with a DOM-first
-implementation. The model makes complex data structures composable. The
-DOM-first approach lets those structures work with the browser's native controls
-and document lifecycle. The result is not the absence of JavaScript, but a form
-architecture where repetitive form-management work is moved into the library and
-application JavaScript can focus on what makes the application unique.
+SmarkForm brings together three ideas: a recursive form model that maps to
+structured data, declarative discovery and trigger routing based on markup and
+component placement, and a DOM-first approach that works with native controls
+and the live document. Together, they move repetitive form-management work into
+the library, leaving application JavaScript focused on what makes the
+application unique.
 
 ## Where to go next
 
