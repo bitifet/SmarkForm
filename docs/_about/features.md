@@ -155,8 +155,12 @@ the [Trigger reference]({{ "/component_reference/trigger" | relative_url }}).
 
 ### Declarative actions and context {#easy-to-use-low-code}
 
-Triggers reach their target fields through their **context** or a relative path.
-They do not need DOM selectors or wiring in JavaScript:
+An element with an `action` option is discovered as a trigger and wired to the
+action it declares. By default, its place in the component tree selects the
+nearest component that implements that action; list-item placement can identify
+the affected item. Use **context** or a relative path when the action belongs
+elsewhere. Built-in trigger controls do not need per-control DOM selectors or
+JavaScript event wiring:
 
 ```html
 <button data-smark='{"action":"addItem","context":"contacts"}'>➕ Add contact</button>
