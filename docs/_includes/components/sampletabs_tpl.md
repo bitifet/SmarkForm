@@ -12,7 +12,8 @@ Accepted arguments:
                       Collected by scripts/collect-docs-examples.js and used by test/co_located_tests.tests.js.
   * showEditor: Whether the JSON editor starts visible in the preview (defaults to false). If omitted,
                 the Show checkbox can still enable it; an explicit false disables both editor toggles.
-  * showEditorSource: Whether to show or not the Editor implementation (defaults to false)
+  * showEditorSource: Legacy collector flag; currently has no effect on rendered examples. To inspect
+the generated editor scaffold, use Edit → Include playground editor.
   * title: Optional short description of the example. Appears in its Notes tab
            and, when `showcase_order` is set, becomes its generated Showcase heading.
   * minHeight: Optional minimum iframe height as a percentage of the viewport (0–100).

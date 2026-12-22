@@ -22,20 +22,24 @@ nav_order: 3
 
 ## Introduction
 
-Complex forms often combine nested records, repeatable collections, and actions
-such as adding, removing, or exporting data. HTML provides native controls,
-semantics, and browser-managed interaction state, but it does not define how
-those controls compose into nested application data or how action controls
-connect to the form and list operations that manage them. As the structure grows,
-application code can accumulate the mapping and interaction glue around those
-controls.
+Web forms make collecting input straightforward; the gap appears when a form
+represents structured application data. Native controls manage individual
+values—text, numbers, checked states, and selections—and HTML form submission
+serializes successful controls as name/value entries. These native mechanisms
+do not automatically compose those entries into nested JavaScript objects and
+arrays or manage repeatable items and their actions. Applications need a way to
+connect the controls to their data model and add the behavior that richer forms
+require.
 
-SmarkForm manages that layer declaratively. Fields compose into forms and lists
-that map to structured values; action triggers are discovered and routed from
-their markup and position in the component tree; and native controls remain the
-working representation of current values while the document is open. The
-sections below explain how these ideas fit together and where the boundaries
-are.
+One common response is to add application-specific JavaScript or use a
+traditional frontend framework to coordinate controls, data, and interactions.
+
+SmarkForm addresses the form-management layer directly in authored HTML: fields
+compose into nested values, action triggers are discovered and routed from
+markup and component placement, and native controls remain the working
+representation of current values while the document is open. This leaves
+application JavaScript focused on domain logic, integrations, and behavior
+specific to the product.
 
 ## The data model: forms as structured data
 
@@ -151,27 +155,20 @@ matching JSON value.
     <button type="button" data-smark='{"action":"addItem","context":"phones"}'>Add phone</button>
   </fieldset>
 
-  <p>
-    <button type="button" data-smark='{"action":"export"}'>Export</button>
-    <button type="button" data-smark='{"action":"import","preventDefault":false}'>Import</button>
-  </p>
 </div>{%- endcapture %}
 {% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- rethinking_forms_contact_js {{{ -->{% endraw %}
 {% capture rethinking_forms_contact_js -%}
-// The declared triggers manage list actions and data transfer.
+// The list-action triggers are declared in the HTML.
 // Add application JavaScript for behavior specific to your workflow.
-{% endcapture %}
-{% raw %}<!-- }}} -->{% endraw %}
+{% endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- rethinking_forms_contact_notes {{{ -->{% endraw %}
 {% capture rethinking_forms_contact_notes -%}
-**Try it:** Add or remove phone numbers, then use **Export** to inspect the
-JSON value. Notice that `address` is an object and `phones` is an array, while
-the page is still ordinary HTML controls.
-{% endcapture %}
-{% raw %}<!-- }}} -->{% endraw %}
+**Try it:** Add or remove phone numbers. Notice that `address` is an object and
+`phones` is an array, while the page is still ordinary HTML controls.
+{% endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% raw %}<!-- rethinking_forms_contact_demoValue {{{ -->{% endraw %}
 {% capture rethinking_forms_contact_demoValue -%}
@@ -186,8 +183,7 @@ the page is still ordinary HTML controls.
     "+44 20 5555 0199"
   ]
 }
-{% endcapture %}
-{% raw %}<!-- }}} -->{% endraw %}
+{% endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
 {% include components/sampletabs_tpl.md
     formId="rethinking_web_forms_contact"
@@ -202,6 +198,49 @@ The example is intentionally small, but the same composition rules apply at
 every level: a form can mix scalar fields, nested forms, and lists; list items
 can be scalars, forms, or lists; and those nested components follow the same
 import/export model. The result still exports as ordinary JSON.
+
+### Actions, triggers, and data flow
+
+The **Add phone** and **Remove** buttons are trigger components: their `action`
+options invoke `addItem` and `removeItem`, and their placement lets SmarkForm
+resolve the list they operate on. `import` and `export` are other component
+actions for moving structured data.
+
+For component-to-component data transfer, `target` identifies the other end of
+the operation: `export` copies from the trigger's context to its target, while
+`import` copies from the target into its context. Without a target, an
+`AfterAction_export` handler can receive the exported value; a
+`BeforeAction_import` handler can intercept an import, obtain application data,
+and apply it to the form. See
+[Piping Data Between Components]({{ "/guides/data_import_and_export" | relative_url }}#piping-data-between-components),
+[Submitting form data to a backend]({{ "/guides/events" | relative_url }}#submitting-form-data-to-a-backend),
+and [Intercepting an import]({{ "/guides/events" | relative_url }}#intercepting-an-import-to-fetch-data-asynchronously)
+for the target and event-handler patterns.
+
+A second view uses the same contact form with the sampletab's JSON editor as a
+data source and destination. `showEditor=true` adds that editor and its built-in
+Import/Export triggers to the preview. The HTML and JS tabs show the example
+source; choose **Edit** and enable **Include playground editor** to inspect the
+generated wrapper and its `target` paths in the editable source.
+
+{% raw %}<!-- rethinking_forms_contact_io_notes {{{ -->{% endraw %}
+{% capture rethinking_forms_contact_io_notes -%}
+**Try it:** Edit the form, choose **Export**, then edit the JSON and choose
+**Import**. The generated Export trigger uses `context:"demo"` and
+`target:"../editor"` to copy the form value into the JSON editor; Import copies
+in the opposite direction. Open **Edit** and enable **Include playground
+editor** to inspect the generated wrapper in the editable HTML/JS source.
+{% endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
+{% include components/sampletabs_tpl.md
+    formId="rethinking_web_forms_contact_io"
+    htmlSource=rethinking_forms_contact_html
+    notes=rethinking_forms_contact_io_notes
+    demoValue=rethinking_forms_contact_demoValue
+    showEditor=true
+    selected="preview"
+    tests=false
+%}
 
 ## Native HTML as a feature
 
