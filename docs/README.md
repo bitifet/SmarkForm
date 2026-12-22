@@ -62,7 +62,8 @@ Parameters supported by `sampletabs_tpl.md` include:
     the preview. Edit mode's **Include playground editor** checkbox always
     starts unchecked and independently adds the scaffold to editable HTML/JS;
     explicit `false` disables both checkboxes.
-  * showEditorSource: Whether to show or not the Editor implementation (defaults to false)
+  * showEditorSource: Legacy collector flag with no current rendering effect. To inspect the generated
+editor scaffold, use Edit → Include playground editor.
   * addLoadSaveButtons: Whether to add the "Load" and "Save" buttons (defaults to false)
 
 Examples with a numeric `showcase_order` are copied into the curated collection
