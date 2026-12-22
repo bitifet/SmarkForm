@@ -22,21 +22,20 @@ nav_order: 3
 
 ## Introduction
 
-State-driven rendering is a strong fit for many interfaces: application state
-can coordinate views, asynchronous data, and interactions across a whole
-application. Forms also have a browser-native structure and lifecycle, though,
-and some applications benefit from building directly on those capabilities.
+Complex forms often combine nested records, repeatable collections, and actions
+such as adding, removing, or exporting data. HTML provides native controls,
+semantics, and browser-managed interaction state, but it does not define how
+those controls compose into nested application data or how action controls
+connect to the form and list operations that manage them. As the structure grows,
+application code can accumulate the mapping and interaction glue around those
+controls.
 
-HTML controls already manage current input values, checked states, selections,
-focus, keyboard behavior, and familiar semantics; native forms also provide a
-submission mechanism. As form data becomes nested or variable-length, developers
-need a way to compose that interface into structured values and connect its
-controls to the operations that manage it.
-
-SmarkForm takes a declarative, DOM-first approach to that problem. Its design
-combines a recursive form model, automatic trigger discovery and action routing,
-and the live DOM as the working representation of the form while the document
-is open.
+SmarkForm manages that layer declaratively. Fields compose into forms and lists
+that map to structured values; action triggers are discovered and routed from
+their markup and position in the component tree; and native controls remain the
+working representation of current values while the document is open. The
+sections below explain how these ideas fit together and where the boundaries
+are.
 
 ## The data model: forms as structured data
 
@@ -88,8 +87,8 @@ built-in actions are not enough.
 The marked-up DOM and native controls are the working representation of the
 form's structure and current values. SmarkForm operates on that structure and
 provides the component model, built-in actions, and data import/export around
-it. Application code does not need to maintain a competing form-state object
-just to mirror every control.
+it. The application can use SmarkForm's import/export API for structured form
+data while SmarkForm reads and updates the controls.
 
 The browser continues to manage each native control's ordinary interaction
 state. SmarkForm's JavaScript runtime discovers components, holds component
@@ -206,8 +205,8 @@ import/export model. The result still exports as ordinary JSON.
 
 ## Native HTML as a feature
 
-Because SmarkForm enhances markup instead of replacing it with a renderer,
-ordinary HTML remains available:
+SmarkForm works directly with authored markup, so ordinary HTML remains
+available:
 
 - **Semantics and accessibility start in markup.** Labels, fieldsets, legends,
   headings, and native controls are authored by the developer. SmarkForm can
@@ -244,15 +243,13 @@ const data = await myForm.export();
 // data is ready to send as JSON.
 ```
 
-### No separate form-state synchronization for ordinary cases
+### Form values stay with the native controls
 
-In a DOM-first form, the current values already live in the controls that the
-user is editing. SmarkForm reads from and writes to that structure. Application
-code does not need to mirror every field in a parallel state object just to keep
-the UI and data aligned.
-
-This is most valuable for nested and variable-length data, where manual
-synchronization code tends to grow quickly.
+The values a user edits remain in the native controls. SmarkForm reads from and
+writes to those controls, then composes their values through the declared form
+hierarchy for import and export. Nested objects and variable-length lists use
+the same component rules, so application code can work with structured values
+without maintaining a separate mapping for each control.
 
 ### Document lifetime and server sessions are different
 
@@ -285,31 +282,11 @@ This is an application pattern enabled by keeping the form in the live
 document. SmarkForm supplies the form model and component actions; it is not a
 router or a complete workflow engine.
 
-## State ownership as a design choice
-
-Form architectures make different choices about where structure and current
-values are represented. In a DOM-first SmarkForm form, the authored component
-hierarchy and native controls hold the live form structure and values. In a
-state-driven interface, application or library state may instead drive the
-rendered controls. Some libraries also support uncontrolled controls or combine
-these approaches; implementation details vary.
-
-SmarkForm's choice is useful when the form is naturally expressed as HTML and
-its nested data can follow that hierarchy. The declarative tree also lets
-SmarkForm route built-in actions from trigger placement, reducing the amount of
-repetitive control-to-component wiring in application code.
-
-A different model can be a better fit when the interface is generated from an
-external schema, when application state coordinates a wider interactive view,
-or when a framework's form ecosystem supplies integrations the project needs.
-The distinction is about choosing an architecture that matches the application,
-not ranking one approach above all others.
-
 ## Trade-offs and limits
 
-- **Choose the model that fits the interface.** Schema-generated interfaces,
-  or applications where state coordinates a wider interactive view, may be
-  better served by a schema renderer or state-driven architecture.
+- **The model follows the form's markup.** Developers describe the component
+  structure in HTML and remain responsible for keeping that structure aligned
+  with the form they want to present.
 - **Application behavior remains application behavior.** Business logic,
   integrations, custom interactions, and behavior outside built-in capabilities
   belong in application JavaScript.
@@ -338,8 +315,7 @@ application unique.
 - [Component Types Overview]({{ "/component_reference/overview" | relative_url }})
   — the built-in field, form, list, trigger, and label types.
 - [When SmarkForm Fits]({{ "/about/when_smarkform_fits" | relative_url }}) —
-  a neutral fit guide for SmarkForm, framework form libraries, and schema
-  renderers.
+  guidance on the requirements that fit SmarkForm's markup-driven model.
 - [Showcase]({{ "/showcase_examples/showcase" | relative_url }}) — interactive
   examples, including the [Project Kanban]({{ "/showcase_examples/examples" | relative_url }}#project-kanban)
   and [Product Catalog Back Office]({{ "/showcase_examples/examples" | relative_url }}#product-catalog-back-office).
