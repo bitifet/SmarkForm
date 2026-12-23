@@ -3,7 +3,7 @@ title: "Rethinking Web Forms"
 layout: chapter
 description: "How SmarkForm combines recursive form data, declarative trigger routing, and the live DOM to manage complex HTML forms."
 permalink: "/advanced_topics/rethinking_web_forms"
-nav_order: 3
+nav_order: 1
 ---
 
 {% include links.md %}
@@ -37,9 +37,10 @@ traditional frontend framework to coordinate controls, data, and interactions.
 SmarkForm addresses the form-management layer directly in authored HTML: fields
 compose into nested values, action triggers are discovered and routed from
 markup and component placement, and native controls remain the working
-representation of current values while the document is open. This leaves
-application JavaScript focused on domain logic, integrations, and behavior
-specific to the product.
+representation of current values while the document is open. Collecting and
+composing those values is handled by the library, leaving application
+JavaScript focused on domain logic, integrations, and product-specific
+behavior.
 
 ## The data model: forms as structured data
 
@@ -80,6 +81,17 @@ walks up the enclosing component hierarchy to the nearest component that
 implements the action. In a list item, placement can also identify the item a
 `removeItem` trigger should affect. When a trigger sits elsewhere, `context` and
 `target` options let the author make the relationship explicit.
+
+{: .info :}
+> Fields also import and export typed values instead of treating everything as
+> strings. Type-specific `import()` implementations coerce compatible values
+> (such as a numeric string to a number, or a JSON string to an object); see
+> [Value Coercion]({{ "/guides/value_coercion" | relative_url }}) for the rules
+> and limits. `null` is a first-class value, so a field can stay unset instead
+> of taking a spurious default: a `color` field can export `null` rather than
+> the native `#000000`, and a radio group can be deselected. Detecting missing
+> required values remains application responsibility, since validation is not
+> built into SmarkForm.
 
 This means ordinary built-in action controls are declared in markup rather than
 manually registered and connected with DOM selectors or per-button listeners.
@@ -217,30 +229,15 @@ and apply it to the form. See
 and [Intercepting an import]({{ "/guides/events" | relative_url }}#intercepting-an-import-to-fetch-data-asynchronously)
 for the target and event-handler patterns.
 
-A second view uses the same contact form with the sampletab's JSON editor as a
-data source and destination. `showEditor=true` adds that editor and its built-in
-Import/Export triggers to the preview. The HTML and JS tabs show the example
-source; choose **Edit** and enable **Include playground editor** to inspect the
-generated wrapper and its `target` paths in the editable source.
-
-{% raw %}<!-- rethinking_forms_contact_io_notes {{{ -->{% endraw %}
-{% capture rethinking_forms_contact_io_notes -%}
-**Try it:** Edit the form, choose **Export**, then edit the JSON and choose
-**Import**. The generated Export trigger uses `context:"demo"` and
-`target:"../editor"` to copy the form value into the JSON editor; Import copies
-in the opposite direction. Open **Edit** and enable **Include playground
-editor** to inspect the generated wrapper in the editable HTML/JS source.
-{% endcapture %}{% raw %}<!-- }}} -->{% endraw %}
-
-{% include components/sampletabs_tpl.md
-    formId="rethinking_web_forms_contact_io"
-    htmlSource=rethinking_forms_contact_html
-    notes=rethinking_forms_contact_io_notes
-    demoValue=rethinking_forms_contact_demoValue
-    showEditor=true
-    selected="preview"
-    tests=false
-%}
+{: .hint :}
+> **See the generated wrapper:** The playground editor wraps the example above
+> in a `demo` subform and adds Import and Export triggers whose `target` is the
+> playground JSON textarea. [How the editor is built]({{ "/showcase_examples/playground" | relative_url }}#how-the-editor-is-built)
+> explains that generated scaffold in detail. To try it, return to the
+> [contact example above](#example-rethinking_web_forms_contact:preview), check
+> **✏️ Edit**, then check **📋 Include playground editor** (which replaces
+> **📋 Show playground editor** while editing) to inspect the wrapper code and
+> use **⬇️ Export** and **⬆️ Import** in the preview.
 
 ## Native HTML as a feature
 
