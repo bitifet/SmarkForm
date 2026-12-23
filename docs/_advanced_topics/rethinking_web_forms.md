@@ -88,10 +88,12 @@ implements the action. In a list item, placement can also identify the item a
 > (such as a numeric string to a number, or a JSON string to an object); see
 > [Value Coercion]({{ "/guides/value_coercion" | relative_url }}) for the rules
 > and limits. `null` is a first-class value, so a field can stay unset instead
-> of taking a spurious default: a `color` field can export `null` rather than
-> the native `#000000`, and a radio group can be deselected. Detecting missing
-> required values remains application responsibility, since validation is not
-> built into SmarkForm.
+> of silently acquiring a default: a `color` field can export `null` rather than
+> the native `#000000`, and a radio group can be deselected. This preserves the
+> distinction between a value the user chose and one they simply left
+> untouched. Marking a field as mandatory does not require forbidding `null`;
+> when an enforced default hides that distinction, a required-field check
+> cannot tell whether the value was provided deliberately.
 
 This means ordinary built-in action controls are declared in markup rather than
 manually registered and connected with DOM selectors or per-button listeners.
