@@ -3,7 +3,7 @@ title: "The SmarkForm Constructor"
 layout: chapter
 description: "Configure SmarkForm during construction, set root options and initial values, and use its rendered promise and instance API."
 permalink: "/advanced_topics/the_smarkform_constructor"
-nav_order: 1
+nav_order: 2
 redirect_from:
   - "/advanced_concepts/the_smarkform_constructor"
 ---
