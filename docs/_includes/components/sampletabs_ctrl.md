@@ -202,6 +202,23 @@ function smarkformRestoreBackgroundInert() {
     });
     SMARKFORM_MAXIMIZED_INERT_STATE = [];
 }
+/* Ace's minLines/maxLines size the editor by line count and write an inline
+   pixel height. In fullscreen, source tabs should instead fill the available
+   .tab-content height; restore the line-based sizing when leaving fullscreen. */
+function smarkformSyncMaximizedAceEditors(container, maximized) {
+    if (!container || !container.querySelectorAll) return;
+    container.querySelectorAll('.tab-content > .smarkform-ace-editor').forEach(function(div) {
+        if (div.closest('.smarkform-assets-data-source, .smarkform-assets-extra-source')) return;
+        var editor = div.env && div.env.editor;
+        if (editor && typeof editor.setOptions === 'function') {
+            editor.setOptions({
+                minLines: maximized ? 0 : SMARKFORM_ACE_MIN_LINES,
+                maxLines: maximized ? 0 : SMARKFORM_ACE_MAX_LINES
+            });
+            editor.resize(true);
+        }
+    });
+}
 function smarkformSetMaximized(container, maximized, restoreFocus, syncHash) {
     if (!container) return;
     if (maximized) {
@@ -213,6 +230,7 @@ function smarkformSetMaximized(container, maximized, restoreFocus, syncHash) {
         SMARKFORM_MAXIMIZED_CONTAINER = container;
         SMARKFORM_MAXIMIZED_SCROLL = {x: window.scrollX, y: window.scrollY};
         container.classList.add('smarkform-maximized');
+        smarkformSyncMaximizedAceEditors(container, true);
         container.setAttribute('role', 'dialog');
         container.setAttribute('aria-modal', 'true');
         container.setAttribute('aria-label', 'Maximized example');
@@ -233,6 +251,7 @@ function smarkformSetMaximized(container, maximized, restoreFocus, syncHash) {
     if (!container.classList.contains('smarkform-maximized')) return;
     var before = container.getBoundingClientRect();
     container.classList.remove('smarkform-maximized');
+    smarkformSyncMaximizedAceEditors(container, false);
     container.removeAttribute('role');
     container.removeAttribute('aria-modal');
     container.removeAttribute('aria-label');
@@ -499,6 +518,7 @@ window.addEventListener('resize', function() {
     if (SMARKFORM_VIEWPORT_RESIZE_TIMER) clearTimeout(SMARKFORM_VIEWPORT_RESIZE_TIMER);
     SMARKFORM_VIEWPORT_RESIZE_TIMER = setTimeout(function() {
         SMARKFORM_VIEWPORT_RESIZE_TIMER = null;
+        smarkformSyncMaximizedAceEditors(SMARKFORM_MAXIMIZED_CONTAINER, true);
         document.querySelectorAll('.smarkform-preview-frame').forEach(function(iframe) {
             if (iframe.dataset.smarkformAutosized === '1' && iframe.__smarkformData) {
                 smarkformAutosize(iframe, iframe.__smarkformData, false, true);
@@ -848,6 +868,11 @@ function smarkformEscapeHtml(str) {
    Falls back to a plain contenteditable block if Ace is unavailable. */
 function smarkformMakeAceEditor(tab, mode, content) {
     tab.innerHTML = '';
+    var fillHeight = !!(
+        tab.classList.contains('tab-content')
+        && !tab.closest('.smarkform-assets-data-source, .smarkform-assets-extra-source')
+        && tab.closest('.tab-container.smarkform-maximized')
+    );
     if (typeof ace !== 'undefined') {
         var div = document.createElement('div');
         div.className = 'smarkform-ace-editor';
@@ -860,7 +885,11 @@ function smarkformMakeAceEditor(tab, mode, content) {
         );
         ed.session.setMode(mode);
         ed.setValue(content, -1);
-        ed.setOptions({minLines: SMARKFORM_ACE_MIN_LINES, maxLines: SMARKFORM_ACE_MAX_LINES, wrap: false, showPrintMargin: false, tabSize: 2, useSoftTabs: true});
+        ed.setOptions({
+            minLines: fillHeight ? 0 : SMARKFORM_ACE_MIN_LINES,
+            maxLines: fillHeight ? 0 : SMARKFORM_ACE_MAX_LINES,
+            wrap: false, showPrintMargin: false, tabSize: 2, useSoftTabs: true
+        });
         return ed;
     }
     /* Fallback: plain contenteditable pre (no syntax highlighting) */
@@ -1549,6 +1578,21 @@ body.smarkform-has-maximized-sampletab {
 .tab-container.smarkform-maximized .tab-content.tab-active {
   flex: 1 1 0;
   min-height: 0;
+  overflow: auto;
+  box-sizing: border-box;
+}
+
+.tab-container.smarkform-maximized .tab-content.tab-active:has(> .smarkform-ace-editor) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tab-container.smarkform-maximized .tab-content.tab-active > .smarkform-ace-editor {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  max-height: none;
   overflow: auto;
   box-sizing: border-box;
 }

@@ -873,3 +873,47 @@ test('maximized no-editor preview shows QR footer and allows fullscreen QR', asy
     await expect(qr).toHaveClass(/smarkform-maximized-qr-fullscreen/);
     await expect(frame.locator('.smarkform-maximized-qr-url')).toBeVisible();
 });
+
+test('maximized edit-mode source editor fills the available tab-content height', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.setContent(sampletabsFixture('<div id="myForm$$"><p>Preview</p></div>', {
+        initialHash: '#example-max:preview_fs',
+    }).html);
+    const container = page.locator('#example-max');
+    await expect(container).toHaveClass(/smarkform-maximized/);
+    await container.locator('.smarkform-edit-toggle').check();
+    await container.locator('.tab-label[data-tab="html"]').click();
+    const editor = container.locator('.tab-content-html .smarkform-ace-editor');
+    await expect(editor).toBeVisible();
+
+    const geometry = await page.evaluate(() => {
+        const tab = document.querySelector('.tab-content-html');
+        const editor = tab.querySelector('.smarkform-ace-editor');
+        return {
+            editorBottom: editor.getBoundingClientRect().bottom,
+            tabBottom: tab.getBoundingClientRect().bottom,
+            editorHeight: editor.getBoundingClientRect().height,
+            viewportHeight: window.innerHeight,
+        };
+    });
+    expect(Math.abs(geometry.editorBottom - geometry.tabBottom)).toBeLessThan(3);
+    expect(geometry.editorHeight).toBeGreaterThan(geometry.viewportHeight * 0.6);
+
+    await page.keyboard.press('Escape');
+    await expect(container).not.toHaveClass(/smarkform-maximized/);
+    const restoredHeight = await editor.evaluate(el => el.getBoundingClientRect().height);
+    expect(restoredHeight).toBeLessThan(geometry.editorHeight * 0.9);
+
+    /* Maximizing while Edit is already checked also fills the full tab height. */
+    await container.locator('.smarkform-maximize-btn').click();
+    await expect(container).toHaveClass(/smarkform-maximized/);
+    const maximizedAgain = await page.evaluate(() => {
+        const tab = document.querySelector('.tab-content-html');
+        const editor = tab.querySelector('.smarkform-ace-editor');
+        return {
+            editorBottom: editor.getBoundingClientRect().bottom,
+            tabBottom: tab.getBoundingClientRect().bottom,
+        };
+    });
+    expect(Math.abs(maximizedAgain.editorBottom - maximizedAgain.tabBottom)).toBeLessThan(3);
+});
