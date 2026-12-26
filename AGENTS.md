@@ -591,6 +591,12 @@ scripts/livebuild_dev_smarkform.sh
 **Key details**:
 - Outputs: `dist/SmarkForm.esm.js` (ES module), `dist/SmarkForm.umd.js` (UMD)
 - Uses Babel for transpilation with decorators support
+- `babelBundledHelpers()` in `rollup.config.js` supplies `\0rollupPluginBabelHelpers.js`
+  to both builds: Rollup 5 filters out virtual (`\0`-prefixed) IDs from
+  `@rollup/plugin-babel`'s own filter-based `resolveId`/`load` hooks, so without
+  this filter-less shim the bundles keep an unresolved external import and
+  `SmarkForm` is `undefined` in the browser. Do not remove it while Rollup 5 +
+  `@rollup/plugin-babel` 7.x are used.
 - Minification via Terser
 - Cleanup plugin for code formatting
 - Generates computed metadata (bundle size, last updated)
