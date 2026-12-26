@@ -1,4 +1,5 @@
 import { babel } from '@rollup/plugin-babel';
+import * as babelCore from '@babel/core';
 import cleanup from 'rollup-plugin-cleanup';
 import terser from '@rollup/plugin-terser';
 import del from 'rollup-plugin-del'
@@ -29,6 +30,24 @@ const watch_package_json = ()=>({
         this.addWatchFile('./package.json');
     },
 });
+
+// Rollup 5's hook filters skip virtual ("\0"-prefixed) module IDs, so
+// @rollup/plugin-babel's own filter-based resolveId/load hooks no longer serve
+// the `\0rollupPluginBabelHelpers.js` module it emits with `babelHelpers:'bundled'`.
+// Providing the same helper module through filter-less hooks keeps the bundle
+// self-contained instead of leaving an unresolved external dependency.
+const babelBundledHelpers = ()=>{
+    const HELPERS = '\0rollupPluginBabelHelpers.js';
+    return {
+        name: 'babel_bundled_helpers',
+        resolveId(id) {
+            return id === HELPERS ? id : null;
+        },
+        load(id) {
+            return id === HELPERS ? babelCore.buildExternalHelpers(null, 'module') : null;
+        },
+    };
+};
 
 
 const computed_plugin = ()=>({
@@ -84,6 +103,7 @@ export default [
                     ["@babel/plugin-proposal-decorators", { "version": "2023-11" }]
                 ]
             }),
+            babelBundledHelpers(),
             cleanup(),
             terser(),
             watch_package_json(),
@@ -117,6 +137,7 @@ export default [
                     ["@babel/plugin-proposal-decorators", { "version": "2023-11" }]
                 ]
             }),
+            babelBundledHelpers(),
             cleanup(),
             terser(),
             watch_package_json(),
