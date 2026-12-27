@@ -1,137 +1,243 @@
 # Configurable Hotkey Modifier (Proposal)
 
-Status: Draft proposal (not implemented)
+Status: Draft proposal (not implemented). Keep for future consideration; do not
+implement before the hotkey-boundary/leakage semantics are clearly designed.
+
+## Summary
+
+SmarkForm trigger hotkeys are currently activated with `Ctrl` (and `Ctrl+Alt`
+for second-level disambiguation). This is a good default: discoverable,
+conflict-aware, and safe around text input.
+
+This proposal adds an opt-in way to configure which modifier a hotkey uses,
+including the empty string (`""`) for no-modifier keys. The feature would be
+useful for confined, keyboard-driven widgets where a modifier would be awkward,
+but it is intentionally **dangerous** when used without a boundary and must not
+change existing behavior.
 
 ## Motivation
 
-SmarkForm trigger hotkeys are currently activated with `Ctrl` (and `Ctrl+Alt`
-for second-level disambiguation). This is a good default: it is discoverable
-(hold `Ctrl` to reveal hints), conflict-aware, and safe around text input.
+Some focused interfaces benefit from direct key commands (function keys, Delete,
+arrows, or keypad-like commands) without requiring `Ctrl`. Today, that pushes
+authors toward imperative `keydown` handlers.
 
-Some niche interfaces, such as the calculator examples in
-`docs/_guides/beyond_forms.md`, would benefit from declaring ordinary keys as
-trigger shortcuts without requiring `Ctrl`. The keydown-based calculator works,
-but it moves key handling into imperative code. A declarative opt-in could keep
-the SSOT on trigger components while preserving the existing import/action
-structure.
+A declarative option could keep the source of truth on trigger components (the
+same trigger can be clicked and keyed), while reusing SmarkForm's existing
+trigger/action wiring and context model.
+
+At the same time, the calculator examples showed that this feature is not a
+general replacement for explicit key capture. It is a niche, opt-in capability
+that needs strong guardrails.
 
 ## Goals
 
 - Allow trigger hotkeys to use a configurable modifier.
 - Preserve current behavior completely when the option is not used.
-- Support calculator-like cases where keys should act as direct commands.
+- Make no-modifier/alternate-modifier hotkeys possible for confined use cases.
+- Reuse existing trigger/action declarations (SSOT) where appropriate.
 - Keep the feature explicit and strongly documented.
 
 ## Non-goals
 
 - Replacing SmarkForm's `keydown` event for general key-capture UIs.
-- Making no-modifier hotkeys discoverable through the current Ctrl-reveal UX.
-- Adding pass-through/remapping behavior. If a developer binds `a` as a
-  no-modifier hotkey, capturing it is intentional.
+- Adding key pass-through, remapping, or character reinjection behavior.
+- Making no-modifier hotkeys discoverable through the current hold-`Ctrl` UI.
+- Supporting `Meta`/`Cmd` in the initial design (browser/OS conflicts).
+- Changing the default modifier or any existing hotkey behavior.
+
+## Current behavior (baseline)
+
+Relevant current behavior in `src/lib/hotkeys.js` and docs:
+
+- Hotkeys are opt-in (`hotkey` option on a trigger).
+- Activation/reveal is driven by `Ctrl` (`ctrlKey` / `Control` key). SmarkForm
+  does not treat macOS `Meta`/`Cmd` as the hotkey modifier.
+- `Alt` is used as a second-level disambiguation (`Ctrl+Alt`) when revealing
+  candidate hotkeys.
+- Matching compares `KeyboardEvent.key` to `t.options.hotkey` exactly.
+- When a hotkey matches, SmarkForm prevents default and stops propagation, then
+  clicks the trigger (even if disabled, it still prevents default to avoid
+  browser-side surprises such as zoom on `+`).
+- Hotkeys are context-sensitive and resolved outside-in: active contexts are
+  collected from the focused component and candidate triggers are selected by
+  distance/containment rules. This allows hotkeys to work from outer/sibling
+  focus scopes when appropriate.
+- While `Ctrl` is held, matching triggers receive a `data-hotkey` attribute.
+  Example CSS renders it as `Ctrl+` + `attr(data-hotkey)`. The badge is visual
+  CSS content; docs already note assistive-technology exposure is not verified.
+
+These behaviors must remain unchanged for existing `ctrl` hotkeys.
 
 ## Proposed API
 
 ### `hotkey_modifier`
 
-A new trigger option, inheritable through the component tree
-(`inheritedOption`), defaulting to `"ctrl"`.
+New trigger option. Inheritable through the component tree (read via the normal
+option-inheritance mechanism, e.g. `inheritedOption()`), defaulting to `"ctrl"`.
 
-Allowed values (initial proposal):
+Initial candidate values:
 
 - `"ctrl"` (default): current behavior.
 - `"alt"`: Alt-modified hotkey.
 - `"shift"`: Shift-modified hotkey.
-- `"ctrl+alt"`: reserved for compatibility with current level-2 behavior; needs
-  explicit semantics.
 - `""` (empty string): no modifier. **DANGEROUS**.
 
-The empty string must be documented as dangerous because it can capture normal
-typing and browser keys. It is intended for confined, purpose-built interfaces
-(function keys, calculator pads, modal command surfaces), not ordinary forms.
+Possible later values (only if semantics are fully defined): `"ctrl+shift"`,
+`"ctrl+alt"` (already used internally for level-2 reveal), etc. The initial
+implementation should keep the set small.
 
-Because the option is inheritable, a container such as a calculator singleton
-could set it once:
+Normalization/case rules should be explicit (e.g. lowercase canonical values).
+
+### Inheritance / ergonomics
+
+Because triggers are leaf components, an inheritable modifier is convenient and
+low-risk structurally: a container can set it once instead of repeating it on
+every trigger.
 
 ```html
 <div data-smark='{"type":"input","name":"display","hotkey_modifier":""}'>
   <button data-smark='{"action":"import","data":"1","hotkey":"1"}'>1</button>
-  ...
+  <button data-smark='{"action":"import","data":"+","hotkey":"+"}'>+</button>
 </div>
 ```
 
-## The outward-leak problem
+This does **not** solve scope leakage by itself; it only avoids repetition.
 
-SmarkForm hotkeys are resolved by focus context and can be active from
-ancestor/sibling scopes (outside-in discovery). That is useful for normal
-Ctrl shortcuts, but dangerous for no-modifier shortcuts: a calculator embedded
-in a larger form could steal keys while focus is elsewhere in that larger form.
+## Main design problem: outward leakage
 
-This must be solved before implementation.
+This is the key blocker to resolve before implementation.
+
+SmarkForm hotkey discovery is outside-in: a trigger can be active when focus is
+in an ancestor or sibling scope, depending on context resolution. That is useful
+for normal `Ctrl` shortcuts, but dangerous for no-modifier (or non-default)
+shortcuts: a calculator/list widget embedded in a larger form could steal keys
+while the user is typing elsewhere in that larger form.
 
 ### Candidate solutions
 
-1. **Restrict non-default modifiers to local scope.** Only activate a hotkey
-   whose effective modifier is not `"ctrl"` when focus is inside the component
-   scope that defines that modifier. Simple in intent, but "inside" needs a
-   precise definition.
+1. **Restrict non-default modifiers to local scope.**
+   Only activate/reveal a hotkey whose effective modifier is not the default
+   when focus is inside the component scope that defines/owns that modifier.
+   Simple in intent, but "inside" and "owns" need precise definitions.
 
-2. **Add a hotkey boundary.** A new inheritable option, e.g.
-   `hotkey_boundary: true` (name TBD), would prevent hotkeys defined inside the
-   boundary from being revealed/activated when focus is outside that boundary.
-   This composes with `hotkey_modifier:""` and is also useful for ordinary
-   Ctrl hotkeys in embedded widgets.
+2. **Explicit hotkey boundary (recommended candidate).**
+   Add an inheritable boundary option, e.g. `hotkey_boundary:true` (name TBD),
+   meaning hotkeys defined inside the boundary cannot be revealed/activated when
+   focus is outside that boundary. This composes with `hotkey_modifier:""` and
+   is also useful for containing ordinary `Ctrl` hotkeys in embedded widgets.
+   The boundary should affect both activation and reveal.
 
-3. **Per-hotkey scope mode.** For example `hotkey_scope:"local" | "context"`
-   (name TBD). More explicit, but more API surface.
+3. **Per-hotkey scope mode.**
+   For example `hotkey_scope:"local" | "context"` (name TBD). More explicit, but
+   adds API surface and still needs clear interaction with inherited modifiers.
 
-The proposal should pick one primary mechanism. Option 2 is the most explicit
-and covers both no-modifier and regular hotkey containment.
+The proposal should pick one primary mechanism before coding. Option 2 is the
+most explicit and least surprising.
 
-## Discoverability
+### Additional safety questions
 
-- `Ctrl`-modified hotkeys keep the current hold-Ctrl reveal behavior.
-- No-modifier hotkeys are **not discoverable** through the Ctrl reveal UI.
-  Documentation must state this clearly.
-- Non-Ctrl modifiers need a defined reveal story (or an explicit "no reveal"
-  rule). Do not silently reuse the `Ctrl+` badge.
-- The `data-hotkey` attribute currently stores the key only; badge rendering is
-  CSS-owned. Docs/examples would need modifier-aware patterns.
+- Should `hotkey_modifier:""` be allowed only inside an active hotkey boundary?
+  (Safer default; maybe warn/ignore otherwise.)
+- Should editable targets (`input`, `textarea`, `select`, contenteditable) be
+  excluded from no-modifier hotkey capture unless explicitly opted in? This
+  would reduce accidents but may conflict with intentional widget designs.
+- How are focusable non-text controls (buttons, links) treated?
 
-## Implementation notes
+## Discoverability and reveal
 
-Likely touch points:
+- `Ctrl`-modified hotkeys keep the current hold-`Ctrl` reveal behavior.
+- No-modifier hotkeys are **not discoverable** through the current reveal
+  gesture. Documentation must state this clearly.
+- Non-`Ctrl` modifiers need an explicit reveal story (different gesture/badge,
+  or no reveal). Do not silently display them as `Ctrl+...`.
+- `data-hotkey` currently stores the key only. If reveal is supported for
+  non-default modifiers, the attribute format/CSS contract must be designed
+  carefully (backward compatible with existing `attr(data-hotkey)` usage where
+  possible).
+- A no-modifier hotkey is a command shortcut, not a self-advertising UI label.
+  Authors must provide their own affordance when needed.
 
-- `src/lib/hotkeys.js`: activation condition, key matching, reveal
-  behavior, and boundary filtering.
-- Trigger option handling / docs for `hotkey` and the new options.
-- `docs/_accessibility/hotkeys.md`: strong danger note, scope/boundary rules,
-  and calculator example.
-- `test/type_trigger.tests.js` or a dedicated hotkeys test.
+## Interaction with existing behavior
 
-Existing behavior must remain unchanged when `hotkey_modifier` is absent or
-`"ctrl"`.
+- **Default unchanged:** no `hotkey_modifier` => behaves exactly as today.
+- **Ctrl+Alt level 2:** current code uses Alt as a reveal/disambiguation level.
+  Any modifier design must not break this path.
+- **Browser defaults:** matched hotkeys prevent default/stop propagation. This
+  is already true; for no-modifier keys it becomes more consequential.
+- **No pass-through:** intentionally none. Binding a key means capturing it.
+- **No reinjection:** intentionally none. If an author wants to conditionally
+  reinsert text, they should use `keydown`.
+- **Meta/Cmd:** out of scope initially.
 
-## Calculator assessment
+## Candidate use cases
 
-A no-modifier hotkey feature could remove the need for a manual `keydown`
-handler in the simple calculator *if* boundary/scope is solved and the example
-is designed as command buttons (not free typing into the display). It would not
-fully replace the keydown version's explicit pass-through/normalization model:
+### Good fit: function-key commands in a bounded form area
 
-- The keydown version intentionally leaves unrelated keys to the browser.
-- It normalizes aliases (`Enter` = `=`, `Delete` = clear) in one reducer.
-- It can prevent native display editing while still accepting keypad input.
-- It makes the "keyboard capture" UX explicit.
+A dense data-entry/list UI can use function keys for local commands, e.g.
+`F2` edit row details, `F8` duplicate row, `F9` open picker. Function keys have
+little conflict with text entry and are a plausible no-modifier command set.
 
-Recommendation: keep the keydown example as the UX-friendly/free-keyboard
-reference; a future no-modifier hotkey example can show the declarative
-alternative once semantics are settled.
+This is still best with a boundary/scope rule so the keys only apply while focus
+is inside the relevant widget.
 
-## Open questions
+### Good fit: bounded widget command keys (with care)
 
-- Exact boundary API name and default.
-- Should non-default modifiers suppress Ctrl-reveal or use a different reveal?
-- How does this interact with current Ctrl+Alt level-2 disambiguation?
-- Should modifier values be normalized case-insensitively?
-- Should empty-string modifier be allowed only when a boundary is active?
-- Should `meta` be supported? (probably not initially; browser/OS conflicts.)
+A focused list/grid/panel widget may use `Delete`, `Enter`, or arrows for
+commands when focus is inside the widget and not inside an editable text field.
+This is common app behavior, but it requires clear scope rules and author
+awareness.
+
+### Edge case: calculator keypad
+
+The calculator examples are form-adjacent but app-like. A no-modifier hotkey
+could make a declarative command-pad version possible (same trigger/import
+source of truth), especially if the calculator is treated as a bounded command
+surface.
+
+However, this does **not** make the keydown calculator obsolete:
+
+- The simple hotkey calculator currently lets users type digits directly into
+  the display while using `Ctrl` hotkeys for operations. Adding no-modifier
+  digit/operator hotkeys would capture those keys and change that UX.
+- The supercalculator intentionally captures keypad keys, prevents native caret
+  editing, normalizes aliases (`Enter` => `=`, `Delete` => clear, lowercase),
+  ignores unrelated keys (leaving Tab/browser behavior alone), and uses one
+  explicit `updateDisplay()` reducer for both button and keyboard paths.
+- Hotkeys match declared keys and click triggers; they do not provide a general
+  pass-through/alias/reducer model.
+
+Conclusion: no-modifier hotkeys might help a purpose-built declarative keypad,
+but they would likely make the minimalist example less minimalist, and an
+intermediate example would add noise. The existing split should remain:
+minimal SmarkForm-native hotkeys/import example + explicit keydown example for
+free-form keyboard UX.
+
+## Documentation requirements (if implemented)
+
+- Add a strong **DANGEROUS** warning for `hotkey_modifier:""`.
+- Document that default behavior is unchanged.
+- Document scope/boundary rules and the outward-leak risk.
+- Document non-discoverability / reveal behavior.
+- State that developers own consequences (captured keys, no reinjection).
+- Include a bounded normal use case (e.g. function-key commands in a bounded
+  widget) and the calculator caveat.
+- Cross-link the calculator examples as an edge case, not the primary model.
+
+## Implementation touch points (if implemented)
+
+- `src/lib/hotkeys.js`: activation, modifier matching, reveal, boundary/scope
+  filtering, and compatibility with current Ctrl/Alt level behavior.
+- Trigger/component option plumbing for `hotkey_modifier` and boundary option.
+- `docs/_accessibility/hotkeys.md` and trigger reference docs.
+- Tests: existing hotkey tests must remain green; add coverage for default
+  unchanged, no-modifier capture, boundary leak prevention, editable/focus edge
+  cases, and reveal behavior.
+- CSS/docs examples: avoid implying no-modifier keys show a `Ctrl+` badge.
+
+## Recommendation
+
+Keep this as a proposal. Do not implement now.
+
+If revisited, first produce a concrete design for the boundary/scope mechanism
+and reveal semantics. Only then implement code. The leakage problem is solvable,
+but it should be solved deliberately, not as an afterthought.
