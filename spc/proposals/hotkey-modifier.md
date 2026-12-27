@@ -19,7 +19,7 @@ without adding a separate modifier property:
 | `"c-+"` | `Ctrl` | No | **Yes** |
 | `"a-F2"` | `Alt` | No | **Yes** |
 | `"s-Delete"` | `Shift` | No | **Yes** |
-| `"-F2"` | None (`""`) | No | **Yes (DANGEROUS)** |
+| `"--F2"` | None (`""`) | No | **Yes (DANGEROUS)** |
 
 Key rules:
 
@@ -27,7 +27,9 @@ Key rules:
   behavior (Ctrl + reveal, no boundary required).
 - **Any explicit prefix opts into direct-command mode.** That includes `"c-"`,
   which produces the same key combination as the default but turns off
-  discoverability and requires a hotkey boundary.
+  discoverability and requires a hotkey boundary. This is intentional: use the
+  bare key (`"+"`) unless you explicitly want to avoid discoverability or
+  confine the shortcut to a boundary.
 - **Mandatory boundary:** if a prefixed hotkey is declared without a detectable
   boundary in its component ancestry, SmarkForm throws an error at render time.
 - **No separate modifier property and no modifier inheritance.** The modifier
@@ -61,12 +63,18 @@ The calculator examples showed both the appeal and the limits of this idea.
 ## Non-goals
 
 - Replacing SmarkForm's `keydown` event for general key-capture UIs.
-- Adding key pass-through, remapping, or character reinjection behavior.
+- Adding key pass-through, remapping, or automatic character reinjection.
 - Making prefixed/no-modifier hotkeys discoverable via hold-Ctrl reveal.
 - Changing default modifier behavior or existing `hotkey` declarations.
 - Supporting `Meta`/`Cmd` in the initial design (browser/OS conflicts).
 - Inheriting modifiers from ancestor components (inline prefix makes this
   unnecessary).
+
+No reinjection is intended by default: a matched prefixed hotkey captures the
+key. A possible future escape hatch (e.g. letting a handler call
+`preventDefault()` to "prevent the prevention" / allow the native key effect)
+is left open, but may be confusing and is **not designed now**. For conditional
+reinjection or fine-grained key handling, use `keydown` and application code.
 
 ## Current behavior (baseline)
 
@@ -95,16 +103,19 @@ These behaviors must remain unchanged for unprefixed `hotkey` values.
 
 ### Prefix grammar
 
-A prefix is recognized when the `hotkey` string matches `^([cas]?)-(.+)$`:
-a single optional modifier letter (`c`, `a`, `s`, or none), immediately
-followed by `-`, and **at least one more character** (the key part):
+A prefix is recognized when the `hotkey` string starts with `c-`, `a-`, `s-`,
+or `--` and has **at least one more character** after that prefix (the key
+part):
 
 - `c-<key>` → `Ctrl` + `<key>` (explicit direct-command mode)
 - `a-<key>` → `Alt` + `<key>`
 - `s-<key>` → `Shift` + `<key>`
-- `-<key>` → no modifier + `<key>` (empty modifier letter before `-`)
-- `<key>` (no match for the prefix grammar) → default `Ctrl` + `<key>`,
-  discoverable, no boundary
+- `--<key>` → no modifier + `<key>`
+- `<key>` (anything else) → default `Ctrl` + `<key>`, discoverable, no boundary
+
+Using `--` for the no-modifier case preserves backward compatibility: a bare
+`"-"` does **not** start with `--` followed by a key part, so it remains the
+legacy default Ctrl+`-` hotkey.
 
 Parsing should be case-sensitive on prefixes (`c-`, `a-`, `s-`) or explicitly
 normalized (open question); lowercase canonical syntax is recommended.
@@ -113,36 +124,35 @@ normalized (open question); lowercase canonical syntax is recommended.
 
 Bare `"hotkey": "-"` is already used across the documentation and Showcase to
 mean **Ctrl + `-`** (e.g. `removeItem` triggers in Hotkeys, Keyboard
-Navigation, Kanban menus, and the legacy examples). It must keep that meaning:
+Navigation, Kanban menus, and the legacy examples). It must keep that meaning.
 
-- A lone `"-"` is **not** a prefix; it is the legacy discoverable Ctrl + `-`
-  hotkey, requiring no boundary.
-- A prefix only applies when there is a key part after it. Therefore:
+Because the no-modifier prefix is `--` (double dash), there is no collision:
 
 | Value | Meaning |
 |---|---|
 | `"-"` | Legacy default: Ctrl + `-`, discoverable, no boundary |
 | `"c--"` | Explicit prefix: Ctrl + `-`, no reveal, boundary required |
-| `"--"` | No modifier + `-`, no reveal, boundary required (DANGEROUS) |
-| `"-F2"` | No modifier + `F2`, no reveal, boundary required (DANGEROUS) |
-| `"-+"` | No modifier + `+`, no reveal, boundary required (DANGEROUS) |
+| `"---"` | No modifier + `-` (`--` prefix + key part `-`), boundary required (DANGEROUS) |
+| `"--F2"` | No modifier + `F2`, no reveal, boundary required (DANGEROUS) |
+| `"--+"` | No modifier + `+`, no reveal, boundary required (DANGEROUS) |
 
-This resolves the collision without breaking any existing example. Docs must
-explain the lone-`"-"` rule explicitly, because `"--"` for no-modifier minus
-is slightly surprising.
+No new syntax is needed for the legacy case, and no existing example breaks.
+Docs must still call out the `"---"` case (no-modifier minus) because it looks
+odd but is mechanically consistent.
 
-Invalid declarations (e.g. `""`, `"c-"`, `"a-"`, `"s-"`, or a key part that is
-not a single valid `KeyboardEvent.key` value) should be rejected at render time
-with a clear error. Note that lone `"-"` is valid legacy syntax, not invalid.
+Invalid declarations (e.g. `""`, `"c-"`, `"a-"`, `"s-"`, `"--"`, or a key part
+that is not a valid `KeyboardEvent.key` value) should be rejected at render
+time with a clear error. Note that lone `"-"` is valid legacy syntax (default
+Ctrl+`-`), not a malformed prefix.
 
 ### Why `"c-"` exists
 
 `"c-+"` uses the same key combination as bare `"+"`, but it declares
 *direct-command mode*: no Ctrl-reveal hint, mandatory boundary, and explicit
-opt-in to the same scoping contract as `"a-"`/`"s-"`/`"-..."`. This is useful
-for consistency when a bounded widget mixes modifiers, or to explicitly keep a
-Ctrl shortcut out of the discoverable hotkey layer. Docs must call out this
-subtle difference to avoid confusion.
+opt-in to the same scoping contract as `"a-"`/`"s-"`/`"--..."`. This is
+intentional. Use the bare key (`"+"`) unless you explicitly want to avoid
+discoverability or confine the hotkey to a boundary. Docs should state this
+plainly to avoid accidental use of `"c-"` when the default is intended.
 
 ## Boundary requirement (main design problem)
 
@@ -154,7 +164,7 @@ widget could steal keys while the user is typing elsewhere in a larger form.
 
 ### Mandatory boundary for prefixed hotkeys
 
-Any prefixed hotkey (`c-`, `a-`, `s-`, `-...`) must have a detectable hotkey
+Any prefixed hotkey (`c-`, `a-`, `s-`, `--`) must have a detectable hotkey
 boundary in its component ancestry; otherwise SmarkForm throws a render error
 (e.g. `HOTKEY_BOUNDARY_REQUIRED`, name/code TBD). Unprefixed hotkeys never
 require a boundary.
@@ -226,8 +236,8 @@ picker, with `hotkey_boundary:true` on the widget root:
 
 ```html
 <div data-smark='{"hotkey_boundary":true}'>
-  <button data-smark='{"action":"custom.edit","hotkey":"-F2"}'>Edit</button>
-  <button data-smark='{"action":"custom.duplicate","hotkey":"-F8"}'>Duplicate</button>
+  <button data-smark='{"action":"custom.edit","hotkey":"--F2"}'>Edit</button>
+  <button data-smark='{"action":"custom.duplicate","hotkey":"--F8"}'>Duplicate</button>
 </div>
 ```
 
@@ -246,13 +256,13 @@ boundary is set and the author avoids conflicting with text editing inside it.
 ### Edge case: calculator keypad
 
 Under this syntax, a calculator's buttons would declare inline no-modifier
-hotkeys (`"-1"`, `"-+"`, `"-Enter"`, …) and the singleton would set
+hotkeys (`"--1"`, `"--+"`, `"--Enter"`, …) and the singleton would set
 `hotkey_boundary:true` once:
 
 ```html
 <div data-smark='{"type":"input","name":"display","hotkey_boundary":true}'>
-  <button data-smark='{"action":"import","data":"1","hotkey":"-1"}'>1</button>
-  <button data-smark='{"action":"import","data":"+","hotkey":"-+"}'>+</button>
+  <button data-smark='{"action":"import","data":"1","hotkey":"--1"}'>1</button>
+  <button data-smark='{"action":"import","data":"+","hotkey":"--+"}'>+</button>
 </div>
 ```
 
@@ -282,10 +292,11 @@ explicit `keydown` example for free-form keyboard UX.
 ## Documentation requirements (if implemented)
 
 - Document the prefix grammar in `docs/_accessibility/hotkeys.md` and the
-  trigger reference, including the lone-`"-"` legacy rule and `"--"` for
+  trigger reference, including the lone-`"-"` legacy rule and `"---"` for
   no-modifier minus.
-- Strong **DANGEROUS** warning for `"-"` (no-modifier) prefixes: captures
-  normal typing, no pass-through/reinjection, developer owns consequences.
+- Strong **DANGEROUS** warning for `"--"` (no-modifier) prefixes: captures
+  normal typing, no pass-through/reinjection by default, developer owns
+  consequences.
 - Clearly contrast bare `"+"` (discoverable, no boundary) vs `"c-+"`
   (same key combo, no reveal, boundary required).
 - Document mandatory boundary, its error, and inheritance of the boundary
