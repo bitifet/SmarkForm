@@ -41,6 +41,9 @@ demo uses `eval` after removing characters outside the arithmetic set, so even
 {% raw %} <!-- calculator {{{ --> {% endraw %}
 {% capture calculator -%}
 <div id="myForm$$">
+    <!-- Singleton input: the wrapper is the "display" field and the inner
+         <input> is its value node, so trigger buttons share the same field
+         context and need no explicit context/target. -->
     <div class="calculator" data-smark='{"type": "input", "name": "display"}'>
         <input data-smark type="text" class="display" value="0" pattern="[0-9+\*\/\(\)\.\-]+">
         <div class="buttons">
@@ -174,11 +177,34 @@ export default async ({ expect, root, readField }) => {
 };
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
+{% raw %}<!-- calculator_notes {{{ -->{% endraw %}
+{% capture calculator_notes -%}
+**Singleton pattern.** The wrapper `<div>` is declared as the `display` input
+field (`type:"input", name:"display"`), and its only inner field is the unnamed
+visible `<input>`. That makes the calculator a
+[singleton]({{ "/guides/the_singleton_pattern" | relative_url }}): the wrapper,
+the value node, and the trigger buttons all belong to the same `display`
+component. As a result, each button's `import` action targets that field by
+default (no `context` needed), and the single `BeforeAction_import` listener on
+`myForm` can transform every button click into the next display value. See also
+[Singletons]({{ "/start_here/core_concepts" | relative_url }}#singletons) in
+Core Concepts.
+
+**Minimalist hotkey demo.** This version is intentionally small: it shows how
+SmarkForm's `import` action and
+[hotkeys]({{ "/accessibility/hotkeys" | relative_url }}) work with only a small
+`BeforeAction_import` tweak. Hotkeys require the `Ctrl` modifier, so keyboard
+use is discoverable but not as fluid as a real calculator. For a more
+UX-friendly keyboard version that listens to `keydown` directly (no `Ctrl`
+required), see the [next example](#example-supercalculator:preview) below.
+{%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
+
 {% include components/sampletabs_tpl.md
     formId="calculator"
     htmlSource=calculator
     jsSource=calculator_js
     cssSource=calculator_css
+    notes=calculator_notes
     selected="preview"
     showEditor=false
     tests=calculator_tests
@@ -202,6 +228,9 @@ disabled here for the same reason as in the first example.
 {% raw %}<!-- supercalculator_html {{{ -->{% endraw %}
 {% capture supercalculator -%}
 <div id="myForm$$">
+  <!-- Singleton input: same pattern as the first calculator — "display"
+       wraps its value input and buttons so import actions share one field
+       context. -->
   <div class="calculator" data-smark='{"type":"input","name":"display"}'>
     <input data-smark type="text" class="display" value="0" pattern="[0-9+\*\/\(\)\.\-]+">
     <div class="buttons">
@@ -289,6 +318,23 @@ myForm.on("keydown", async (ev)=>{
 
 {% raw %}<!-- supercalculator_notes {{{ -->{% endraw %}
 {% capture supercalculator_notes -%}
+**Singleton pattern.** Like the [first calculator](#example-calculator:preview),
+this example uses a [singleton]({{ "/guides/the_singleton_pattern" | relative_url }})
+`input`: the wrapper is the `display` field and the unnamed inner `<input>` is
+its value node. The trigger buttons live inside that same component, so their
+`import` actions target `display` by default and the handlers need no
+field-path wiring.
+
+**Why `keydown` here.** The [first calculator](#example-calculator:preview) is
+the minimal SmarkForm-native approach: trigger buttons +
+[hotkeys]({{ "/accessibility/hotkeys" | relative_url }}) + one
+`BeforeAction_import` listener. It requires `Ctrl` for keyboard shortcuts
+because SmarkForm hotkeys are modifier-based by design. This version keeps the
+same button/import structure but also listens to `keydown` directly so
+calculator keys work without `Ctrl`, while leaving unrelated keys (such as Tab)
+to the browser. Use direct key handling when you need that kind of free-form
+keyboard UX; use hotkeys when you want discoverable, conflict-aware shortcuts.
+
 Type digits or operators directly, or use the buttons. The `keydown` handler
 prevents the browser from moving the caret or editing the text; every key is
 processed by `updateDisplay()`. Calculator keys are imported as a new display
