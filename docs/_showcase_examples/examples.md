@@ -67,7 +67,7 @@ card.
       </section>
     </div>
 
-    <p class="board-footnote">Drag ⠿ to reorder · use arrows to move between columns · expand a card for its full record.</p>
+    <p class="board-footnote">Hover or focus a card to reveal its ☰ handle for dragging and actions · use arrows to move between columns · expand a card for its full record.</p>
   </div>
 </div>
 
@@ -302,7 +302,7 @@ card.
 {{""}}  background: var(--card);
 {{""}}  box-shadow: 0 .2rem .6rem #1f29370c;
 {{""}}}
-{{""}}#myForm$$ .task-summary { display: flex; align-items: center; gap: .35rem; min-width: 0; cursor: pointer; list-style: none; }
+{{""}}#myForm$$ .task-summary { position: relative; display: flex; align-items: center; gap: .35rem; min-height: 1.8rem; min-width: 0; cursor: pointer; list-style: none; }
 {{""}}#myForm$$ .task-summary::-webkit-details-marker { display: none; }
 {{""}}#myForm$$ .task-summary::before { content: "▸"; flex: 0 0 auto; color: var(--accent); transition: transform .15s; }
 {{""}}#myForm$$ details[open] > .task-summary::before { transform: rotate(90deg); }
@@ -412,7 +412,16 @@ card.
 {{""}}}
 {{""}}#myForm$$ .attachments { display: grid; gap: .25rem; }
 {{""}}#myForm$$ .attachment-item input { padding: .3rem !important; font-size: .7rem !important; }
-{{""}}#myForm$$ .card-actions { position: relative; display: flex; flex: 0 0 auto; }
+{{""}}/* Float the actions over the title's right edge so idle cards show more of it. */
+{{""}}#myForm$$ .card-actions {
+{{""}}  position: absolute;
+{{""}}  top: 50%;
+{{""}}  right: 0;
+{{""}}  z-index: 1;
+{{""}}  display: flex;
+{{""}}  flex: 0 0 auto;
+{{""}}  transform: translateY(-50%);
+{{""}}}
 {{""}}#myForm$$ .card-menu-trigger {
 {{""}}  min-width: 1.8rem;
 {{""}}  min-height: 1.8rem;
@@ -421,6 +430,15 @@ card.
 {{""}}  background: white;
 {{""}}  color: var(--accent);
 {{""}}  cursor: grab;
+{{""}}  opacity: 0;
+{{""}}  transition: opacity .12s ease;
+{{""}}}
+{{""}}/* Reveal the drag handle / menu toggle on hover, focus, or Ctrl-revealed menus. */
+{{""}}#myForm$$ .task-card:is(:hover, :focus-within, :has(.card-actions.menu-open), :has(.card-actions [data-hotkey])) .card-menu-trigger {
+{{""}}  opacity: 1;
+{{""}}}
+{{""}}#myForm$$ .task-card:is(:hover, :focus-within, :has(.card-actions.menu-open), :has(.card-actions [data-hotkey])) .task-summary input {
+{{""}}  padding-right: 1.9rem;
 {{""}}}
 {{""}}#myForm$$ .card-menu {
 {{""}}  display: none;
@@ -514,6 +532,14 @@ card.
 {{""}}@media (max-width: 36rem) {
 {{""}}  #myForm$$ .project-header { align-items: flex-start; flex-direction: column; }
 {{""}}  #myForm$$ .kanban-column { padding: .3rem; }
+{{""}}}
+{{""}}/* Touch screens have no hover: keep the handle visible and reserve its space. */
+{{""}}@media (hover: none) {
+{{""}}  #myForm$$ .card-menu-trigger { opacity: 1; }
+{{""}}  #myForm$$ .task-summary input { padding-right: 1.9rem; }
+{{""}}}
+{{""}}@media (prefers-reduced-motion: reduce) {
+{{""}}  #myForm$$ .card-menu-trigger { transition: none; }
 {{""}}}
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
@@ -632,8 +658,10 @@ card.
 
 {% raw %}<!-- examples_kanban_notes {{{ -->{% endraw %}
 {% capture examples_kanban_notes -%}
-**Try it:** Each compact card shows its position, editable title, and task-action
-handle. Use the native disclosure arrow to expand the task record. Open the
+**Try it:** Each compact card shows its position and editable title; the
+☰ task-action handle appears when you hover or focus the card (it stays visible
+on touch screens) and floats over the title's right edge so idle cards show more
+of the title. Use the native disclosure arrow to expand the task record. Open the
 handle's menu to reorder the card or move it to an adjacent column. In the
 details, edit its fields, add a checklist step or tag, scroll the activity
 history, and attach a text or PDF file. The position number follows the card.
@@ -804,6 +832,41 @@ export default async ({ expect, root, readField, writeField, page }) => {
     )).toBe('"▸"');
     const menuTrigger = firstCard.getByRole('button', {name: 'Task actions'});
     const menu = firstCard.locator('[data-card-menu]');
+
+    // The action handle overlays the title and stays hidden on idle desktop cards.
+    const noHover = await page.evaluate(() => matchMedia('(hover: none)').matches);
+    const handleLayout = () => firstCard.locator('.card-menu-trigger').evaluate(trigger => {
+        const input = trigger.closest('.task-summary').querySelector('input[name="title"]');
+        const inputStyle = getComputedStyle(input);
+        return {
+            opacity: Number(getComputedStyle(trigger).opacity),
+            paddingRight: parseFloat(inputStyle.paddingRight),
+            textWidth: input.clientWidth - parseFloat(inputStyle.paddingLeft) - parseFloat(inputStyle.paddingRight),
+            overlapsTitle: trigger.getBoundingClientRect().left < input.getBoundingClientRect().right - 2,
+        };
+    });
+    await root.locator('.project-header h2').hover();
+    await page.evaluate(() => document.activeElement?.blur());
+    const idleHandle = await handleLayout();
+    expect(idleHandle.overlapsTitle).toBe(true);
+    if (noHover) {
+        expect(idleHandle.opacity).toBe(1);
+        expect(idleHandle.paddingRight).toBeGreaterThan(20);
+    } else {
+        expect(idleHandle.opacity).toBe(0);
+        expect(idleHandle.paddingRight).toBeLessThan(5);
+        await firstCard.hover();
+        await expect(menuTrigger).toHaveCSS('opacity', '1');
+        const hoveredHandle = await handleLayout();
+        expect(hoveredHandle.textWidth).toBeLessThan(idleHandle.textWidth - 20);
+        expect(hoveredHandle.paddingRight).toBeGreaterThan(20);
+        await root.locator('.project-header h2').hover();
+        await expect(menuTrigger).toHaveCSS('opacity', '0');
+        await firstCard.locator('input[name="title"]').focus();
+        await expect(menuTrigger).toHaveCSS('opacity', '1');
+        await page.evaluate(() => document.activeElement?.blur());
+    }
+
     await expect(taskDetails).not.toHaveAttribute('open', '');
     await menuTrigger.click();
     await expect(menu).toBeVisible();
