@@ -662,6 +662,9 @@ function smarkformRenderIframe(iframe, data, srcs, done) {
     iframe.style.display = 'none';
      var baseCss = 'body:not(.smarkform-maximized) #myForm{width:98vw;box-sizing:border-box;}'
          + 'button[data-smark]{padding:.5em;margin:0 4px;}'
+         /* Faking a browser-default disabled look; example CSS comes later and can override it.
+            Opacity/filter survive the later dark-mode button color override. */
+         + 'button:disabled{opacity:.45;filter:grayscale(.75);cursor:not-allowed;}'
          + '.smarkform-json-editor{position:relative;}'
          + '.smarkform-editor-clear{position:absolute;right:.45rem;bottom:.45rem;width:1.5rem;height:1.5rem;margin:0;padding:0;border:0;border-radius:50%;background:#c62828;color:#fff;font-size:.8rem;line-height:1;opacity:0;pointer-events:none;transition:opacity .15s ease;}'
          + '.smarkform-json-editor:hover .smarkform-editor-clear{opacity:1;pointer-events:auto;}'

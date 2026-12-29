@@ -874,6 +874,34 @@ test('maximized no-editor preview shows QR footer and allows fullscreen QR', asy
     await expect(frame.locator('.smarkform-maximized-qr-url')).toBeVisible();
 });
 
+test('preview baseline styles disabled buttons distinctly in light and dark schemes', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const fixture = sampletabsFixture(
+        '<div id="myForm$$"><button type="button" id="enabled">Enabled</button><button type="button" id="disabled" disabled>Disabled</button></div>',
+        { css: '#myForm$$ button { background: #fff; color: #222; }' }
+    ).html;
+
+    for (const scheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.setContent(fixture);
+        const frame = page.frameLocator('.smarkform-preview-frame');
+        await expect(frame.locator('#disabled')).toBeVisible();
+        const styles = await frame.locator('#enabled, #disabled').evaluateAll(buttons =>
+            buttons.map(button => {
+                const style = getComputedStyle(button);
+                return { id: button.id, opacity: style.opacity, filter: style.filter, cursor: style.cursor };
+            })
+        );
+        const enabled = styles.find(style => style.id === 'enabled');
+        const disabled = styles.find(style => style.id === 'disabled');
+        expect(enabled.opacity).toBe('1');
+        expect(enabled.filter).toBe('none');
+        expect(parseFloat(disabled.opacity)).toBeLessThan(0.6);
+        expect(disabled.filter).toContain('grayscale');
+        expect(disabled.cursor).toBe('not-allowed');
+    }
+});
+
 test('maximized edit-mode source editor fills the available tab-content height', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.setContent(sampletabsFixture('<div id="myForm$$"><p>Preview</p></div>', {
