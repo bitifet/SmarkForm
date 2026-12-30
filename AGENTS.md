@@ -964,6 +964,7 @@ cd media/hero
 | Legacy Examples archive | `docs/_showcase_examples/legacy_examples.md`, `docs/_showcase_examples/.legacy_examples/`, `docs/_data/legacy_examples.csv` |
 | Core AI skill spec | `skills/SmarkForm-Form-Builder.skill.md`, `skills/smarkform-form-builder/SKILL.md` |
 | Advanced AI skill spec | `skills/SmarkForm-Advanced-Internals.skill.md`, `skills/smarkform-advanced-internals/SKILL.md` |
+| Exploratory Testing skill spec | `skills/SmarkForm-Exploratory-Testing.skill.md`, `skills/smarkform-exploratory-testing/SKILL.md` |
 
 ## Common Commands Reference
 
@@ -1125,8 +1126,8 @@ When writing links to other documentation pages from within `.md` files:
 ## Agent Skills Directory (`skills/`)
 
 The `skills/` directory contains installable skill specifications that can be
-copied into AI tools (opencode and similar) to enforce SmarkForm-specific
-implementation behavior.
+copied into AI tools (opencode and similar) to guide SmarkForm-specific
+implementation and exploratory testing.
 
 | File/Directory | Purpose |
 |----------------|---------|
@@ -1134,6 +1135,8 @@ implementation behavior.
 | `skills/smarkform-form-builder/SKILL.md` | OpenCode-format export of the core skill |
 | `skills/SmarkForm-Advanced-Internals.skill.md` | Canonical advanced skill spec (single-file format) |
 | `skills/smarkform-advanced-internals/SKILL.md` | OpenCode-format export of the advanced skill |
+| `skills/SmarkForm-Exploratory-Testing.skill.md` | Canonical exploratory-testing skill spec |
+| `skills/smarkform-exploratory-testing/SKILL.md` | OpenCode-format export of the exploratory-testing skill |
 
 Maintenance rule:
 - When `docs/_ai_agents/smarkform_forms.md` or `docs/_ai_agents/smarkform_usage.md` changes, review and update both skill specs in `skills/` if affected; when in doubt, update both in the same PR so installable skills stay aligned with canonical docs.
