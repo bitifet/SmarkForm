@@ -6,6 +6,7 @@ import {registerCustomAction} from "./lib/custom_actions.js";
 import {stampSourceIds} from "./lib/source_ids.js";
 import {preloadMixins} from "./lib/mixin.js";
 import {hotKeys_handler} from "./lib/hotkeys.js";
+import {clearTriggers_handler, scheduleClearTriggers} from "./lib/clear_triggers.js";
 
 // Import core component types and event handlers:
 import {trigger, onTriggerClick} from "./types/trigger.type.js";
@@ -94,6 +95,8 @@ class SmarkForm extends form {
             , true
         );
         new hotKeys_handler(me);
+        new clearTriggers_handler(me);
+        me.onRendered(() => scheduleClearTriggers(me));
     };
     async render() {
         const me = this;

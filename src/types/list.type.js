@@ -11,6 +11,7 @@ import {export_to_target} from "../decorators/export_to_target.deco.js";
 import {import_from_target} from "../decorators/import_from_target.deco.js";
 import {mutex} from "../decorators/mutex.deco.js";
 import {makeRoom, getRoots, parseJSON, setTabIndex, collectPrefixedOptions} from "../lib/helpers.js";
+import {scheduleClearTriggers} from "../lib/clear_triggers.js";
 
 // Private helpers:
 // ----------------
@@ -250,6 +251,7 @@ export class list extends SmarkField {
             me.defaultValue = await me.export(null, {silent: true, export_empties: true});
         };
         if (focus && !silent) me.focus();
+        await scheduleClearTriggers(me.root);
         return; // await me.export(null, {silent: true});
     };//}}}
     @action
@@ -459,7 +461,10 @@ export class list extends SmarkField {
                     case "none":
                         break;
                     case "clear":
-                        await currentTarget.clear({silent: true});
+                        // Delegate to the regular clear action instead of
+                        // duplicating its import logic (kept silent to preserve
+                        // the existing non-emitting failback behavior).
+                        await currentTarget.actions.clear({focus: options.focus, silent: true});
                         return;
                     case "throw":
                     default:

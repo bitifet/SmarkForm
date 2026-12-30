@@ -6,6 +6,7 @@ import {action} from "./trigger.type.js";
 import {export_to_target} from "../decorators/export_to_target.deco.js";
 import {import_from_target} from "../decorators/import_from_target.deco.js";
 import {getRoots, parseJSON} from "../lib/helpers.js";
+import {scheduleClearTriggers} from "../lib/clear_triggers.js";
 
 // Symbol used to guard against double-binding of the native submit handler.
 const sym_submit_bound = Symbol('smarkform_submit_bound');
@@ -276,6 +277,7 @@ export class form extends SmarkField {
             me.defaultValue = await me.export(null, {silent: true, export_empties: true});
         };
         if (focus && !silent) me.focus();
+        await scheduleClearTriggers(me.root);
         return retv;
     };//}}}
     async isEmpty() {//{{{

@@ -3,6 +3,7 @@
 
 import {SmarkComponent} from "./component.js";
 import {action} from "../types/trigger.type.js";
+import {recordClearedState, scheduleClearTriggers} from "./clear_triggers.js";
 
 export class SmarkField extends SmarkComponent {
     constructor(...args){
@@ -44,6 +45,8 @@ export class SmarkField extends SmarkComponent {
         // Clear removes all user-provided values, resetting to type-level empty state
         // (ignoring any configured defaults)
         await this.import(this.emptyValue, {silent: true, set_default: false, ...options});
+        await recordClearedState(this);
+        await scheduleClearTriggers(this.root);
     };//}}}
     @action
     async reset(_data, options = {}) {//{{{

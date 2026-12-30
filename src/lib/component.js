@@ -553,6 +553,12 @@ export class SmarkComponent {
             // Like 'document.location.hash = ""' but without leaving leading
             // hash character.
     };//}}}
+    getAllTriggers() {//{{{
+        const me = this;
+        return [me, ...me.targetNode.querySelectorAll(me.selector)]
+            .map(target=>target[sym_smart])
+            .filter(x=>x && x.options?.action);
+    };//}}}
     getTriggers(actionNames = "", limit = Infinity) {//{{{
         const me = this;
         const myCurrentActions = [];

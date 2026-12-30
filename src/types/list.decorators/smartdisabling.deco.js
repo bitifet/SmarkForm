@@ -1,6 +1,8 @@
 // types/list.decorators/smartdisabling.deco.js
 // ============================================
 
+import {scheduleClearTriggers} from "../../lib/clear_triggers.js";
+
 export async function updateTriggers(context) {
     for (const tg of context.getTriggers(["removeItem", "addItem"])) {
         const options = tg.getTriggerArgs() || {};
@@ -19,6 +21,8 @@ export async function updateTriggers(context) {
     } else if (typeof context._updateMovementTriggers == "function") {
         await context._updateMovementTriggers();
     };
+    // Value-based disabling for clear actions and failback:"clear" triggers.
+    await scheduleClearTriggers(context.root);
 };
 
 export const smartdisabling = function list_smartdisabling_decorator(target, {kind}) {

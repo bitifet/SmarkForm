@@ -5,6 +5,7 @@ import {action} from "./trigger.type.js";
 import {export_to_target} from "../decorators/export_to_target.deco.js";
 import {import_from_target} from "../decorators/import_from_target.deco.js";
 import {parseJSON, isHiddenByClosedDetails} from "../lib/helpers.js";
+import {scheduleClearTriggers} from "../lib/clear_triggers.js";
 import {
     enableLastFocusedMemory,
     findAdjacentFormOrList,
@@ -366,6 +367,7 @@ export class input extends form {
             me.defaultValue = await me.export(null, {silent: true});
         };
         if (focus && !silent) me.focus();
+        await scheduleClearTriggers(me.root);
         return me.targetNode.value;
     };//}}}
     async isEmpty() {//{{{
