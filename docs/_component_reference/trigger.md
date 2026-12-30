@@ -22,14 +22,20 @@ redirect_from:
 
 ## Introduction
 
-A **trigger** is a SmarkForm component with an `action` option. A click or a
-configured hotkey invokes that action. The trigger's **context** identifies the
-component that handles the action; some actions also use a separate **target**.
+A **trigger** is a SmarkForm component configured with an `action` name. When a
+user clicks it or activates its hotkey, the trigger asks the resolved
+**context** component to invoke the built-in action function it provides.
+Custom actions instead resolve to registered handlers. Some actions also use a
+separate **target**. The trigger dispatches the action; it is not the action
+itself.
 
-Actions can also be called through the component API. A direct method call such
-as `myForm.export()` invokes the raw method: it has no trigger origin and does
-not emit `BeforeAction_*` / `AfterAction_*` lifecycle events. Trigger dispatch
-uses the event-emitting action wrapper. See [Events]({{ "/guides/events" | relative_url }}#action-lifecycle-events).
+For the built-in actions, their provider types, and programmatic calls, see the
+[Actions reference]({{ "/advanced_topics/actions" | relative_url }}). This
+page focuses on trigger configuration and how SmarkForm resolves contexts and
+targets. A direct method call such as `myForm.export()` invokes the raw method;
+calling through `myForm.actions.export()` uses the action wrapper and its
+lifecycle events. See [Events]({{ "/guides/events" | relative_url }}#action-lifecycle-events)
+for event details.
 
 ## Component model
 
@@ -57,7 +63,10 @@ required; other action-specific options are forwarded to the action handler.
 
 ### action
 
-The action to invoke, such as `"clear"`, `"export"`, or `"removeItem"`.
+The name of the action function to invoke, such as `"clear"`, `"export"`, or
+`"removeItem"`. The resolved context must provide that function; see the
+[Actions reference]({{ "/advanced_topics/actions" | relative_url }}) for the
+built-in catalog and provider types.
 
 - **Type:** string
 - **Required:** yes
@@ -76,13 +85,14 @@ for registration, matching, callback scopes, and lifecycle details.
 ### context
 
 The component that receives the action. If omitted, SmarkForm chooses the
-**natural context**: the nearest ancestor component that implements the action.
+**natural context**: the nearest ancestor component that provides the action.
 
 When provided, `context` is a path resolved from the trigger's **enclosing field
 component**. Triggers and labels are not path nodes. An absolute path beginning
 with `/` starts at the root form; a relative path starts from the enclosing
-field. The resolved component must implement the action—SmarkForm does not fall
-back to a different ancestor when an explicit path selects the wrong component.
+field. The resolved component must provide the action function—SmarkForm does
+not fall back to a different ancestor when an explicit path selects the wrong
+component.
 
 ### target
 
@@ -112,7 +122,7 @@ conflict details.
 ### Natural context
 
 Without a `context` option, SmarkForm walks up from the trigger's enclosing
-field component and uses the first ancestor that implements the requested
+field component and uses the first ancestor that provides the requested
 action. This usually lets you place a trigger inside the form, list, or item it
 should affect without writing a path.
 
@@ -123,7 +133,7 @@ should affect without writing a path.
 </fieldset>
 ```
 
-The `clear` trigger uses `profile`, the nearest ancestor that implements
+The `clear` trigger uses `profile`, the nearest ancestor that provides
 `clear`. In a list item, a `removeItem` trigger naturally resolves to the list.
 
 ### Explicit context
@@ -194,7 +204,7 @@ can rely on natural context and target resolution:
 </ul>
 ```
 
-The nearest ancestor implementing `removeItem` is the `pets` list; the trigger's
+The nearest ancestor providing `removeItem` is the `pets` list; the trigger's
 placement identifies the containing item. An `addItem` trigger outside the list
 can use `{"action":"addItem","context":"pets"}`; with no target, the list
 appends an item by default. List-specific `position`, `min_items`, and
@@ -272,7 +282,7 @@ and placement to identify its target.
 ## Wildcard contexts
 
 A wildcard in `context` can match multiple components. SmarkForm dispatches the
-action sequentially to each match that implements it and silently skips matches
+action sequentially to each match that provides it and silently skips matches
 that do not. If there are no eligible matches, the trigger is a no-op.
 
 ```html
@@ -288,17 +298,17 @@ for a complete example.
 
 ## Errors and edge cases
 
-- An explicit context that does not implement the requested action does not
+- An explicit context that does not provide the requested action does not
   fall back to a parent. The action fails with `UNKNOWN_ACTION` when the trigger
   is activated.
-- If no ancestor implements the action and no explicit context is given, the
+- If no ancestor provides the action and no explicit context is given, the
   trigger also fails with `UNKNOWN_ACTION` when activated.
 - A target path that does not resolve is not converted into `UNKNOWN_ACTION`;
   target-copy behavior depends on the action. For example, an `export` without
   a resolved destination cannot copy into that target, while an `import`
   trigger without explicit data may pass `undefined` to the context's import
   behavior. Validate target paths rather than relying on a missing target.
-- Wildcard context dispatch filters out components that do not implement the
+- Wildcard context dispatch filters out components that do not provide the
   action; no-match wildcards do not raise `UNKNOWN_ACTION`.
 - Triggers and labels are not fields and do not count as path segments. A path
   from a trigger is resolved as though it started from the trigger's enclosing

@@ -3,7 +3,7 @@ title: "Custom Actions"
 layout: chapter
 description: "Register application-specific SmarkForm actions and manage their component-scoped setup, dispatch, and teardown lifecycles."
 permalink: "/advanced_topics/custom_actions"
-nav_order: 3
+nav_order: 4
 ---
 
 {% include links.md %}

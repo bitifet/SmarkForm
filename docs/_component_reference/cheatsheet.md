@@ -3,7 +3,7 @@ title: "Developer Cheatsheet"
 layout: chapter
 description: "Quick reference for SmarkForm built-in types, common options, actions, events, paths, methods and value shapes."
 permalink: "/component_reference/cheatsheet"
-nav_order: 19
+nav_order: 18
 redirect_from:
   - "/resources/cheatsheet"
 ---

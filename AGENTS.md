@@ -116,7 +116,7 @@ cleared-state signature is needed alongside `isEmpty()`.
   (`clearTriggers_handler`, `onRendered`), `import()` hooks in `form.type.js`,
   `list.type.js`, `input.type.js`, `failback:"clear"` delegation in
   `list.type.js`, `updateTriggers` hook in `smartdisabling.deco.js`.
-- Documentation: `docs/_component_reference/actions.md`.
+- Documentation: `docs/_advanced_topics/actions.md`.
 
 ### List Keyboard Movement
 

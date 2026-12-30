@@ -2,8 +2,8 @@
 title: "Actions"
 layout: chapter
 description: "Reference for every built-in SmarkForm action: global and field-specific behaviors, options, auto-disabling rules, and lifecycle events."
-permalink: "/component_reference/actions"
-nav_order: 17
+permalink: "/advanced_topics/actions"
+nav_order: 2
 ---
 
 {% include links.md %}
@@ -21,7 +21,13 @@ nav_order: 17
 
 {{ site.data.definitions.actions.intro }}
 
-A [trigger]({{ "/component_reference/trigger" | relative_url }}) declares an
+An **action is a function**, not a component. Field components provide functions
+such as `clear`, `import`, or `addItem`; a trigger component names one of those
+functions and dispatches it to the component resolved as its context. The
+context performs the action, while an optional target identifies another
+component the function acts on or exchanges data with.
+
+A [trigger]({{ "/component_reference/trigger" | relative_url }}) names an
 action in its `data-smark` object — or with the shorthand
 `data-smark-action="<name>"`:
 
@@ -30,16 +36,18 @@ action in its `data-smark` object — or with the shorthand
 <button data-smark-action="clear">Clear</button>
 ```
 
-The same actions are callable in JavaScript through the component's `actions`
-map, which emits the action's `BeforeAction_*` and `AfterAction_*` events:
+The same action functions are callable in JavaScript through the provider
+component's `actions` map, which dispatches the action and emits its
+`BeforeAction_*` and `AfterAction_*` events:
 
 ```js
 await myForm.find('/profile').actions.clear();
 ```
 
-Calling the raw method (`myForm.find('/profile').clear()`) skips those events.
-See [Action Lifecycle Events]({{ "/guides/events" | relative_url }}#action-lifecycle-events)
-for details.
+Calling the raw method (`myForm.find('/profile').clear()`) skips that wrapper.
+The [Trigger reference]({{ "/component_reference/trigger" | relative_url }})
+covers trigger components, context/target resolution, and dispatch; this page
+catalogs the functions components provide.
 
 ### Common Options
 

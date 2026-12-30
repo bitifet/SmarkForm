@@ -3,7 +3,7 @@ title: "«label» Component Type"
 layout: chapter
 description: "Associate SmarkForm labels with native fields and use non-native label elements for complex components."
 permalink: "/component_reference/label"
-nav_order: 18
+nav_order: 17
 redirect_from:
   - "/component_types/type_label"
 ---
