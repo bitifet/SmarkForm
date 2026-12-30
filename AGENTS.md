@@ -91,6 +91,33 @@ references and the Step 14 transfer map. These four type overrides do not
 currently honor a direct field-local default through `import(undefined)`;
 enclosing Form defaults supplied as explicit values still work.
 
+### Clear Trigger Auto-Disabling
+
+`{"action":"clear"}` triggers and `{"action":"removeItem","failback":"clear"}`
+triggers are automatically disabled when their resolved clear target has nothing
+to clear: `target.isEmpty()` is `true`, or the target's current exported value
+equals the state recorded by the last `clear()`. User `change`/`input` events,
+`import()`, `clear()`, `reset()`, and list `updateTriggers()` refresh the state.
+`failback:"clear"` delegates to the target item's `clear` action with
+`silent:true` (so no `BeforeAction_clear`/`AfterAction_clear` events), while
+preserving `focus`. Triggers with no clear target return `null` from the helper
+so count-based `smartdisabling` rules remain untouched; custom (`:`) actions are
+skipped. Because `clear()` imports the type-level empty state without erasing a
+child's own default (e.g. `<input type="color" value="#3498db">`), the recorded
+cleared-state signature is needed alongside `isEmpty()`.
+
+**Configuration file locations**:
+- Tests: `test/clear_trigger_disabling.tests.js`, `test/clear_reset.tests.js`;
+  co-located assertions in `race_tests` (`docs/_showcase_examples/showcase.md`)
+  and `clear_reset_example_tests` (`docs/_component_reference/form.md`).
+- Implementation: `src/lib/clear_triggers.js` (central refresh and cleared-state
+  WeakMap), `src/lib/component.js` (`getAllTriggers()`), `src/lib/field.js`
+  (`clear()` records cleared state and refreshes triggers), `src/main.js`
+  (`clearTriggers_handler`, `onRendered`), `import()` hooks in `form.type.js`,
+  `list.type.js`, `input.type.js`, `failback:"clear"` delegation in
+  `list.type.js`, `updateTriggers` hook in `smartdisabling.deco.js`.
+- Documentation: `docs/_component_reference/actions.md`.
+
 ### List Keyboard Movement
 
 The `list` type exposes `next` and `previous` actions through the
@@ -661,6 +688,13 @@ scripts/liveserve_all.sh
   only intentional non-discovery pages (for example, the hidden Legacy Examples
   archive and source capture) out of the sitemap and marked noindex; redirects
   stay aliases, not sitemap entries.
+- `docs/assets/css/search-overlay.css` (linked from `docs/_includes/head_custom.html`
+  after the theme CSS) raises `.search-active .search-overlay` to `z-index: 101`
+  and `.search-active .search` to `102` so active search results and the dimming
+  overlay paint above `details.chaptertoc` (`position: sticky; z-index: 100` in
+  `docs/_layouts/chapter.md`) without shadowing JustTheDocs templates.
+  `test/search_overlay.tests.js` guards both the stylesheet load order and the
+  stacking behavior.
 - Social link previews use the theme's `jekyll-seo-tag`: `docs/_config.yml` sets
   the canonical site `url` and `twitter.username` (`smarkform`). Any page can set
   front-matter `description` and `image` (`path`, `width`, `height`, `alt`) to
