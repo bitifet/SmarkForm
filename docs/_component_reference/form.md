@@ -183,12 +183,25 @@ endcapture %}
 export default async ({ page, expect, id, root }) => {
     await expect(root).toBeVisible();
 
-    // Click each button and assert no errors are thrown
-    const buttons = root.locator('button');
-    const count = await buttons.count();
-    for (let i = 0; i < count; i++) {
-        await buttons.nth(i).click();
-    }
+    const clearAll = root.getByRole('button', {name: 'Clear All'});
+    const reset = root.getByRole('button', {name: 'Reset to Defaults'});
+    const showData = root.getByRole('button', {name: 'Show Data'});
+
+    // The co-located fixture starts from an empty payload: nothing to clear.
+    await expect(clearAll).toBeDisabled();
+    await expect(reset).toBeEnabled();
+    await expect(showData).toBeEnabled();
+    await showData.click();
+
+    await root.locator('input[name="name"]').fill('Ada Lovelace');
+    await expect(clearAll).toBeEnabled();
+    await clearAll.click();
+    await expect(clearAll).toBeDisabled();
+    await expect(root.locator('input[name="name"]')).toHaveValue('');
+
+    // Without defaults in this fixture, reset leaves the form empty.
+    await reset.click();
+    await expect(clearAll).toBeDisabled();
 };
 {%- endcapture %}
 {% raw %} <!-- }}} --> {% endraw %}

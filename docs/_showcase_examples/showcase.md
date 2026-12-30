@@ -1562,6 +1562,24 @@ export default async ({ expect, root, readField, page }) => {
     await expect(memberItems).toHaveCount(1);
     await expect(lastMember.locator('input[name="name"]')).toHaveValue('');
     expect(await readField('/members')).toHaveLength(1);
+
+    // At min_items with an empty row, failback:"clear" has nothing to clear.
+    await expect(clearLastMember).toBeDisabled();
+    await lastMember.locator('input[name="name"]').fill('Bob');
+    await expect(clearLastMember).toBeEnabled();
+    await clearLastMember.click();
+    await expect(clearLastMember).toBeDisabled();
+    await expect(lastMember.locator('input[name="name"]')).toHaveValue('');
+
+    // Programmatic imports and clears update the trigger state too.
+    await root.evaluate(async () => {
+        await myForm.find('/members/0').import({name: 'Carol'});
+    });
+    await expect(clearLastMember).toBeEnabled();
+    await root.evaluate(async () => {
+        await myForm.find('/members/0').clear();
+    });
+    await expect(clearLastMember).toBeDisabled();
 };
 {%- endcapture %}{% raw %}<!-- }}} -->{% endraw %}
 
