@@ -1,0 +1,6 @@
+/* Keep the JustTheDocs search overlay and results above the sticky chapter TOC
+   (details.chaptertoc uses z-index:100 in docs/_layouts/chapter.md). The theme
+   defaults (.search: 2, .search-overlay: 1) lose to it in the root stacking
+   context; raising them here avoids shadowing JustTheDocs templates. */
+.search-active .search-overlay { z-index: 101; }
+.search-active .search { z-index: 102; }
