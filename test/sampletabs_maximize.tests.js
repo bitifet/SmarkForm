@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { getServerPort } from '../src/lib/test/helpers.js';
 
 const controller = readFileSync(
     new URL('../docs/_includes/components/sampletabs_ctrl.md', import.meta.url),
@@ -944,4 +945,98 @@ test('maximized edit-mode source editor fills the available tab-content height',
         };
     });
     expect(Math.abs(maximizedAgain.editorBottom - maximizedAgain.tabBottom)).toBeLessThan(3);
+});
+
+test('playground Clear then Reset does not stall list Add/Remove actions', async ({ page }) => {
+    test.setTimeout(20_000);
+    await page.setViewportSize({width: 1280, height: 900});
+
+    const errors = [];
+    page.on('pageerror', error => errors.push({type: 'pageerror', message: error.message}));
+    page.on('console', message => {
+        if (message.type() === 'error') errors.push({type: 'console', message: message.text()});
+    });
+
+    const html = `<div id="myForm$$">
+  <h3>Simple task list</h3>
+  <ul class="tasks" data-smark='{"type":"list","name":"tasks","min_items":1,"max_items":4}'>
+    <li>
+      <label data-smark>Task:</label>
+      <input data-smark name="title" type="text">
+      <button type="button" data-smark='{"action":"removeItem","failback":"clear"}' title="Remove this task">Remove</button>
+    </li>
+  </ul>
+  <button type="button" data-smark='{"action":"addItem","context":"tasks"}' title="Add task">Add task</button>
+</div>`;
+    const demoValue = {tasks: [{title: 'Seed task'}]};
+    const js = `const value = JSON.parse(document.getElementById("demo-data").textContent);
+const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});`;
+    const jsRuntime = `if (typeof myForm !== 'undefined' && myForm.rendered) myForm.rendered.then(function() {
+    const editor = myForm.find('/editor');
+    if (!editor) return;
+    editor.on('change', async function() { await this.import(await this.export()); });
+});`;
+    const fixture = sampletabsFixture(html, {
+        jsHeadDisplay: js,
+        jsHeadDisplayWithEditor: js,
+        jsRuntime,
+        demoValue,
+        showEditor: true,
+    }).html;
+    const port = await getServerPort();
+    await page.setContent(fixture.replaceAll(
+        'data:text/javascript,',
+        `http://127.0.0.1:${port}/dist/SmarkForm.umd.js`
+    ));
+
+    const frame = page.frameLocator('.smarkform-preview-frame');
+    const rows = frame.locator('ul.tasks > li');
+    const title = rows.locator('input[name="title"]');
+    await expect(rows).toHaveCount(1);
+    await expect(title).toHaveValue('Seed task');
+
+    // Both controls are SmarkForm triggers injected by the sampletab playground.
+    const clearDemo = frame.locator('button[title="Clear the whole form"]');
+    const resetDemo = frame.locator('button[title="Reset the form to its default values"]');
+    await clearDemo.click();
+    await expect(title).toHaveValue('');
+    await expect(clearDemo).toBeDisabled();
+    await resetDemo.click();
+    await expect(title).toHaveValue('Seed task');
+
+    await frame.locator('button[title="Add task"]').click();
+    await expect(rows).toHaveCount(2);
+    const removeLast = rows.last().locator('button[title="Remove this task"]');
+    await expect(removeLast).toBeEnabled();
+    await removeLast.click();
+
+    // Give the async action time to finish; retain a readable field probe if it stalls.
+    let removeCompleted = false;
+    try {
+        await expect(rows).toHaveCount(1, {timeout: 3_500});
+        removeCompleted = true;
+    } catch {}
+    if (!removeCompleted && await rows.count() === 2) {
+        await rows.last().locator('input[name="title"]').fill('Field still responds');
+    }
+
+    const renderErrors = await frame.locator('body *').evaluateAll(nodes =>
+        nodes
+            .filter(node => node.children.length === 0 && /↧$/.test((node.textContent || '').trim()))
+            .map(node => ({tag: node.tagName, text: node.textContent}))
+    );
+    await test.info().attach('post-clear-reset-list-state.json', {
+        body: JSON.stringify({
+            rows: await rows.count(),
+            titles: await frame.locator('ul.tasks input[name="title"]').evaluateAll(nodes => nodes.map(node => node.value)),
+            removeCompleted,
+            errors,
+            renderErrors,
+        }, null, 2),
+        contentType: 'application/json',
+    });
+
+    expect(errors).toEqual([]);
+    expect(renderErrors).toEqual([]);
+    expect(removeCompleted, 'Remove should complete and restore the row count').toBe(true);
 });
