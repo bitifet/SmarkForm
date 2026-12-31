@@ -970,7 +970,13 @@ test('playground Clear then Reset does not stall list Add/Remove actions', async
 </div>`;
     const demoValue = {tasks: [{title: 'Seed task'}]};
     const js = `const value = JSON.parse(document.getElementById("demo-data").textContent);
-const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});`;
+const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});
+window.__actionEvents = [];
+for (const action of ['clear', 'reset', 'addItem', 'removeItem']) {
+    for (const phase of ['BeforeAction_', 'AfterAction_']) {
+        myForm.on(phase + action, () => window.__actionEvents.push(phase + action));
+    }
+}`;
     const jsRuntime = `if (typeof myForm !== 'undefined' && myForm.rendered) myForm.rendered.then(function() {
     const editor = myForm.find('/editor');
     if (!editor) return;
@@ -1025,11 +1031,13 @@ const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});`;
             .filter(node => node.children.length === 0 && /↧$/.test((node.textContent || '').trim()))
             .map(node => ({tag: node.tagName, text: node.textContent}))
     );
+    const actionEvents = await frame.locator('body').evaluate(() => window.__actionEvents);
     await test.info().attach('post-clear-reset-list-state.json', {
         body: JSON.stringify({
             rows: await rows.count(),
             titles: await frame.locator('ul.tasks input[name="title"]').evaluateAll(nodes => nodes.map(node => node.value)),
             removeCompleted,
+            actionEvents,
             errors,
             renderErrors,
         }, null, 2),
@@ -1038,5 +1046,11 @@ const myForm = new SmarkForm(document.getElementById("myForm$$"), {value});`;
 
     expect(errors).toEqual([]);
     expect(renderErrors).toEqual([]);
-    expect(removeCompleted, 'Remove should complete and restore the row count').toBe(true);
+    expect(actionEvents).toEqual(expect.arrayContaining([
+        'AfterAction_clear',
+        'AfterAction_reset',
+        'AfterAction_addItem',
+        'AfterAction_removeItem',
+    ]));
+    expect(removeCompleted, `Remove should complete and restore the row count; events: ${actionEvents.join(', ')}`).toBe(true);
 });

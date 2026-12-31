@@ -1,3 +1,5 @@
+import {beginListMutation, endListMutation} from "../lib/clear_triggers.js";
+
 const sym_mux = Symbol("smart_mutex");
 export const sym_mutex_key = Symbol("mutex_ongoing_key");
 
@@ -36,6 +38,11 @@ export const mutex = function method_mutex_decorator(muxName) {
                     return await target.call(me, ...args);
                 };
 
+                // Root-level clear-state refreshes can export through this list.
+                // Track queued as well as active holders so refreshes defer until
+                // no list_mutating mutex in this form tree can self-wait.
+                const listRoot = muxName === "list_mutating" ? me.root : null;
+                beginListMutation(listRoot);
                 const unlock = await mtx.lock();
                 const key = Symbol(muxName);
                 mtx.ongoingKey = key;
@@ -51,6 +58,7 @@ export const mutex = function method_mutex_decorator(muxName) {
                 } finally {
                     mtx.ongoingKey = null;
                     unlock();
+                    endListMutation(listRoot);
                 };
                 if (err) throw err;
                 return retv;

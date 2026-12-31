@@ -255,8 +255,10 @@ export class list extends SmarkField {
         return; // await me.export(null, {silent: true});
     };//}}}
     @action
-    @mutex("list_mutating")
+    // Keep smartdisabling outside the mutation mutex: its clear-state refresh
+    // may export through this list and must run after the lock is released.
     @smartdisabling
+    @mutex("list_mutating")
     async addItem(_data, options = {}) {//{{{
         const me = this;
         // Batch file acquisition (spec §10): when the item template resolves to
@@ -423,8 +425,9 @@ export class list extends SmarkField {
         return newItem;
     };//}}}
     @action
-    @mutex("list_mutating")
+    // Match addItem(): refresh clear triggers only after the list lock releases.
     @smartdisabling
+    @mutex("list_mutating")
     @focusretention
     async removeItem(_data, options = {}) {//{{{
         const me = this;

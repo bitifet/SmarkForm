@@ -96,18 +96,57 @@ export async function recordClearedState(component) {
     };
 }
 
+export function beginListMutation(root) {
+    if (!root) return;
+    root._clearTriggerListMutationDepth = (root._clearTriggerListMutationDepth || 0) + 1;
+}
+
+function _flushDeferredClearTriggers(root) {
+    if (
+        !root
+        || root._clearTriggerListMutationDepth > 0
+        || !root._clearTriggersDeferred
+        || root._clearTriggersPromise
+    ) return;
+    root._clearTriggersDeferred = false;
+    void scheduleClearTriggers(root);
+}
+
+export function endListMutation(root) {
+    if (!root) return;
+    root._clearTriggerListMutationDepth = Math.max(
+        0
+        , (root._clearTriggerListMutationDepth || 1) - 1
+    );
+    _flushDeferredClearTriggers(root);
+}
+
 // Coalesce synchronous updates (nested imports, multiple input events) into a
 // single pass, while returning a promise callers can await for deterministic
 // trigger state.
 export function scheduleClearTriggers(root) {
-    if (!root || root._clearTriggersPromise) return root?._clearTriggersPromise;
+    if (!root) return;
+    // A clear-state scan can export a component that contains the list currently
+    // being mutated. Defer that scan instead of awaiting the same list mutex from
+    // inside addItem()/removeItem() (or an import that creates list rows).
+    if (root._clearTriggerListMutationDepth > 0) {
+        root._clearTriggersDeferred = true;
+        return Promise.resolve();
+    };
+    if (root._clearTriggersPromise) return root._clearTriggersPromise;
     const task = (async () => {
         await Promise.resolve();
+        // A list mutation may have started during the coalescing yield.
+        if (root._clearTriggerListMutationDepth > 0) {
+            root._clearTriggersDeferred = true;
+            return;
+        };
         await updateClearTriggers(root);
     })();
     root._clearTriggersPromise = task;
     const clearPending = () => {
         if (root._clearTriggersPromise === task) root._clearTriggersPromise = null;
+        _flushDeferredClearTriggers(root);
     };
     void task.then(clearPending, clearPending);
     return task;

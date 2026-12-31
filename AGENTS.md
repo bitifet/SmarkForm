@@ -106,16 +106,27 @@ skipped. Because `clear()` imports the type-level empty state without erasing a
 child's own default (e.g. `<input type="color" value="#3498db">`), the recorded
 cleared-state signature is needed alongside `isEmpty()`.
 
+Clear-trigger refreshes can export a target that contains the list currently
+being mutated. Never await that root-wide scan while holding the same
+`list_mutating` mutex: the export would queue behind the mutation while the
+mutation waits for the scan. `mutex.deco.js` tracks active and queued
+`list_mutating` holders per root; refresh requests during that interval are
+coalesced and flushed after the final lock releases. Keep the list
+`@smartdisabling` decorator outside the `@mutex("list_mutating")` wrapper on
+`addItem` and `removeItem`, so its post-mutation refresh runs after unlock.
+
 **Configuration file locations**:
-- Tests: `test/clear_trigger_disabling.tests.js`, `test/clear_reset.tests.js`;
+- Tests: `test/clear_trigger_disabling.tests.js`, `test/clear_reset.tests.js`,
+  `test/sampletabs_maximize.tests.js` (playground Clear/Reset with list actions);
   co-located assertions in `race_tests` (`docs/_showcase_examples/showcase.md`)
   and `clear_reset_example_tests` (`docs/_component_reference/form.md`).
-- Implementation: `src/lib/clear_triggers.js` (central refresh and cleared-state
-  WeakMap), `src/lib/component.js` (`getAllTriggers()`), `src/lib/field.js`
+- Implementation: `src/lib/clear_triggers.js` (central refresh, cleared-state
+  WeakMap, and mutation-lock deferral), `src/decorators/mutex.deco.js` (root
+  mutation depth), `src/lib/component.js` (`getAllTriggers()`), `src/lib/field.js`
   (`clear()` records cleared state and refreshes triggers), `src/main.js`
   (`clearTriggers_handler`, `onRendered`), `import()` hooks in `form.type.js`,
-  `list.type.js`, `input.type.js`, `failback:"clear"` delegation in
-  `list.type.js`, `updateTriggers` hook in `smartdisabling.deco.js`.
+  `list.type.js`, `input.type.js`, `failback:"clear"` delegation and decorator
+  ordering in `list.type.js`, `updateTriggers` hook in `smartdisabling.deco.js`.
 - Documentation: `docs/_advanced_topics/actions.md`.
 
 ### List Keyboard Movement
